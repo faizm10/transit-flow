@@ -41,6 +41,12 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       if (account?.providerAccountId) {
         token.sub = stableUserId(account);
         token.provider = account.provider;
+      } else if (!token.provider) {
+        // A session issued before that fix: its `sub` is a random UUID and
+        // sessions roll forward on use, so it would never pick up a stable id.
+        // Returning null clears the cookie; the next sign-in mints a stable id
+        // and claims the old rows (lib/legacyClaim.ts).
+        return null;
       }
       // Persist GitHub login handle and avatar into the JWT on first sign-in
       if (profile) {

@@ -31,6 +31,9 @@ COMMIT;
 
 
 -- ── Part B — merge legacy random-UUID rows into the stable GitHub row ──────
+-- Superseded: recordSignIn now claims legacy rows on every sign-in, for GitHub
+-- (by github_login) and Google (by exact avatar URL + name); see
+-- lib/legacyClaim.ts. Kept for reference. Applied to prod 2026-11-29.
 -- Matches on github_login, so it covers GitHub users only. A user's stable
 -- row exists once they have signed in after the identity fix deployed; until
 -- then their legacy rows are left alone, so re-run this periodically.

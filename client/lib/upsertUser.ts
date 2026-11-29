@@ -1,6 +1,8 @@
 import type { Session } from "next-auth";
 import { sql } from "drizzle-orm";
+import { neon } from "@neondatabase/serverless";
 import { db } from "@/lib/db";
+import { claimStatements, findLegacyRowsQuery } from "@/lib/legacyClaim";
 
 type SessionUser = Session["user"] & { login?: string };
 
@@ -80,6 +82,40 @@ export async function recordSignIn(rec: SignInRecord): Promise<void> {
       `);
     } catch (fallbackErr) {
       console.error("[recordSignIn] fallback failed", fallbackErr);
+      return;
     }
+  }
+
+  await claimLegacyRows(rec);
+}
+
+/**
+ * Folds this person's pre-identity-fix rows into their stable row (see
+ * lib/legacyClaim.ts). Runs after the stable row is written, in a single
+ * transaction, and never throws: a failed claim leaves the legacy rows as they
+ * were and is retried on the next sign-in.
+ */
+async function claimLegacyRows(rec: SignInRecord): Promise<void> {
+  const url = process.env.DATABASE_URL;
+  const find = findLegacyRowsQuery({
+    stableId: rec.id,
+    provider: rec.provider,
+    githubLogin: rec.githubLogin,
+    name: rec.name,
+    avatarUrl: rec.avatarUrl,
+  });
+  if (!url || !find) return;
+
+  try {
+    const client = neon(url);
+    const rows = (await client.query(find.text, find.params)) as { id: string }[];
+    if (rows.length === 0) return;
+    const legacyIds = rows.map((r) => r.id);
+    await client.transaction(
+      claimStatements(rec.id, legacyIds).map((s) => client.query(s.text, s.params)),
+    );
+    console.info(`[recordSignIn] claimed ${legacyIds.length} legacy row(s) for ${rec.provider} user`);
+  } catch (err) {
+    console.error("[recordSignIn] legacy claim failed", err);
   }
 }
