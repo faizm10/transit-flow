@@ -2,10 +2,11 @@
  * Authorization — the single place that decides who is privileged.
  *
  * Until there is a role column on `community_users`, "owner" is identity-based:
- * a GitHub login or an email address on an allowlist. The allowlist is
- * configurable so a deployment does not need a code change to move it, and
- * falls back to the historical hardcoded values so existing deployments keep
- * working without new environment variables.
+ * a Google account whose email is on an allowlist. Only Google sign-ins count:
+ * Google verifies the address it returns, whereas a GitHub session's email is
+ * whatever the account lists, so matching the owner email through GitHub would
+ * be weaker. The allowlist is configurable (OWNER_EMAILS) and falls back to the
+ * historical hardcoded owner so deployments need no new environment variable.
  *
  * Every privileged surface — pages and API routes alike — goes through
  * `isOwner`, `requireOwnerPage`, or `requireOwnerApi`. Do not re-derive the
@@ -17,7 +18,6 @@ import { NextResponse } from "next/server";
 import type { Session } from "next-auth";
 import { auth } from "@/lib/auth";
 
-const DEFAULT_OWNER_GITHUB_LOGINS = ["faizm10"];
 const DEFAULT_OWNER_EMAILS = ["faizmustansar10@gmail.com"];
 
 function parseList(raw: string | undefined, fallback: string[]): string[] {
@@ -29,25 +29,18 @@ function parseList(raw: string | undefined, fallback: string[]): string[] {
   return parsed.length > 0 ? parsed : fallback;
 }
 
-const OWNER_GITHUB_LOGINS = parseList(
-  process.env.OWNER_GITHUB_LOGINS,
-  DEFAULT_OWNER_GITHUB_LOGINS
-);
 const OWNER_EMAILS = parseList(process.env.OWNER_EMAILS, DEFAULT_OWNER_EMAILS);
 
-/** GitHub handle carried through the JWT by the `jwt` callback in lib/auth.ts. */
-function sessionLogin(session: Session | null): string | undefined {
-  return (session?.user as { login?: string } | undefined)?.login?.toLowerCase();
+/** Provider recorded by the `session` callback in lib/auth.ts. */
+function sessionProvider(session: Session | null): string | undefined {
+  return (session?.user as { provider?: string } | undefined)?.provider;
 }
 
 export function isOwner(session: Session | null): boolean {
   if (!session?.user) return false;
-  const login = sessionLogin(session);
+  if (sessionProvider(session) !== "google") return false;
   const email = session.user.email?.toLowerCase();
-  return (
-    (!!login && OWNER_GITHUB_LOGINS.includes(login)) ||
-    (!!email && OWNER_EMAILS.includes(email))
-  );
+  return !!email && OWNER_EMAILS.includes(email);
 }
 
 /**

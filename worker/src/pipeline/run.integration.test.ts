@@ -18,7 +18,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { open, readFile, stat } from "node:fs/promises";
+import { open, readFile, stat, type FileHandle } from "node:fs/promises";
 import { existsSync, readdirSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -75,10 +75,18 @@ const DATASET_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const UPLOAD_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const JOB_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
+/**
+ * Handles opened by `fileSource`, closed in `after`. Holding them here also
+ * keeps them reachable: Node 26 throws when a FileHandle is closed by garbage
+ * collection rather than explicitly.
+ */
+const openHandles: FileHandle[] = [];
+
 /** A `ByteRangeSource` backed by a local file. */
 async function fileSource(path: string): Promise<ByteRangeSource> {
   const { size } = await stat(path);
   const handle = await open(path, "r");
+  openHandles.push(handle);
   return {
     size,
     async read(start, end) {
@@ -216,6 +224,7 @@ after(async () => {
     // The pipeline test may not have run; nothing to close.
   }
 
+  await Promise.all(openHandles.splice(0).map((h) => h.close()));
   await rm(tempDir, { recursive: true, force: true });
   // --force terminates any connection this process did not open, so a failed
   // test cannot leave a stray database behind for the next run to collide with.

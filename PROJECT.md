@@ -129,7 +129,7 @@ AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET
 DATABASE_URL                      — Neon PostgreSQL connection string
 GITHUB_BUG_REPORT_TOKEN           — PAT for creating GitHub issues
 S3_*                              — object storage for GTFS ingestion
-OWNER_GITHUB_LOGINS / OWNER_EMAILS — privileged-surface allowlist
+OWNER_EMAILS — privileged-surface allowlist (Google sign-ins only)
 ```
 
 See [`.env.example`](.env.example) for the full list and local setup.

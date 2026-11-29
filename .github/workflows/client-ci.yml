@@ -16,7 +16,9 @@ on:
 
 jobs:
   client:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.59 cannot
+    # install Chromium on. Move forward once Playwright supports it.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: client
@@ -31,7 +33,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: client/package-lock.json
 
@@ -45,7 +47,7 @@ jobs:
   # The ingestion worker. Separate job because it needs a Postgres service and
   # has nothing to do with the Next.js build.
   worker:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: worker

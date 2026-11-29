@@ -418,7 +418,7 @@ cd worker && GTFS_INTEGRATION_ARCHIVE=/tmp/go_feed.zip npm run test:integration
 | `WORKER_ID` | worker | Defaults to hostname + pid. |
 | `WORKER_POLL_INTERVAL_MS` | worker | Default 2000. |
 | `WORKER_COPY_BATCH_ROWS` | worker | Default 20,000. |
-| `OWNER_GITHUB_LOGINS` `OWNER_EMAILS` | app | Privileged-surface allowlist. |
+| `OWNER_EMAILS` | app | Privileged-surface allowlist (Google sign-ins only). |
 
 ### Bucket CORS
 
