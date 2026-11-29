@@ -9,13 +9,22 @@ import {
 } from "drizzle-orm/pg-core";
 
 // ── Users ──────────────────────────────────────────────────────────────────
-// Synced from JWT on first write (post, like, comment).
+// Upserted on every sign-in (lib/upsertUser.ts recordSignIn) and on writes.
+//
+// The sign-in columns come from drizzle/0003_admin_sign_ins.sql. Never write
+// this table through a drizzle `insert(users)` — drizzle names every column
+// below, which fails on a database that has not had 0003 applied. Use the raw
+// SQL in lib/upsertUser.ts.
 export const users = pgTable("community_users", {
-  id: text("id").primaryKey(),            // GitHub numeric user id (JWT sub)
+  id: text("id").primaryKey(),            // stable id from lib/identity.ts (JWT sub)
   name: text("name"),
   avatarUrl: text("avatar_url"),
   githubLogin: text("github_login"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  email: text("email"),
+  provider: text("provider"),             // "github" | "google"
+  lastSignInAt: timestamp("last_sign_in_at", { withTimezone: true }),
+  signInCount: integer("sign_in_count").notNull().default(0),
 });
 
 // ── Posts ──────────────────────────────────────────────────────────────────

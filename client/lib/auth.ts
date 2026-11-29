@@ -1,6 +1,8 @@
 import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
+import { stableUserId } from "@/lib/identity";
+import { recordSignIn } from "@/lib/upsertUser";
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
   pages: {
@@ -17,8 +19,29 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
     }),
   ],
   session: { strategy: "jwt" },
+  events: {
+    async signIn({ user, account, profile }) {
+      if (!account?.providerAccountId) return;
+      const p = (profile ?? {}) as { login?: string; avatar_url?: string };
+      await recordSignIn({
+        id: stableUserId(account),
+        name: user.name ?? null,
+        avatarUrl: p.avatar_url ?? user.image ?? null,
+        githubLogin: p.login ?? null,
+        email: user.email ?? null,
+        provider: account.provider,
+      });
+    },
+  },
   callbacks: {
-    jwt({ token, profile }) {
+    jwt({ token, account, profile }) {
+      // Auth.js gives OAuth users a fresh random id per sign-in when there is
+      // no adapter; key the session on the provider account id instead so the
+      // same person maps to the same community_users row every time.
+      if (account?.providerAccountId) {
+        token.sub = stableUserId(account);
+        token.provider = account.provider;
+      }
       // Persist GitHub login handle and avatar into the JWT on first sign-in
       if (profile) {
         const p = profile as { login?: string; avatar_url?: string };
@@ -29,7 +52,8 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
     },
     session({ session, token }) {
       if (session.user) {
-        // Expose the GitHub user id (stable, globally unique) as session.user.id
+        // Stable provider account id (see lib/identity.ts): bare GitHub id, or
+        // "google:<sub>" for Google.
         session.user.id = token.sub!;
         (session.user as typeof session.user & { login?: string }).login =
           token.login as string | undefined;
