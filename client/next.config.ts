@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // google-gax (under the GA4 Data API client) loads protobuf definitions at
+  // runtime; leave it to Node's require rather than the server bundle.
+  serverExternalPackages: ["@google-analytics/data"],
   images: {
     qualities: [75, 92],
     remotePatterns: [
