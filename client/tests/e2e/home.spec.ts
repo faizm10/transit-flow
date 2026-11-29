@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 
 test("home page renders the main navigation", async ({ page }) => {
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: /Plan better transit/i })
-  ).toBeVisible();
+  // Assert structure, not marketing copy: the hero headline has been reworded
+  // more than once ("Plan better transit" → "Design the GO network you wish
+  // you had."), and each rewrite broke this test on main.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
   // Assert the link's destination, not its label. This test previously looked
   // for "Open Map"; the CTA was reworded to "Open TransitFlow" and the test

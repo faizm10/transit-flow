@@ -61,8 +61,11 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
         // Stable provider account id (see lib/identity.ts): bare GitHub id, or
         // "google:<sub>" for Google.
         session.user.id = token.sub!;
-        (session.user as typeof session.user & { login?: string }).login =
-          token.login as string | undefined;
+        const u = session.user as typeof session.user & { login?: string; provider?: string };
+        u.login = token.login as string | undefined;
+        // Which OAuth provider this session came from; lib/authz.ts uses it to
+        // accept the owner only through Google.
+        u.provider = token.provider as string | undefined;
       }
       return session;
     },
