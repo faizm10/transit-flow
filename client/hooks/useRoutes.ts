@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 import { CustomRoute, CustomStop, CustomSchedule } from "@/lib/gtfs";
 import { getCustomRouteColor } from "@/lib/routeColors";
 import { v4 as uuidv4 } from "uuid";
+import { scheduleDrawingSync } from "@/lib/drawingSync";
 
 const STORAGE_KEY = "transitflow_custom_routes";
 
@@ -20,6 +21,7 @@ function loadFromStorage(): CustomRoute[] {
 function saveToStorage(routes: CustomRoute[]) {
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(routes));
+  scheduleDrawingSync();
 }
 
 export function useRoutes() {
@@ -28,6 +30,7 @@ export function useRoutes() {
   // Load from localStorage on mount
   useEffect(() => {
     setRoutes(loadFromStorage());
+    scheduleDrawingSync();
   }, []);
 
   const saveRoute = useCallback(

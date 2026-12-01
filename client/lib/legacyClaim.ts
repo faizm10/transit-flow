@@ -83,6 +83,7 @@ export function claimStatements(stableId: string, legacyIds: string[]): Statemen
     },
     { text: `UPDATE city_feeds SET user_id  = $1 WHERE user_id  = ANY($2::text[])`, params: both },
     { text: `UPDATE datasets   SET owner_id = $1 WHERE owner_id = ANY($2::text[])`, params: both },
+    { text: `UPDATE map_drawings SET user_id = $1 WHERE user_id = ANY($2::text[])`, params: both },
     // Keep the earliest join date.
     {
       text: `UPDATE community_users SET created_at = LEAST(created_at,

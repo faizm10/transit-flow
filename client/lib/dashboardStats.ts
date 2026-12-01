@@ -96,7 +96,7 @@ export const getRouteBreakdown = cache(async () => {
 
 export type Settled<T> = { ok: true; data: T } | { ok: false; error: string };
 
-async function settle<T>(work: () => Promise<T>): Promise<Settled<T>> {
+export async function settle<T>(work: () => Promise<T>): Promise<Settled<T>> {
   try {
     return { ok: true, data: await work() };
   } catch (err) {

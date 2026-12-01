@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { CustomStation } from "@/lib/gtfs";
 import { v4 as uuidv4 } from "uuid";
+import { scheduleDrawingSync } from "@/lib/drawingSync";
 
 const STORAGE_KEY = "transitflow_custom_stations";
 
@@ -19,13 +20,14 @@ function loadFromStorage(): CustomStation[] {
 export function useStations() {
   const [stations, setStations] = useState<CustomStation[]>(loadFromStorage);
 
-  // Persist whenever stations change
+  // Persist whenever stations change (this also runs once on mount)
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(stations));
     } catch {
       // ignore quota errors
     }
+    scheduleDrawingSync();
   }, [stations]);
 
   const saveStation = useCallback(
