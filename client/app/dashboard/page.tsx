@@ -27,6 +27,7 @@ import {
   type UserSort,
 } from "@/lib/dashboardStats";
 import { getGa4Overview, ga4PropertyId } from "@/lib/ga4";
+import { getDrawingTotals, getDrawingsPage, type DrawingFilter } from "@/lib/drawingStats";
 import { runHealthProbes } from "@/lib/health";
 import { StatCard }       from "@/components/dashboard/StatCard";
 import { Sparkline }      from "@/components/dashboard/Sparkline";
@@ -36,6 +37,7 @@ import { UsersTable }     from "@/components/dashboard/UsersTable";
 import { Ga4Panel }       from "@/components/dashboard/Ga4Panel";
 import { HealthPanel }    from "@/components/dashboard/HealthPanel";
 import { IngestionPanel } from "@/components/dashboard/IngestionPanel";
+import { DrawingsPanel }  from "@/components/dashboard/DrawingsPanel";
 import { Notice, PanelSkeleton } from "@/components/dashboard/Section";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +48,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type SearchParams = Promise<{ page?: string; sort?: string }>;
+type SearchParams = Promise<{ page?: string; sort?: string; dpage?: string; drawings?: string }>;
 
 export default async function DashboardPage({ searchParams }: { searchParams: SearchParams }) {
   await requireOwnerPage();
@@ -54,6 +56,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   const sp = await searchParams;
   const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
   const sort: UserSort = sp.sort === "joined" ? "joined" : "last";
+  const dpage = Math.max(1, Math.floor(Number(sp.dpage)) || 1);
+  const drawingFilter: DrawingFilter =
+    sp.drawings === "account" || sp.drawings === "anon" ? sp.drawings : "all";
+  const usersQuery: Record<string, string> = {};
+  if (page > 1) usersQuery.page = String(page);
+  if (sort !== "last") usersQuery.sort = sort;
   const propertyId = ga4PropertyId();
 
   return (
@@ -103,6 +111,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
         <div id="users" className="scroll-mt-6">
           <Suspense key={`${page}-${sort}`} fallback={<PanelSkeleton title="Users" rows={8} />}>
             <UsersSection page={page} sort={sort} />
+          </Suspense>
+        </div>
+
+        <div id="drawings" className="scroll-mt-6">
+          <Suspense key={`${dpage}-${drawingFilter}`} fallback={<PanelSkeleton title="Map drawings" rows={6} />}>
+            <DrawingsSection page={dpage} filter={drawingFilter} baseQuery={usersQuery} />
           </Suspense>
         </div>
 
@@ -221,6 +235,19 @@ async function ActivitySection() {
 async function UsersSection({ page, sort }: { page: number; sort: UserSort }) {
   const data = await getUsersPage(page, sort);
   return <UsersTable {...data} page={page} sort={sort} />;
+}
+
+async function DrawingsSection({
+  page,
+  filter,
+  baseQuery,
+}: {
+  page: number;
+  filter: DrawingFilter;
+  baseQuery: Record<string, string>;
+}) {
+  const [totals, rows] = await Promise.all([getDrawingTotals(), getDrawingsPage(page, filter)]);
+  return <DrawingsPanel totals={totals} page={rows} pageNumber={page} filter={filter} baseQuery={baseQuery} />;
 }
 
 async function ViewsSection({ propertyId }: { propertyId: string | null }) {

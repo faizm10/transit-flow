@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Bus, Train, Heart } from "lucide-react";
 import { requireOwnerPage } from "@/lib/authz";
 import { getUserDetail } from "@/lib/dashboardStats";
+import { getUserDrawings } from "@/lib/drawingStats";
 import { formatBytes, formatRelativeTime, formatTimestamp } from "@/lib/format";
 import { Notice, Panel, UserAvatar } from "@/components/dashboard/Section";
+import { DrawingCard } from "@/components/dashboard/DrawingCard";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +33,10 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
     notFound();
   }
 
-  const detail = await getUserDetail(id);
+  const [detail, drawings] = await Promise.all([getUserDetail(id), getUserDrawings(id)]);
   if (!detail) notFound();
+  const drawnRoutes = drawings.ok ? drawings.data.filter((d) => d.kind === "route") : [];
+  const drawnStations = drawings.ok ? drawings.data.filter((d) => d.kind === "station").length : 0;
   const { user, signInReady, posts, cityFeeds, datasets } = detail;
   const label = user.name ?? user.login ?? user.email ?? "Unknown";
 
@@ -102,6 +106,27 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
                     <span className="sr-only"> likes</span>
                   </span>
                 </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel
+          title="Map drawings"
+          description={
+            drawings.ok
+              ? `${drawnRoutes.length} route${drawnRoutes.length === 1 ? "" : "s"} · ${drawnStations} station${drawnStations === 1 ? "" : "s"} drawn while signed in`
+              : "Routes and stations drawn on the map"
+          }
+        >
+          {!drawings.ok ? (
+            <div className="p-6"><Notice title="map_drawings table not available">{drawings.error}</Notice></div>
+          ) : drawnRoutes.length === 0 ? (
+            <p className="px-6 py-8 text-center text-sm text-gray-400">No routes drawn while signed in.</p>
+          ) : (
+            <ul className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3">
+              {drawnRoutes.map((d) => (
+                <DrawingCard key={`${d.deviceId}:${d.clientId}`} drawing={d} />
               ))}
             </ul>
           )}
