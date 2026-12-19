@@ -71,6 +71,7 @@ interface DeparturesState {
 
 interface ScheduleModalProps {
   open: boolean;
+  initialGoRoute?: EnrichedRoute | null;
   customRoutes: CustomRoute[];
   onSaveSchedule: (routeId: string, schedule: CustomSchedule) => void;
   onClose: () => void;
@@ -413,13 +414,13 @@ async function fetchDirectionsChunk(stops: StopRow[], token: string): Promise<nu
 // ─── Main component ──────────────────────────────────────────────────────────
 
 export default function ScheduleModal({
-  open, customRoutes, onSaveSchedule, onClose,
+  open, initialGoRoute, customRoutes, onSaveSchedule, onClose,
 }: ScheduleModalProps) {
   const gtfsOverrides = useGtfsOverrides();
   // ── Route list state ─────────────────────────────────────────────────────
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterTab>("all");
-  const [goRoutes, setGoRoutes] = useState<EnrichedRoute[]>([]);
+  const [goRoutes, setGoRoutes] = useState<EnrichedRoute[]>(() => initialGoRoute ? [initialGoRoute] : []);
   const [loadingGO, setLoadingGO] = useState(false);
 
   // ── Selection state ──────────────────────────────────────────────────────
@@ -456,6 +457,17 @@ export default function ScheduleModal({
 
   const panelRef = useRef<HTMLDivElement>(null);
   const hasFetchedIndex = useRef(false);
+  const hasPreselectedRoute = useRef(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousFocus = document.activeElement;
+    closeButtonRef.current?.focus();
+    return () => {
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [open]);
 
   const encodeDeparturesOverridesFor = useCallback((routeShortName: string, day: number) => {
     const departuresByKey = gtfsOverrides.getDepartureOverridesForRouteDay(routeShortName, day);
@@ -620,6 +632,16 @@ export default function ScheduleModal({
       fetchLegDurations(rows);
     }
   }, [deptDay, fetchDepartures, fetchLegDurations]);
+
+  useEffect(() => {
+    if (!open || !initialGoRoute || hasPreselectedRoute.current) return;
+    hasPreselectedRoute.current = true;
+    void handleSelectRoute({
+      kind: "go",
+      route: initialGoRoute,
+      variantId: initialGoRoute.variants[0]?.variant_id ?? "",
+    });
+  }, [open, initialGoRoute, handleSelectRoute]);
 
   // ── Variant change (GO only) ──────────────────────────────────────────────
   const handleVariantChange = useCallback(async (variantId: string) => {
@@ -1004,6 +1026,9 @@ export default function ScheduleModal({
       >
         {/* Close */}
         <button
+          ref={closeButtonRef}
+          type="button"
+          aria-label="Close timetable"
           onClick={onClose}
           className="absolute top-3 right-3 z-20 w-8 h-8 rounded-none flex items-center justify-center text-[var(--landing-faint)] hover:text-[var(--landing-ink)] hover:bg-[var(--landing-wash)] transition-colors"
         >
@@ -1012,6 +1037,7 @@ export default function ScheduleModal({
 
         {/* ── Left sidebar ────────────────────────────────────────────────── */}
         <RouteSidebar
+          hideOnMobile={Boolean(initialGoRoute)}
           filter={filter}
           search={search}
           loadingGO={loadingGO}
@@ -1158,18 +1184,19 @@ export default function ScheduleModal({
 // ─── RouteSidebar ─────────────────────────────────────────────────────────────
 
 function RouteSidebar({
-  filter, search, loadingGO, filteredGO, filteredCustom, selected,
+  filter, search, loadingGO, filteredGO, filteredCustom, selected, hideOnMobile,
   onFilterChange, onSearchChange, onSelectRoute,
 }: {
   filter: FilterTab; search: string; loadingGO: boolean;
   filteredGO: EnrichedRoute[]; filteredCustom: CustomRoute[];
   selected: SelectedRoute | null;
+  hideOnMobile: boolean;
   onFilterChange: (f: FilterTab) => void;
   onSearchChange: (q: string) => void;
   onSelectRoute: (sel: SelectedRoute) => void;
 }) {
   return (
-    <div className="w-64 flex-shrink-0 border-r border-[var(--landing-border)] flex flex-col bg-[var(--landing-wash)]">
+    <div className={`w-64 flex-shrink-0 border-r border-[var(--landing-border)] flex flex-col bg-[var(--landing-wash)] ${hideOnMobile ? "max-md:hidden" : ""}`}>
       <div className="px-3 pt-3 pb-2">
         <h2 className="font-[family-name:var(--landing-mono)] text-[0.6875rem] font-medium uppercase tracking-[0.1em] text-[var(--landing-ink)]">Schedules</h2>
         <p className="text-[11px] text-[var(--landing-faint)] mt-0.5 leading-snug">Pick a route for times & departures</p>
@@ -1180,6 +1207,7 @@ function RouteSidebar({
           <Search className="w-3.5 h-3.5 text-[var(--landing-faint)] flex-shrink-0" />
           <input
             type="text"
+            aria-label="Search timetable routes"
             placeholder="Search routes…"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}

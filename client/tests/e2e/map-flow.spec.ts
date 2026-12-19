@@ -48,6 +48,19 @@ test("Test step without routes points to Design", async ({ page }) => {
   await expect(page).toHaveURL(/mode=build/);
 });
 
+test("a selected GO line opens its timetable directly", async ({ page }) => {
+  await page.goto("/map?mode=browse");
+  await page.getByRole("button", { name: /Kitchener Line/ }).click();
+  await page.getByRole("button", { name: "Stops", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Stops in order" })).toBeVisible();
+  await page.getByRole("button", { name: "Timetable", exact: true }).click();
+
+  const timetable = page.getByRole("dialog", { name: "Schedule editor" });
+  await expect(timetable.getByRole("heading", { name: "Kitchener Line" })).toBeVisible();
+  await timetable.getByRole("button", { name: "Close timetable" }).click();
+  await expect(page.getByRole("button", { name: "Extend this line" })).toBeVisible();
+});
+
 test("Share without routes explains what to do", async ({ page }) => {
   await seedRoutes(page, []);
   await page.goto("/map?mode=browse");

@@ -129,6 +129,7 @@ function MapPageContent() {
   /** After user turns off Explore/Design/etc., bare /map must not auto-reopen Explore. */
   const suppressBareMapExploreAutoRef = useRef(false);
   const [mode, setMode] = useState<Mode>(null);
+  const [timetableRoute, setTimetableRoute] = useState<EnrichedRoute | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [hoveredRoute, setHoveredRoute] = useState<{ shortName: string; variantId: string } | null>(null);
   const [clickedRoute, setClickedRoute] = useState<ClickedRoute | null>(null);
@@ -520,27 +521,21 @@ function MapPageContent() {
   // Click works in ALL modes — always highlights + shows info card
   const handleRouteClick = useCallback(async (variantId: string, shortName: string) => {
     setSelectedVehicleTripId(null);
-    // Highlight just this variant
     mapRef.current?.setRouteHighlight([variantId]);
+    const selection = { shortName, variantId };
+    setClickedRoute(selection);
 
-    // Look up enriched data from routes cache
     const cache = await getRoutesCache();
     const routeData = cache[shortName];
     const variant = routeData?.variants.find((v) => v.variant_id === variantId);
 
-    setClickedRoute({
-      shortName,
-      variantId,
+    setClickedRoute((current) => current === selection ? {
+      ...selection,
       variantLabel: variant?.label,
       fromStop: routeData?.fromStop,
       toStop: routeData?.toStop,
       tripCount: routeData?.totalTrips,
-    });
-
-    // If browse panel is open, keep it in sync
-    if (routeData?.variants) {
-      // Highlight all variants of this route in the browse panel selection
-    }
+    } : current);
   }, []);
 
   const handleCustomRouteClick = useCallback((route: {
@@ -754,6 +749,7 @@ function MapPageContent() {
 
   // ── Mode switcher (URL drives mode via patchSearch → useEffect) ─────────────
   function handleModeToggle(m: Mode) {
+    setTimetableRoute(null);
     if (mode === m) {
       suppressBareMapExploreAutoRef.current = true;
       mapRef.current?.setRouteHighlight(null);
@@ -1051,6 +1047,7 @@ function MapPageContent() {
               <BrowsePanel
                 onRouteSelect={handleRouteSelect}
                 onRouteClear={handleRouteClear}
+                mapRoute={clickedRoute?.isCustom ? null : clickedRoute}
                 customRoutes={customRoutes}
                 routeFilters={routeFilters}
                 onRouteFilterChange={handleRouteFilterChange}
@@ -1062,6 +1059,11 @@ function MapPageContent() {
                 onTestCustomRoute={openRouteTest}
                 onCheckNetworkImpact={setImpactRouteId}
                 onOpenTimetables={() => handleModeToggle("schedule")}
+                onOpenRouteTimetable={setTimetableRoute}
+                onExtendRoute={(shortName) => {
+                  setClickedRoute(null);
+                  patchSearch({ mode: "build", entry: "network", design: "extend", goRoute: shortName });
+                }}
                 cityFeeds={cityFeeds}
                 visibleCityFeedIds={visibleCityFeedIds}
                 loadingCityFeedIds={loadingCityFeedIds}
@@ -1122,10 +1124,12 @@ function MapPageContent() {
 
       {/* ── Schedule modal ──────────────────────────────────────────────── */}
       <ScheduleModal
-        open={mode === "schedule"}
+        key={timetableRoute ? `go-${timetableRoute.short_name}` : "all-routes"}
+        open={mode === "schedule" || (mode === "browse" && timetableRoute !== null)}
+        initialGoRoute={timetableRoute}
         customRoutes={customRoutes}
         onSaveSchedule={handleSaveSchedule}
-        onClose={() => handleModeToggle("schedule")}
+        onClose={() => timetableRoute ? setTimetableRoute(null) : handleModeToggle("schedule")}
       />
 
       {/* ── "Test this route" journey comparison ───────────────────────── */}
