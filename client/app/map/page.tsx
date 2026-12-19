@@ -1134,6 +1134,8 @@ function MapPageContent() {
                   }
                   onSaveRoute={handleSaveRoute}
                   onDrawRequest={startDrawing}
+                  onCancelDraw={cancelDrawing}
+                  isDrawing={isDrawing}
                   onEditRequest={handleEditRequest}
                   onEditDone={handleEditDone}
                   onPreviewRoute={handlePreviewRoute}

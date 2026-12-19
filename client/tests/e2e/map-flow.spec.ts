@@ -51,12 +51,15 @@ test("Test step without routes points to Design", async ({ page }) => {
 test("a selected GO line opens its timetable directly", async ({ page }) => {
   await page.goto("/map?mode=browse");
   await page.getByRole("button", { name: /Kitchener Line/ }).click();
+  await expect(page.getByRole("button", { name: /Service patterns/ })).toHaveAttribute("aria-expanded", "false");
   await page.getByRole("button", { name: "Stops", exact: true }).click();
   await expect(page.getByRole("list", { name: "Stops in order" })).toBeVisible();
   await page.getByRole("button", { name: "Timetable", exact: true }).click();
 
   const timetable = page.getByRole("dialog", { name: "Schedule editor" });
   await expect(timetable.getByRole("heading", { name: "Kitchener Line" })).toBeVisible();
+  await expect(timetable.getByText(/\d+ departures? · Monday/i)).toBeVisible({ timeout: 12_000 });
+  await expect(timetable.getByText(/^\d{1,2}:\d{2} [AP]M$/).first()).toBeVisible();
   await timetable.getByRole("button", { name: "Close timetable" }).click();
   await expect(page.getByRole("button", { name: "Extend this line" })).toBeVisible();
 });
@@ -68,7 +71,7 @@ test("Explore search finds a bus route and a station from the same field", async
   const routes = page.getByRole("region", { name: "Matching GO routes" });
   await expect(routes.getByRole("button", { name: /21 Milton/ })).toBeVisible();
 
-  await search.fill("Union Station");
+  await search.fill("Union");
   const stations = page.getByRole("region", { name: "Matching stations and stops" });
   const union = stations.getByRole("button", { name: "Union Station GO", exact: true }).first();
   await union.press("Enter");
@@ -83,12 +86,14 @@ test("Explore opens the schedule-based simulator and its route picker", async ({
   await expect(simulate).toBeInViewport();
   await simulate.click();
   await expect(page.getByRole("heading", { name: "Simulate scheduled service" })).toBeVisible();
-  await expect(page.getByText(/Vehicle positions are simulated/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start simulation" })).toHaveAccessibleDescription(
+    /Schedule-based.*Vehicle positions are simulated/,
+  );
   await page.getByRole("button", { name: "Choose simulation routes" }).click();
   await expect(page.getByRole("dialog", { name: "Simulation routes" })).toBeVisible();
 });
 
-test("a new bus route starts with stops and asks for a name at review", async ({ page }) => {
+async function mockDesignStops(page: Page) {
   await page.route("**/api/stops?*", (route) => route.fulfill({
     json: {
       stops: [
@@ -97,6 +102,10 @@ test("a new bus route starts with stops and asks for a name at review", async ({
       ],
     },
   }));
+}
+
+test("a new bus route starts with stops and asks for a name at review", async ({ page }) => {
+  await mockDesignStops(page);
   await page.goto("/map?mode=build&design=new&entry=fresh");
   await page.getByRole("button", { name: /Bus route/ }).click();
   await expect(page.getByRole("textbox", { name: "Route name" })).toHaveCount(0);
@@ -109,6 +118,27 @@ test("a new bus route starts with stops and asks for a name at review", async ({
   await stops.fill("Bravo");
   await page.getByRole("button", { name: "Bravo GO", exact: true }).click();
   await frequency.click();
+  await page.getByRole("button", { name: "Name and review" }).click();
+  await expect(page.getByRole("textbox", { name: "Route name" })).toBeVisible();
+});
+
+test("a new train line starts with stations and lets users refine the track afterwards", async ({ page }) => {
+  await mockDesignStops(page);
+  await page.goto("/map?mode=build&design=new&entry=fresh");
+  await page.getByRole("button", { name: /Train line/ }).click();
+  await expect(page.getByText(/Step 2 \/ 5 · Add stops/)).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Route name" })).toHaveCount(0);
+  const refine = page.getByRole("button", { name: "Refine the track" });
+  await expect(refine).toBeDisabled();
+
+  const stations = page.getByRole("textbox", { name: "Search GO stations…" });
+  await stations.fill("Alpha");
+  await page.getByRole("button", { name: "Alpha GO", exact: true }).click();
+  await stations.fill("Bravo");
+  await page.getByRole("button", { name: "Bravo GO", exact: true }).click();
+  await refine.click();
+  await expect(page.getByRole("button", { name: "Snap to existing rail track" })).toBeVisible();
+  await page.getByRole("button", { name: "Set service frequency" }).click();
   await page.getByRole("button", { name: "Name and review" }).click();
   await expect(page.getByRole("textbox", { name: "Route name" })).toBeVisible();
 });

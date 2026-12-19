@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Play, Pause, Loader2, Train, Bus, ChevronDown, Pencil, X, Check, Route as RouteIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
@@ -104,6 +104,7 @@ export default function SimulationHUD({
 }: SimulationHUDProps) {
   const [routePickerOpen, setRoutePickerOpen] = useState(false);
   const routePickerTrigger = useRef<HTMLButtonElement>(null);
+  const dataSourceId = useId();
   const [editingDate, setEditingDate] = useState(false);
   const hasTrips = trips.length > 0;
   const includesCustomRoutes = selectedRoutes.some((route) => getCustomRouteIdFromSelection(route) !== null);
@@ -247,14 +248,19 @@ export default function SimulationHUD({
             className="w-full rounded-none bg-[var(--landing-accent)] hover:opacity-90 text-white h-10"
             onClick={() => onLoadSimulation({ startHour })}
             disabled={selectedRoutes.length === 0}
+            aria-describedby={dataSourceId}
           >
             <Play className="w-4 h-4 mr-2" /> Start simulation
           </Button>
 
-          <p className="text-center text-xs text-[var(--landing-faint)] mt-2">
-            {includesCustomRoutes
-              ? "Uses GO timetables and your route settings. Vehicle positions are simulated."
-              : "Uses a typical GO timetable for this day of the week. Vehicle positions are simulated."}
+          <p id={dataSourceId} className="mt-2 text-center text-xs text-[var(--landing-muted)]">
+            <strong className="font-semibold text-[var(--landing-ink)]">Schedule-based</strong>
+            <span> · Vehicle positions are simulated.</span>
+            <span className="mt-1 block">
+              {includesCustomRoutes
+                ? "Uses the timetables and settings for your selected routes."
+                : "Uses a typical GO timetable for the selected day of the week."}
+            </span>
           </p>
         </div>
       </div>

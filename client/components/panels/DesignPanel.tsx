@@ -14,6 +14,8 @@ interface DesignPanelProps {
   onActiveTabChange: (tab: DesignTab) => void;
   onSaveRoute: (route: CustomRoute) => void;
   onDrawRequest: () => void;
+  onCancelDraw: () => void;
+  isDrawing: boolean;
   onEditRequest: (
     coords: [number, number][],
     onChange: (coords: [number, number][]) => void
@@ -50,6 +52,8 @@ export default function DesignPanel({
   onActiveTabChange,
   onSaveRoute,
   onDrawRequest,
+  onCancelDraw,
+  isDrawing,
   onEditRequest,
   onEditDone,
   onPreviewRoute,
@@ -142,6 +146,8 @@ export default function DesignPanel({
             lockRouteType={newLockRouteType}
             onSave={onSaveRoute}
             onDrawRequest={onDrawRequest}
+            onCancelDraw={onCancelDraw}
+            isDrawing={isDrawing}
             onEditRequest={onEditRequest}
             onEditDone={onEditDone}
             onPreviewRoute={onPreviewRoute}

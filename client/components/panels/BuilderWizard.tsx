@@ -27,7 +27,7 @@ type Step = "type" | "draw" | "stops" | "schedule" | "review";
 
 const STEP_TITLES = {
   type: "Choose a route type",
-  draw: "Draw the track",
+  draw: "Refine the track",
   stops: "Add stops",
   schedule: "Set service frequency",
   review: "Name and review",
@@ -47,6 +47,8 @@ const ROUTE_COLOR_NAMES: Record<string, string> = {
 interface BuilderWizardProps {
   onSave: (route: CustomRoute) => void;
   onDrawRequest: () => void;
+  onCancelDraw: () => void;
+  isDrawing: boolean;
   /** Called when the wizard wants to enter drag-edit mode for a given geometry. */
   onEditRequest: (
     coords: [number, number][],
@@ -91,7 +93,7 @@ const ROUTE_TYPE_OPTIONS = [
     type: "train" as const,
     icon: Train,
     label: "Train line",
-    description: "Draw the exact line yourself",
+    description: "Add stations and choose the track they follow",
     color: "border-[var(--landing-border-2)] bg-[var(--landing-wash)]",
     iconColor: "text-[var(--landing-accent)]",
   },
@@ -857,6 +859,8 @@ async function fetchMapboxDrivingRoute(coords: [number, number][]): Promise<{
 export default function BuilderWizard({
   onSave,
   onDrawRequest,
+  onCancelDraw,
+  isDrawing,
   onEditRequest,
   onEditDone,
   onPreviewRoute,
@@ -1017,8 +1021,6 @@ export default function BuilderWizard({
   const [pendingTrainStation, setPendingTrainStation] = useState<{ lat: number; lon: number } | null>(null);
   const [pendingTrainStationName, setPendingTrainStationName] = useState("");
   const [saveTrainStationToLibrary, setSaveTrainStationToLibrary] = useState(true);
-  // True when pin mode interrupted an active drawing session — resume after station placed/cancelled
-  const resumeDrawAfterPinRef = useRef(false);
 
   // ── Snap drawn train geometry to actual rail network ─────────────────────
   const [isSnappingToRail, setIsSnappingToRail] = useState(false);
@@ -1060,10 +1062,6 @@ export default function BuilderWizard({
 
   function startPlaceTrainStationOnMap() {
     if (!onStartPinMode || isEditing || pendingTrainStation) return;
-    // If the user is mid-draw (step=draw, no completed geometry yet), we need to
-    // interrupt drawing. Map.tsx's startPinMode will stop MapboxDraw automatically.
-    // Track this so we can restart drawing when they're done.
-    resumeDrawAfterPinRef.current = step === "draw" && !routeGeometry;
     setPlacingTrainStation(true);
     onStartPinMode((lat, lon) => {
       setPendingTrainStation({ lat, lon });
@@ -1079,11 +1077,6 @@ export default function BuilderWizard({
     setPendingTrainStation(null);
     setPendingTrainStationName("");
     onStopPinMode?.();
-    // Resume drawing if we interrupted it
-    if (resumeDrawAfterPinRef.current) {
-      resumeDrawAfterPinRef.current = false;
-      onDrawRequest();
-    }
   }
 
   function confirmPendingTrainStation() {
@@ -1108,11 +1101,6 @@ export default function BuilderWizard({
     }
     setPendingTrainStation(null);
     setPendingTrainStationName("");
-    // Resume drawing if we interrupted it
-    if (resumeDrawAfterPinRef.current) {
-      resumeDrawAfterPinRef.current = false;
-      onDrawRequest();
-    }
   }
 
   function busStopCodeFromName(name: string): string {
@@ -1200,6 +1188,7 @@ export default function BuilderWizard({
     }
 
     if (stops.length < 2) {
+      lastFetchKeyRef.current = "";
       setRouteGeometry(null);
       setRouteDistanceKm(null);
       setRouteDurationSecs(null);
@@ -1738,12 +1727,15 @@ export default function BuilderWizard({
   }
 
   const allSteps: Step[] = routeType === "train"
-    ? ["type", "draw", "stops", "schedule", "review"]
+    ? ["type", "stops", "draw", "schedule", "review"]
     : ["type", "stops", "schedule", "review"];
   const steps: Step[] = typeLocked
     ? allSteps.filter((s) => s !== "type")
     : allSteps;
   const stepIndex = steps.indexOf(step);
+  const nextStep = step === "draw" && stops.length < 2 ? "stops" : steps[stepIndex + 1];
+  const placingStop = placingBusStop || placingTrainStation || pendingBusStop || pendingTrainStation;
+
 
   // ── Step renderer ────────────────────────────────────────────────────────
   return (
@@ -1822,12 +1814,7 @@ export default function BuilderWizard({
                 }`}
                 onClick={() => {
                   setRouteType(type);
-                  if (type === "train") {
-                    setStep("draw");
-                    onDrawRequest();
-                  } else {
-                    setStep("stops");
-                  }
+                  setStep("stops");
                 }}
               >
                 <div className={`w-10 h-10 rounded-none ${c} flex items-center justify-center`}>
@@ -1843,7 +1830,7 @@ export default function BuilderWizard({
           </div>
         )}
 
-        {/* ── Step 2 (train only): draw path ─────────────────────── */}
+        {/* Refine the alignment for a train line. */}
         {step === "draw" && (
           <div className="flex flex-col gap-4">
             <div className="rounded-none border border-[var(--landing-border)] bg-[var(--landing-wash)] px-4 py-3.5 flex items-start gap-3">
@@ -1851,14 +1838,18 @@ export default function BuilderWizard({
                 <Train className="w-4 h-4 text-[var(--landing-accent)]" />
               </div>
               <div>
-                <p className="font-[family-name:var(--font-hanken)] text-sm font-medium text-[var(--landing-ink)]">Draw your line</p>
+                <p className="font-[family-name:var(--font-hanken)] text-sm font-medium text-[var(--landing-ink)]">
+                  {stops.length >= 2 ? "Review the track" : "Draw your line"}
+                </p>
                 <p className="text-xs text-[var(--landing-muted)] mt-0.5">
-                  Click to place points. Double-click or Enter to finish.
+                  {stops.length >= 2
+                    ? "Keep the preview between your stations, snap it to existing tracks, or draw your own alignment."
+                    : "Click to place points. Double-click or Enter to finish."}
                 </p>
               </div>
             </div>
 
-            {!routeGeometry && (
+            {!routeGeometry && !isDrawing && (
               <button
                 className="flex items-center gap-2 text-sm text-[var(--landing-accent)] font-medium py-3 px-4 rounded-none border border-dashed border-[var(--landing-border-2)] bg-[var(--landing-wash)] hover:bg-[var(--landing-wash)] transition-colors"
                 onClick={onDrawRequest}
@@ -1869,7 +1860,7 @@ export default function BuilderWizard({
               </button>
             )}
 
-            {routeGeometry && (
+            {routeGeometry && !isDrawing && (
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-xs text-[var(--landing-accent)] bg-[var(--landing-wash)] rounded-none px-3 py-2.5">
                   <Check className="w-3.5 h-3.5 flex-shrink-0" />
@@ -1907,10 +1898,10 @@ export default function BuilderWizard({
                       </button>
                       <button
                         className="flex items-center justify-center gap-1.5 text-sm text-[var(--landing-muted)] py-2 px-3 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] hover:bg-[var(--landing-wash)] transition-colors"
-                        onClick={() => { setRouteGeometry(null); setSnapRailError(null); onDrawRequest(); }}
+                        onClick={() => { setSnapRailError(null); onDrawRequest(); }}
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        Redraw
+                        Draw track
                       </button>
                     </div>
 
@@ -1940,112 +1931,6 @@ export default function BuilderWizard({
               </div>
             )}
 
-            {/* ── Station picker (draw step) ──────────────────────────────── */}
-            <div className="border-t border-[var(--landing-border)] pt-4 flex flex-col gap-2">
-              <p className="text-xs font-medium text-[var(--landing-muted)]">Add stations along your line</p>
-
-              {!pendingTrainStation && (
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Input
-                      placeholder="Search GO stations…"
-                      value={stopQuery}
-                      onChange={(e) => { setStopQuery(e.target.value); searchStops(e.target.value); }}
-                      className="rounded-none h-9 text-sm pr-7"
-                      disabled={placingTrainStation}
-                    />
-                    {searching && (
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 border-2 border-[var(--landing-border-2)] border-t-transparent rounded-none animate-spin" />
-                    )}
-                  </div>
-                  {onStartPinMode && (
-                    <button
-                      onClick={placingTrainStation ? cancelPlaceTrainStationOnMap : startPlaceTrainStationOnMap}
-                      title={placingTrainStation ? "Cancel" : "Place new station on map"}
-                      className={`flex-shrink-0 flex items-center gap-1 rounded-none px-3 text-xs font-medium border transition-colors ${
-                        placingTrainStation
-                          ? "bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] border-[color-mix(in_oklab,var(--landing-amber)_28%,transparent)] text-[var(--landing-amber)]"
-                          : "bg-[var(--landing-elevated)] border-[var(--landing-border-2)] text-[var(--landing-muted)] hover:border-[var(--landing-ink)]"
-                      }`}
-                    >
-                      <MapPin className="w-3.5 h-3.5" />
-                      {placingTrainStation ? "Cancel" : "New"}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {placingTrainStation && !pendingTrainStation && (
-                <div className="rounded-none border border-[color-mix(in_oklab,var(--landing-amber)_28%,transparent)] bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] px-3 py-2.5 text-xs text-[var(--landing-amber)]">
-                  <p className="font-medium">Click anywhere on the map to place the station</p>
-                </div>
-              )}
-
-              {pendingTrainStation && (
-                <div className="rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] p-3 flex flex-col gap-2">
-                  <p className="text-xs font-semibold text-[var(--landing-accent)] flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
-                    {pendingTrainStation.lat.toFixed(4)}, {pendingTrainStation.lon.toFixed(4)}
-                  </p>
-                  <input
-                    autoFocus
-                    type="text"
-                    placeholder="Station name"
-                    value={pendingTrainStationName}
-                    onChange={(e) => setPendingTrainStationName(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") confirmPendingTrainStation(); }}
-                    className="w-full rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-2.5 py-2 text-sm text-[var(--landing-ink)] outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/30"
-                  />
-                  <label className="flex items-center gap-2 text-xs text-[var(--landing-muted)] cursor-pointer">
-                    <input type="checkbox" checked={saveTrainStationToLibrary} onChange={(e) => setSaveTrainStationToLibrary(e.target.checked)} className="rounded-none" />
-                    Save to station library
-                  </label>
-                  <div className="flex gap-2">
-                    <button onClick={cancelPlaceTrainStationOnMap} className="flex-1 rounded-none border border-[var(--landing-border-2)] py-1.5 text-xs font-medium text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]">Cancel</button>
-                    <button onClick={confirmPendingTrainStation} className="flex-1 rounded-none bg-[var(--landing-accent)] py-1.5 text-xs font-medium text-white hover:opacity-90">Add to route</button>
-                  </div>
-                </div>
-              )}
-
-              {stopResults.length > 0 && !pendingTrainStation && (
-                <div className="rounded-none border border-[var(--landing-border)] bg-[var(--landing-elevated)] overflow-hidden">
-                  {stopResults.map((s) => {
-                    const isCustom = s.id.startsWith("station:");
-                    return (
-                      <button
-                        key={s.id}
-                        className="w-full flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-[var(--landing-wash)] text-left border-b border-[var(--landing-border)] last:border-0"
-                        onClick={() => addStop(s)}
-                      >
-                        {isCustom
-                          ? <Train className="w-4 h-4 text-[var(--landing-accent)] flex-shrink-0" />
-                          : <MapPin className="w-4 h-4 text-[var(--landing-faint)] flex-shrink-0" />}
-                        <span className="flex-1 truncate">{s.name}</span>
-                        {isCustom && <span className="text-[10px] text-[var(--landing-accent)] bg-[var(--landing-wash)] rounded-none px-1.5 py-0.5 font-medium">saved</span>}
-                        <Plus className="w-4 h-4 text-[var(--landing-faint)] flex-shrink-0" />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {stops.length > 0 && (
-                <div className="flex flex-col gap-1 pt-1">
-                  <p className="text-xs text-[var(--landing-faint)]">{stops.length} station{stops.length !== 1 ? "s" : ""} added</p>
-                  {stops.map((s, i) => (
-                    <div key={s.id} className="flex items-center gap-2 px-2 py-1.5 rounded-none bg-[var(--landing-elevated)] border border-[var(--landing-border)]">
-                      <div className="w-4 h-4 rounded-none flex items-center justify-center text-white text-[9px] font-semibold flex-shrink-0" style={{ backgroundColor: color }}>{i + 1}</div>
-                      <span className="text-xs text-[var(--landing-ink)] flex-1 truncate">{s.name}</span>
-                      <button onClick={() => removeStop(s.id)} className="text-[var(--landing-faint)] hover:text-[var(--landing-red)] transition-colors"><X className="w-3 h-3" /></button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <p className="text-xs text-[var(--landing-faint)] text-center">
-              Travel time is estimated from line length (not real-world timetables). Use Edit to reshape anytime.
-            </p>
           </div>
         )}
 
@@ -2243,11 +2128,11 @@ export default function BuilderWizard({
               </>
             )}
 
-            {/* ── Train: draw + edit shape ─────────────────────────────────── */}
+            {/* ── Train: add stations ─────────────────────────────────── */}
             {routeType === "train" && (
               <>
                 <p className="text-sm text-[var(--landing-muted)]">
-                  Search GO Transit stations or your saved stations to add them to the route. No station nearby? Place a new one directly on the map.
+                  Add at least two stations. The map previews a line between them as you go.
                 </p>
 
                 {/* Search + place button row */}
@@ -2280,7 +2165,7 @@ export default function BuilderWizard({
                         }`}
                       >
                         <MapPin className="w-3.5 h-3.5" />
-                        {placingTrainStation ? "Cancel" : "New"}
+                        {placingTrainStation ? "Cancel" : "Place on map"}
                       </button>
                     )}
                   </div>
@@ -2372,75 +2257,15 @@ export default function BuilderWizard({
                   />
                 )}
 
-                <div className="flex flex-col gap-2 pt-1">
-                  {routeError && (
-                    <div className="flex items-center gap-2 text-xs text-[var(--landing-amber)] bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--landing-amber)_22%,transparent)] rounded-none px-3 py-2.5">
-                      <X className="w-3.5 h-3.5 flex-shrink-0" />
-                      {routeError}
-                    </div>
-                  )}
-
-                  {routeWarnings.length > 0 && (
-                    <div className="flex items-center gap-2 text-xs text-[var(--landing-amber)] bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--landing-amber)_22%,transparent)] rounded-none px-3 py-2.5">
-                      <Navigation className="w-3.5 h-3.5 flex-shrink-0" />
-                      {routeWarnings[0]}
-                    </div>
-                  )}
-
-                  {isEditing ? (
-                    /* Active editing banner */
-                    <div className="flex items-center gap-2 bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--landing-amber)_28%,transparent)] rounded-none px-3 py-2.5">
-                      <Move className="w-3.5 h-3.5 text-[var(--landing-amber)] flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs text-[var(--landing-amber)] font-medium">Drag points to adjust the line</p>
-                        <p className="text-[10px] text-[var(--landing-amber)]">Tap + on the line if you need an extra point</p>
-                      </div>
-                      <button
-                        onClick={handleEditDone}
-                        className="text-xs font-semibold text-[var(--landing-accent)] hover:underline whitespace-nowrap"
-                      >
-                        Done ✓
-                      </button>
-                    </div>
-                  ) : routeGeometry ? (
-                    /* Has drawn geometry — show status + edit/redraw buttons */
-                    <>
-                      <div className="flex items-center gap-2 text-xs text-[var(--landing-accent)] bg-[var(--landing-wash)] rounded-none px-3 py-2.5">
-                        <Check className="w-3.5 h-3.5 flex-shrink-0" />
-                        {routeDurationSecs
-                          ? `Your line · ~${Math.round(routeDurationSecs / 60)} min${routeDistanceKm ? ` · ${routeDistanceKm} km` : ""}`
-                          : `Route drawn · ${routeGeometry.length} points`}
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          className="flex-1 flex items-center justify-center gap-2 text-sm text-[var(--landing-ink)] font-medium py-2 px-3 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] hover:bg-[var(--landing-wash)] transition-colors"
-                          onClick={handleEditRequest}
-                        >
-                          <Move className="w-4 h-4 text-[var(--landing-faint)]" />
-                          Edit shape
-                        </button>
-                        <button
-                          className="flex items-center justify-center gap-2 text-sm text-[var(--landing-muted)] py-2 px-3 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] hover:bg-[var(--landing-wash)] transition-colors"
-                          onClick={() => { setRouteGeometry(null); onDrawRequest(); }}
-                          title="Redraw from scratch"
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                          Redraw
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    /* No geometry yet */
-                    <button
-                      className="flex items-center gap-2 text-sm text-[var(--landing-accent)] font-medium py-2.5 px-3 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] hover:bg-[var(--landing-wash)] transition-colors"
-                      onClick={onDrawRequest}
-                    >
-                      <Pencil className="w-4 h-4" />
-                      Draw route on map
-                      
-                    </button>
-                  )}
-                </div>
+                {stops.length === 0 && !placingStop && (
+                  <Button
+                    variant="outline"
+                    onClick={() => { setStep("draw"); onDrawRequest(); }}
+                    className="self-start"
+                  >
+                    <Pencil className="size-4" aria-hidden /> Draw track first
+                  </Button>
+                )}
               </>
             )}
           </div>
@@ -3204,7 +3029,7 @@ export default function BuilderWizard({
                 {routeType === "train" && (
                   <button
                     className="mt-1 flex items-center gap-1.5 text-xs text-[var(--landing-muted)] hover:text-[var(--landing-ink)] transition-colors"
-                    onClick={() => { setRouteGeometry(null); setStep("draw"); onDrawRequest(); }}
+                    onClick={() => { setStep("draw"); onDrawRequest(); }}
                   >
                     <RotateCcw className="w-3 h-3" />
                     Redraw track
@@ -3246,9 +3071,11 @@ export default function BuilderWizard({
               variant="outline"
               className="rounded-none flex-1"
               onClick={() => {
+                if (isDrawing) onCancelDraw();
                 if (isEditing) handleEditDone();
-                const i = steps.indexOf(step);
-                if (i > 0) setStep(steps[i - 1]);
+                if (placingBusStop || pendingBusStop) cancelPlaceBusStopOnMap();
+                if (placingTrainStation || pendingTrainStation) cancelPlaceTrainStationOnMap();
+                setStep(steps[stepIndex - 1]);
               }}
             >
               <ArrowLeft className="w-4 h-4 mr-1" /> Back
@@ -3259,18 +3086,17 @@ export default function BuilderWizard({
             <Button
               className="rounded-none flex-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
               disabled={
-                (step === "draw" && !routeGeometry)
-                || (step === "stops" && stops.length < 2)
+                (step === "draw" && (!routeGeometry || isDrawing || isSnappingToRail))
+                || (step === "stops" && (stops.length < 2 || Boolean(placingStop)))
                 || (step === "schedule" && scheduleType === "connection"
                     && (connResolving || connOutCount === 0))
               }
               onClick={() => {
                 if (isEditing) handleEditDone();
-                const i = steps.indexOf(step);
-                if (i < steps.length - 1) setStep(steps[i + 1]);
+                if (nextStep) setStep(nextStep);
               }}
             >
-              {step === "draw" ? "Add stations" : STEP_TITLES[steps[stepIndex + 1]]}
+              {STEP_TITLES[nextStep]}
               <ArrowRight className="w-4 h-4 ml-1" aria-hidden />
             </Button>
           ) : (
