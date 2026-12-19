@@ -375,11 +375,11 @@ export default function BrowsePanel({
       ) : (
       <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-col overflow-y-auto">
         <div className="shrink-0 space-y-1 px-2 pb-1 pt-1">
-          <TabsList aria-label="Browse transit" className="grid h-7 w-full grid-cols-4 gap-0 rounded-none bg-[var(--landing-wash)] p-px [&_[data-slot=tabs-trigger]]:rounded-none">
-            <TabsTrigger value="trains" label="Train" icon={<Train className="h-3 w-3 shrink-0" aria-hidden />} className="gap-0.5 px-0 text-[10px] font-medium" />
-            <TabsTrigger value="buses" label="Bus" icon={<Bus className="h-3 w-3 shrink-0" aria-hidden />} className="gap-0.5 px-0 text-[10px] font-medium" />
-            <TabsTrigger value="mine" label="Mine" icon={<Pencil className="h-3 w-3 shrink-0" aria-hidden />} className="gap-0.5 px-0 text-[10px] font-medium" />
-            <TabsTrigger value="cities" label="Feeds" icon={<Building2 className="h-3 w-3 shrink-0" aria-hidden />} className="gap-0.5 px-0 text-[10px] font-medium" />
+          <TabsList aria-label="Browse transit" className="h-10 w-full rounded-none bg-[var(--landing-wash)] p-1 [&_.astryx-tab-strip]:grid [&_.astryx-tab-strip]:h-full [&_.astryx-tab-strip]:w-full [&_.astryx-tab-strip]:grid-cols-4 [&_.astryx-tab-strip]:gap-1 [&_[data-slot=tabs-trigger]]:rounded-none">
+            <TabsTrigger value="trains" label="Train" icon={<Train className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
+            <TabsTrigger value="buses" label="Bus" icon={<Bus className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
+            <TabsTrigger value="mine" label="Mine" icon={<Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
+            <TabsTrigger value="cities" label="Feeds" icon={<Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
           </TabsList>
         </div>
 

@@ -1087,7 +1087,7 @@ function MapPageContent() {
             `absolute z-20 flex flex-col max-md:inset-x-2 max-md:top-auto max-md:w-auto ${MOBILE_NAV_OFFSET} max-md:mb-2 ${
               mode === "build"
                 ? "left-4 top-20 bottom-4 w-[25rem] max-w-[calc(100vw-2rem)] max-md:h-[62dvh]"
-                : "left-4 top-20 w-72 max-h-[calc(100dvh-5.5rem)] overflow-hidden max-md:max-h-[55dvh]"
+                : "left-4 top-20 w-[24rem] max-h-[calc(100dvh-5.5rem)] overflow-hidden max-md:max-h-[55dvh]"
             }`
           }
         >
