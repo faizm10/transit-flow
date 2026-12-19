@@ -2381,8 +2381,8 @@ export default function BuilderWizard({
 
         {/* ── Step 5: Review ──────────────────────────────────────────────── */}
         {step === "review" && (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-4 rounded-none border border-[var(--landing-border)] bg-[var(--landing-wash)] p-3">
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-4">
               <div>
                 <Label className="text-sm font-medium text-[var(--landing-ink)] mb-1.5 block">
                   Route name
@@ -2432,24 +2432,7 @@ export default function BuilderWizard({
               </div>
             </div>
 
-            <div className="rounded-none border border-[var(--landing-border)] overflow-hidden">
-              <div
-                className="flex items-center gap-3 px-4 py-3"
-                style={{ backgroundColor: color + "20" }}
-              >
-                <div
-                  className="w-10 h-10 rounded-none flex items-center justify-center text-white"
-                  style={{ backgroundColor: color }}
-                >
-                  {routeType === "train" ? <Train className="w-5 h-5" /> : <Bus className="w-5 h-5" />}
-                </div>
-                <div>
-                  <p className="font-semibold text-[var(--landing-ink)]">{name.trim() || (routeType === "train" ? "Train Route" : "Bus Route")}</p>
-                  {description && <p className="text-xs text-[var(--landing-muted)]">{description}</p>}
-                </div>
-              </div>
-
-              <div className="px-4 py-3 flex flex-col gap-2 text-sm">
+            <div className="flex flex-col gap-2 text-sm">
                 <div className="flex justify-between text-[var(--landing-muted)]">
                   <span className="text-[var(--landing-faint)]">Stops</span>
                   <span className="font-medium">{stops.length}</span>
@@ -2463,7 +2446,7 @@ export default function BuilderWizard({
                 {routeDurationSecs && (
                   <div className="flex justify-between text-[var(--landing-muted)]">
                     <span className="text-[var(--landing-faint)]">Travel time</span>
-                    <span className="font-medium">~{Math.round(routeDurationSecs / 60)} min</span>
+                    <span className="font-medium">{travelTimeLabel(routeDurationSecs)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-[var(--landing-muted)]">
@@ -2514,7 +2497,6 @@ export default function BuilderWizard({
                     onClick={() => { setStep("draw"); onDrawRequest(); }}
                   />
                 )}
-              </div>
             </div>
 
             {stops.length > 0 && (
@@ -2523,15 +2505,7 @@ export default function BuilderWizard({
                 <div className="flex flex-col">
                   {stops.map((s, i) => (
                     <div key={s.id} className="flex items-center gap-2 py-1">
-                      <div className="flex flex-col items-center">
-                        <div
-                          className="w-4 h-4 rounded-none border border-white"
-                          style={{ backgroundColor: color }}
-                        />
-                        {i < stops.length - 1 && (
-                          <div className="w-0.5 h-4 bg-[var(--landing-border-2)]" />
-                        )}
-                      </div>
+                      <span className="w-5 text-center text-[11px] tabular-nums text-[var(--landing-faint)]">{i + 1}</span>
                       <span className="text-sm text-[var(--landing-ink)]">{s.name}</span>
                     </div>
                   ))}
