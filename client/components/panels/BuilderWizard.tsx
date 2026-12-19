@@ -1,16 +1,23 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import {
   Train, Bus, Pencil, ArrowRight, ArrowLeft, Check,
-  Plus, X, MapPin, Clock, Repeat, Move,
-  Loader2, RotateCcw, Navigation, Crosshair, GitMerge,
+  Plus, X, MapPin, Clock, Move,
+  Loader2, RotateCcw, Navigation, Crosshair,
 } from "lucide-react";
 import { createReorderable } from "@astryxdesign/core";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { Dialog } from "@astryxdesign/core/Dialog";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { TimeInput } from "@astryxdesign/core/TimeInput";
+import { createISOTimeString } from "@astryxdesign/core/utils";
+import { ServiceTimeInput } from "@/components/ui/service-time-input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
@@ -387,87 +394,46 @@ function TimetableGrid({
   onRemove?: (index: number) => void;
 }) {
   const restStops = orderedStops.slice(1);
-  const headCell =
-    "sticky top-0 z-20 bg-[var(--landing-elevated)] px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--landing-muted)] border-b-2 border-[var(--landing-border-2)]";
   return (
-    <div className="min-w-full">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr>
-            <th className={`${headCell} left-0 z-30 min-w-[140px]`}>
-              {orderedStops[0]?.name ?? "Departs"}
-              <span className="ml-1 font-normal normal-case text-[var(--landing-faint)]">· departs</span>
-            </th>
-            {restStops.map((s) => (
-              <th
-                key={s.id}
-                className={`${headCell} min-w-[110px] border-l border-[var(--landing-border)]`}
-                title={s.name}
-              >
-                {s.name}
-              </th>
-            ))}
-            {editable && <th className={`${headCell} w-10`} aria-label="Remove" />}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => {
-            const sec = hhmmToSec(row.time);
-            return (
-              <tr
-                key={i}
-                className={
-                  row.isPeak
-                    ? "bg-[color-mix(in_oklab,var(--landing-accent)_9%,transparent)]"
-                    : i % 2
-                      ? "bg-[color-mix(in_oklab,var(--landing-wash)_45%,transparent)]"
-                      : ""
-                }
-              >
-                <td
-                  className={`sticky left-0 z-10 px-4 py-2 font-mono tabular-nums border-t border-[var(--landing-border)] ${
-                    row.isPeak
-                      ? "bg-[color-mix(in_oklab,var(--landing-accent)_12%,var(--landing-elevated))] text-[var(--landing-accent)] font-semibold border-l-2 border-l-[var(--landing-accent)]"
-                      : "bg-[var(--landing-elevated)] text-[var(--landing-ink)]"
-                  }`}
-                >
-                  {editable ? (
-                    <input
-                      type="time"
-                      value={row.time}
-                      onChange={(e) => onEditTime?.(i, e.target.value)}
-                      className="h-9 w-[140px] rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-bg)] px-2 text-sm text-[var(--landing-ink)] outline-none focus:ring-1 focus:ring-[var(--landing-accent)]/50"
-                    />
-                  ) : (
-                    clockLabel(sec)
-                  )}
-                </td>
-                {restStops.map((s, j) => (
-                  <td
-                    key={s.id}
-                    className="whitespace-nowrap border-l border-t border-[var(--landing-border)] px-4 py-2 font-mono tabular-nums text-[var(--landing-muted)]"
-                  >
-                    {timed ? clockLabel(sec + offsets[j + 1]) : "·"}
-                  </td>
-                ))}
-                {editable && (
-                  <td className="border-t border-[var(--landing-border)] px-2 text-center">
-                    <button
-                      type="button"
-                      onClick={() => onRemove?.(i)}
-                      className="rounded-none p-1 text-[var(--landing-faint)] transition-colors hover:bg-[color-mix(in_oklab,var(--landing-red)_12%,transparent)] hover:text-[var(--landing-red)]"
-                      title="Remove trip"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <Table aria-label="Weekday times by stop" className="min-w-full">
+      <TableHeader className="sticky top-0 z-10 bg-surface">
+        <TableRow>
+          <TableHead className="min-w-36">{orderedStops[0]?.name ?? "First stop"} departure</TableHead>
+          {restStops.map((stop) => <TableHead key={stop.id} className="min-w-28">{stop.name}</TableHead>)}
+          {editable && <TableHead aria-label="Trip actions" />}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row, index) => {
+          const departSec = hhmmToSec(row.time);
+          return (
+            <TableRow key={index} className={row.isPeak ? "bg-surface-sunken" : undefined}>
+              <TableCell>
+                {editable ? (
+                  <ServiceTimeInput label={`Trip ${index + 1} departure`} value={row.time} onChange={(time) => onEditTime?.(index, time)} />
+                ) : clockLabel(departSec)}
+              </TableCell>
+              {restStops.map((stop, stopIndex) => (
+                <TableCell key={stop.id} className="whitespace-nowrap tabular-nums">
+                  {timed ? clockLabel(departSec + offsets[stopIndex + 1]) : "·"}
+                </TableCell>
+              ))}
+              {editable && (
+                <TableCell>
+                  <IconButton
+                    label={`Remove trip ${index + 1}`}
+                    variant="ghost"
+                    size="sm"
+                    icon={<X aria-hidden />}
+                    onClick={() => onRemove?.(index)}
+                  />
+                </TableCell>
+              )}
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -495,31 +461,24 @@ function TimetablePreview({
   const last = outRows[outRows.length - 1]?.time;
 
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="w-full rounded-none border border-[var(--landing-border)] p-3 text-left transition-colors hover:border-[var(--landing-border-2)] hover:bg-[var(--landing-wash)]"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-[var(--landing-ink)]">
-          Weekday timetable
-          {edited && <span className="ml-1 text-xs font-normal text-[var(--landing-accent)]">· edited</span>}
-        </span>
-        <span className="text-xs font-medium text-[var(--landing-accent)]">View &amp; edit →</span>
-      </div>
-      {outRows.length === 0 ? (
-        <p className="mt-1 text-xs text-[var(--landing-red)]">End time must be after the start time.</p>
-      ) : (
-        <p className="mt-1 text-xs text-[var(--landing-faint)]">
-          ≈ {total} trips each weekday
-          {first && last && ` · ${clockLabel(hhmmToSec(first))}–${clockLabel(hhmmToSec(last))}`}
-          {!edited &&
-            (outbound.peakEnabled
-              ? ` · every ${outbound.offPeakInterval} min (${outbound.peakInterval} at rush hour)`
-              : ` · every ${outbound.offPeakInterval} min`)}
-        </p>
-      )}
-    </button>
+    <Card padding={0}>
+      <List aria-label="Timetable preview" density="compact">
+        <ListItem
+          label="Weekday timetable"
+          description={
+            outRows.length === 0 ? "End time must be after the start time." : (
+              <>
+                About {total} trips each weekday
+                {first && last && ` · ${clockLabel(hhmmToSec(first))}–${clockLabel(hhmmToSec(last))}`}
+                {edited && " · Edited"}
+              </>
+            )
+          }
+          endContent={<ArrowRight className="size-4" aria-hidden />}
+          onClick={onOpen}
+        />
+      </List>
+    </Card>
   );
 }
 
@@ -574,75 +533,43 @@ function ScheduleTimetableModal({
     setManual([...list, list[list.length - 1] ?? "12:00"]);
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4"
-      onClick={onClose}
+  return (
+    <Dialog
+      isOpen={open}
+      onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}
+      aria-label="Weekday timetable"
+      padding={0}
+      width="min(960px, calc(100vw - 2rem))"
+      maxHeight="calc(100dvh - 2rem)"
     >
-      <div
-        className="flex max-h-[88vh] w-fit min-w-[min(640px,92vw)] max-w-[92vw] flex-col rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--landing-border)] px-4 py-3">
+      <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <p className="font-[family-name:var(--font-hanken)] text-sm font-medium text-[var(--landing-ink)]">
-              Weekday timetable
-            </p>
-            <p className="text-xs text-[var(--landing-faint)]">
-              Edit any departure time, or add and remove trips
-            </p>
+            <h2 className="text-base font-medium">Weekday timetable</h2>
+            <p className="text-xs text-muted-foreground">Edit departure times in HH:MM. Use 24:00 or later for times after midnight.</p>
           </div>
-          <button onClick={onClose} className="text-[var(--landing-faint)] hover:text-[var(--landing-ink)]">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+          <IconButton label="Close weekday timetable" icon={<X aria-hidden />} variant="ghost" size="sm" onClick={onClose} />
+        </header>
 
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--landing-border)] px-4 py-2">
+        <div className="flex shrink-0 flex-wrap items-end justify-between gap-2 border-b border-border px-4 py-2">
           {twoWay ? (
-            <div className="flex overflow-hidden rounded-none border border-[var(--landing-border-2)] text-xs">
-              {(["outbound", "return"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setTab(v)}
-                  className={`px-3 py-1 font-medium capitalize transition-colors ${
-                    tab === v
-                      ? "bg-[var(--landing-accent)] text-white"
-                      : "text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-                  }`}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <span className="text-xs text-[var(--landing-faint)]">One-way route</span>
-          )}
-          <div className="flex items-center gap-2">
-            {manual !== null && (
-              <button
-                type="button"
-                onClick={() => setManual(null)}
-                className="text-xs font-medium text-[var(--landing-muted)] hover:text-[var(--landing-ink)]"
-              >
-                Reset to frequency
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={addRow}
-              className="flex items-center gap-1 rounded-none border border-[var(--landing-border-2)] px-2 py-1 text-xs font-medium text-[var(--landing-ink)] hover:bg-[var(--landing-wash)]"
-            >
-              <Plus className="h-3 w-3" /> Add trip
-            </button>
+            <Selector
+              label="Direction"
+              value={dir}
+              options={[{ value: "outbound", label: "Outbound" }, { value: "return", label: "Return" }]}
+              onChange={(value) => setTab(value === "return" ? "return" : "outbound")}
+              size="sm"
+            />
+          ) : <span className="text-xs text-muted-foreground">One-way route</span>}
+          <div className="flex flex-wrap gap-2">
+            {manual !== null && <AstryxButton label="Reset to frequency" variant="ghost" size="sm" onClick={() => setManual(null)} />}
+            <AstryxButton label="Add trip" icon={<Plus aria-hidden />} variant="secondary" size="sm" onClick={addRow} />
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto p-4">
+        <div className="min-h-0 flex-1 overflow-auto p-4">
           {rows.length === 0 ? (
-            <p className="text-sm text-[var(--landing-muted)]">
-              No trips yet. Add one, or set a frequency in the schedule step.
-            </p>
+            <p className="text-sm text-muted-foreground">No trips yet. Add one, or set a frequency in the schedule step.</p>
           ) : (
             <TimetableGrid
               orderedStops={orderedStops}
@@ -655,23 +582,16 @@ function ScheduleTimetableModal({
             />
           )}
           {!timed && (
-            <p className="mt-3 text-xs text-[var(--landing-faint)]">
-              Times at later stops are estimated from stop spacing and appear once the route is drawn.
-            </p>
+            <p className="mt-3 text-xs text-muted-foreground">Times at later stops appear once the route is drawn.</p>
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[var(--landing-border)] px-4 py-3">
-          <span className="text-xs text-[var(--landing-faint)]">
-            {rows.length} {dir} trip{rows.length === 1 ? "" : "s"}
-          </span>
-          <Button className="rounded-none bg-[var(--landing-accent)] text-white hover:opacity-90" onClick={onClose}>
-            Done
-          </Button>
-        </div>
+        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-4 py-3">
+          <span className="text-xs text-muted-foreground">{rows.length} {dir} trip{rows.length === 1 ? "" : "s"}</span>
+          <AstryxButton label="Done" variant="primary" onClick={onClose} />
+        </footer>
       </div>
-    </div>,
-    document.body,
+    </Dialog>
   );
 }
 
@@ -2181,382 +2101,110 @@ export default function BuilderWizard({
           <div className="flex flex-col gap-4">
             <p className="text-sm text-[var(--landing-muted)]">How often should this route run?</p>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1" role="group" aria-label="Schedule type">
               {([
-                ["frequency", Repeat, "Frequency"],
-                ["fixed", Clock, "Fixed times"],
-                ["connection", GitMerge, "Connection"],
-              ] as const).map(([t, Icon, label]) => (
-                <button
-                  key={t}
-                  onClick={() => setScheduleType(t)}
-                  className={`flex flex-col items-center gap-1 rounded-none border p-2.5 text-xs font-medium transition-all ${
-                    scheduleType === t
-                      ? "border-[var(--landing-accent)] bg-[var(--landing-wash)] text-[var(--landing-accent)]"
-                      : "border-[var(--landing-border)] text-[var(--landing-muted)] hover:border-[var(--landing-border-2)]"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {label}
-                </button>
+                ["frequency", "Frequency"],
+                ["fixed", "Fixed times"],
+                ["connection", "Connection"],
+              ] as const).map(([type, label]) => (
+                <AstryxButton
+                  key={type}
+                  label={label}
+                  aria-pressed={scheduleType === type}
+                  variant={scheduleType === type ? "primary" : "secondary"}
+                  size="sm"
+                  className="min-w-0 px-1"
+                  onClick={() => setScheduleType(type)}
+                />
               ))}
             </div>
 
             {scheduleType === "frequency" && (
-              <div className="flex flex-col gap-4">
-                {/* Off-peak service: how often + operating hours */}
-                <div>
-                  <Label className="text-sm font-medium text-[var(--landing-ink)] mb-2 block">
-                    {peakEnabled ? "Off-peak" : "Frequency"}
-                  </Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {FREQUENCY_PRESETS.map(({ label, interval }) => (
-                      <button
-                        key={interval}
-                        onClick={() => setFrequencyInterval(interval)}
-                        className={`rounded-none border p-3 text-sm font-medium transition-all ${
-                          frequencyInterval === interval
-                            ? "border-[var(--landing-accent)] bg-[var(--landing-wash)] text-[var(--landing-accent)]"
-                            : "border-[var(--landing-border)] hover:border-[var(--landing-border-2)] text-[var(--landing-ink)]"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  {/* Custom interval */}
-                  <div className="mt-2 flex items-center gap-2">
-                    <Input
-                      type="number"
-                      min={1}
-                      max={240}
-                      value={frequencyInterval}
-                      onChange={(e) => {
-                        const v = Math.max(1, Math.min(240, Number(e.target.value)));
-                        setFrequencyInterval(v);
-                      }}
-                      className="rounded-none h-9 w-20"
-                    />
-                    <span className="text-sm text-[var(--landing-muted)]">min between trips</span>
-                  </div>
-                  {/* Operating hours */}
-                  <div className="mt-3 flex items-center gap-2">
-                    <span className="text-sm text-[var(--landing-muted)]">from</span>
-                    <Input
-                      type="time"
-                      value={serviceStart}
-                      onChange={(e) => setServiceStart(e.target.value)}
-                      className="rounded-none h-9 w-32"
-                    />
-                    <span className="text-sm text-[var(--landing-muted)]">to</span>
-                    <Input
-                      type="time"
-                      value={serviceEnd}
-                      onChange={(e) => setServiceEnd(e.target.value)}
-                      className="rounded-none h-9 w-32"
-                    />
-                  </div>
-                  <p className="text-xs text-[var(--landing-faint)] mt-2">
-                    Weekends run every {frequencyInterval * 2} min
-                  </p>
-                </div>
-
-                {/* Peak hours */}
-                <div className="rounded-none border border-[var(--landing-border)] p-3">
-                  <button
-                    type="button"
-                    onClick={() => setPeakEnabled((v) => !v)}
-                    className={`flex w-full items-center justify-between text-sm font-medium transition-colors ${
-                      peakEnabled ? "text-[var(--landing-accent)]" : "text-[var(--landing-muted)]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Clock className="w-4 h-4" />
-                      Run more often at rush hour
-                    </span>
-                    <span className={`text-xs px-2 py-0.5 rounded-none font-medium ${
-                      peakEnabled ? "bg-[var(--landing-wash)] text-[var(--landing-accent)]" : "bg-[var(--landing-wash)] text-[var(--landing-faint)]"
-                    }`}>
-                      {peakEnabled ? "On" : "Off"}
-                    </span>
-                  </button>
-
-                  {!peakEnabled ? (
-                    <p className="text-xs text-[var(--landing-faint)] mt-2">
-                      Adds extra trips {PEAK_LABEL}.
-                    </p>
-                  ) : (
-                    <div className="mt-3 flex items-center gap-2">
-                      <span className="text-sm text-[var(--landing-muted)]">Every</span>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={240}
-                        value={peakInterval}
-                        onChange={(e) => {
-                          const v = Math.max(1, Math.min(240, Number(e.target.value)));
-                          setPeakInterval(v);
-                        }}
-                        className="rounded-none h-9 w-20"
-                      />
-                      <span className="text-sm text-[var(--landing-muted)]">min, {PEAK_LABEL}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Schedule preview */}
+              <div className="grid gap-3">
+                <FrequencyControls
+                  label="Outbound"
+                  interval={frequencyInterval}
+                  start={serviceStart}
+                  end={serviceEnd}
+                  peak={peakEnabled}
+                  peakInterval={peakInterval}
+                  onIntervalChange={setFrequencyInterval}
+                  onStartChange={setServiceStart}
+                  onEndChange={setServiceEnd}
+                  onPeakChange={setPeakEnabled}
+                  onPeakIntervalChange={setPeakInterval}
+                />
                 <TimetablePreview
                   twoWay={twoWay}
                   manualOutbound={manualOutbound}
                   manualReturn={manualReturn}
                   onOpen={() => setShowTimetable(true)}
-                  outbound={{
-                    start: serviceStart,
-                    end: serviceEnd,
-                    offPeakInterval: frequencyInterval,
-                    peakEnabled,
-                    peakInterval,
-                  }}
-                  ret={{
-                    start: returnStart,
-                    end: returnEnd,
-                    offPeakInterval: returnInterval,
-                    peakEnabled: returnPeakEnabled,
-                    peakInterval: returnPeakInterval,
-                  }}
+                  outbound={{ start: serviceStart, end: serviceEnd, offPeakInterval: frequencyInterval, peakEnabled, peakInterval }}
+                  ret={{ start: returnStart, end: returnEnd, offPeakInterval: returnInterval, peakEnabled: returnPeakEnabled, peakInterval: returnPeakInterval }}
                 />
-
-                {/* Return direction */}
-                <div className="rounded-none border border-[var(--landing-border)] p-3">
-                  <button
-                    type="button"
-                    onClick={() => setTwoWay((v) => !v)}
-                    className={`flex w-full items-center justify-between text-sm font-medium transition-colors ${
-                      twoWay ? "text-[var(--landing-accent)]" : "text-[var(--landing-muted)]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Repeat className="w-4 h-4" />
-                      Runs both directions
-                    </span>
-                    <span className={`text-xs px-2 py-0.5 rounded-none font-medium ${
-                      twoWay ? "bg-[var(--landing-wash)] text-[var(--landing-accent)]" : "bg-[var(--landing-wash)] text-[var(--landing-faint)]"
-                    }`}>
-                      {twoWay ? "On" : "Off"}
-                    </span>
-                  </button>
-
-                  {!twoWay ? (
-                    <p className="text-xs text-[var(--landing-faint)] mt-2">
-                      One-way only. Turn on to run the return trip.
-                    </p>
-                  ) : (
-                    <div className="mt-3 flex flex-col gap-3">
-                      <div className="flex items-center justify-between">
-                        <Label className="text-xs font-medium text-[var(--landing-muted)]">Return trip</Label>
-                        <button
-                          type="button"
-                          onClick={copyOutboundToReturn}
-                          className="text-xs text-[var(--landing-accent)] underline underline-offset-2"
-                        >
-                          Copy from outbound
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        {FREQUENCY_PRESETS.map(({ label, interval }) => (
-                          <button
-                            key={interval}
-                            onClick={() => setReturnInterval(interval)}
-                            className={`rounded-none border p-2 text-xs font-medium transition-all ${
-                              returnInterval === interval
-                                ? "border-[var(--landing-accent)] bg-[var(--landing-wash)] text-[var(--landing-accent)]"
-                                : "border-[var(--landing-border)] hover:border-[var(--landing-border-2)] text-[var(--landing-ink)]"
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="number"
-                          min={1}
-                          max={240}
-                          value={returnInterval}
-                          onChange={(e) => setReturnInterval(Math.max(1, Math.min(240, Number(e.target.value))))}
-                          className="rounded-none h-9 w-20"
-                        />
-                        <span className="text-sm text-[var(--landing-muted)]">min between trips</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-[var(--landing-muted)]">from</span>
-                        <Input
-                          type="time"
-                          value={returnStart}
-                          onChange={(e) => setReturnStart(e.target.value)}
-                          className="rounded-none h-9 w-32"
-                        />
-                        <span className="text-sm text-[var(--landing-muted)]">to</span>
-                        <Input
-                          type="time"
-                          value={returnEnd}
-                          onChange={(e) => setReturnEnd(e.target.value)}
-                          className="rounded-none h-9 w-32"
-                        />
-                      </div>
-
-                      <label className="flex items-center gap-2 text-sm text-[var(--landing-muted)] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={returnPeakEnabled}
-                          onChange={(e) => setReturnPeakEnabled(e.target.checked)}
-                          className="rounded-none"
-                        />
-                        Run more often at rush hour ({PEAK_LABEL})
-                      </label>
-                      {returnPeakEnabled && (
-                        <div className="flex items-center gap-2 pl-6">
-                          <span className="text-sm text-[var(--landing-muted)]">Every</span>
-                          <Input
-                            type="number"
-                            min={1}
-                            max={240}
-                            value={returnPeakInterval}
-                            onChange={(e) => setReturnPeakInterval(Math.max(1, Math.min(240, Number(e.target.value))))}
-                            className="rounded-none h-9 w-20"
-                          />
-                          <span className="text-sm text-[var(--landing-muted)]">min at peak</span>
-                        </div>
-                      )}
-                      <p className="text-xs text-[var(--landing-faint)]">
-                        Weekends run every {returnInterval * 2} min
-                      </p>
-                    </div>
+                <Card padding={3} className="grid gap-3">
+                  <Switch label="Runs both directions" value={twoWay} onChange={setTwoWay} />
+                  {twoWay && (
+                    <FrequencyControls
+                      label="Return"
+                      interval={returnInterval}
+                      start={returnStart}
+                      end={returnEnd}
+                      peak={returnPeakEnabled}
+                      peakInterval={returnPeakInterval}
+                      onIntervalChange={setReturnInterval}
+                      onStartChange={setReturnStart}
+                      onEndChange={setReturnEnd}
+                      onPeakChange={setReturnPeakEnabled}
+                      onPeakIntervalChange={setReturnPeakInterval}
+                      onCopy={copyOutboundToReturn}
+                    />
                   )}
-                </div>
+                </Card>
               </div>
             )}
 
             {scheduleType === "fixed" && (
-              <div className="flex flex-col gap-4">
-                {/* Outbound times */}
-                <div>
-                  <Label className="text-sm font-medium text-[var(--landing-ink)] mb-2 block">
-                    Outbound departures
-                  </Label>
-                  <div className="flex gap-2">
-                    <Input
-                      type="time"
-                      value={newDeparture}
-                      onChange={(e) => setNewDeparture(e.target.value)}
-                      className="rounded-none h-9 flex-1"
-                    />
-                    <Button
-                      size="sm"
-                      className="rounded-none bg-[var(--landing-accent)] text-white"
-                      onClick={() => {
-                        if (newDeparture && !fixedDepartures.includes(newDeparture)) {
-                          setFixedDepartures((prev) => [...prev, newDeparture].sort());
-                          setNewDeparture("");
-                        }
-                      }}
-                    >
-                      Add
-                    </Button>
-                  </div>
-                  {fixedDepartures.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {fixedDepartures.map((t) => (
-                        <Badge key={t} variant="secondary" className="gap-1 pr-1">
-                          {t}
-                          <button
-                            onClick={() => setFixedDepartures((p) => p.filter((d) => d !== t))}
-                            className="ml-0.5 hover:text-[var(--landing-red)]"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Return direction toggle */}
-                <div className="rounded-none border border-[var(--landing-border)] p-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReturnEnabled((v) => !v);
-                      if (!returnEnabled && returnDepartures.length === 0) {
-                        // Pre-fill with same times as outbound
-                        setReturnDepartures([...fixedDepartures]);
-                      }
+              <div className="grid gap-3">
+                <FixedDepartures
+                  label="Outbound departures"
+                  value={newDeparture}
+                  departures={fixedDepartures}
+                  onChange={setNewDeparture}
+                  onAdd={() => {
+                    if (!newDeparture || fixedDepartures.includes(newDeparture)) return;
+                    setFixedDepartures((previous) => [...previous, newDeparture].sort());
+                    setNewDeparture("");
+                  }}
+                  onRemove={(value) => setFixedDepartures((previous) => previous.filter((item) => item !== value))}
+                />
+                <Card padding={3} className="grid gap-3">
+                  <Switch
+                    label="Return direction times"
+                    value={returnEnabled}
+                    onChange={(enabled) => {
+                      setReturnEnabled(enabled);
+                      if (enabled && returnDepartures.length === 0) setReturnDepartures([...fixedDepartures]);
                     }}
-                    className={`flex w-full items-center justify-between text-sm font-medium transition-colors ${
-                      returnEnabled ? "text-[var(--landing-accent)]" : "text-[var(--landing-muted)]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Repeat className="w-4 h-4" />
-                      Return direction times
-                    </span>
-                    <span className={`text-xs px-2 py-0.5 rounded-none font-medium ${
-                      returnEnabled ? "bg-[var(--landing-wash)] text-[var(--landing-accent)]" : "bg-[var(--landing-wash)] text-[var(--landing-faint)]"
-                    }`}>
-                      {returnEnabled ? "On" : "Off"}
-                    </span>
-                  </button>
-
+                  />
                   {returnEnabled && (
-                    <div className="mt-3 flex flex-col gap-2">
-                      {fixedDepartures.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setReturnDepartures([...fixedDepartures])}
-                          className="self-start text-xs text-[var(--landing-accent)] underline underline-offset-2 hover:text-[var(--landing-accent)]"
-                        >
-                          Copy from outbound
-                        </button>
-                      )}
-                      <div className="flex gap-2">
-                        <Input
-                          type="time"
-                          value={newReturnDeparture}
-                          onChange={(e) => setNewReturnDeparture(e.target.value)}
-                          className="rounded-none h-9 flex-1"
-                        />
-                        <Button
-                          size="sm"
-                          className="rounded-none bg-[var(--landing-accent)] text-white"
-                          onClick={() => {
-                            if (newReturnDeparture && !returnDepartures.includes(newReturnDeparture)) {
-                              setReturnDepartures((prev) => [...prev, newReturnDeparture].sort());
-                              setNewReturnDeparture("");
-                            }
-                          }}
-                        >
-                          Add
-                        </Button>
-                      </div>
-                      {returnDepartures.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {returnDepartures.map((t) => (
-                            <Badge key={t} variant="secondary" className="gap-1 pr-1">
-                              {t}
-                              <button
-                                onClick={() => setReturnDepartures((p) => p.filter((d) => d !== t))}
-                                className="ml-0.5 hover:text-[var(--landing-red)]"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <>
+                      {fixedDepartures.length > 0 && <AstryxButton label="Copy from outbound" variant="ghost" size="sm" className="justify-self-start" onClick={() => setReturnDepartures([...fixedDepartures])} />}
+                      <FixedDepartures
+                        label="Return departures"
+                        value={newReturnDeparture}
+                        departures={returnDepartures}
+                        onChange={setNewReturnDeparture}
+                        onAdd={() => {
+                          if (!newReturnDeparture || returnDepartures.includes(newReturnDeparture)) return;
+                          setReturnDepartures((previous) => [...previous, newReturnDeparture].sort());
+                          setNewReturnDeparture("");
+                        }}
+                        onRemove={(value) => setReturnDepartures((previous) => previous.filter((item) => item !== value))}
+                      />
+                    </>
                   )}
-                </div>
+                </Card>
               </div>
             )}
 
@@ -2567,25 +2215,15 @@ export default function BuilderWizard({
                   wait, hold, then go. Times are snapshotted from a weekday schedule.
                 </p>
 
-                {/* Interchange stop */}
-                <div>
-                  <Label className="text-sm font-medium text-[var(--landing-ink)] mb-1.5 block">
-                    Interchange stop
-                  </Label>
-                  {stops.length === 0 ? (
-                    <p className="text-xs text-[var(--landing-amber)]">Add stops to this route first.</p>
-                  ) : (
-                    <select
-                      value={connStopId ?? ""}
-                      onChange={(e) => setConnStopId(e.target.value)}
-                      className="h-9 w-full rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-2 text-sm text-[var(--landing-ink)] outline-none focus:border-[var(--landing-accent)]"
-                    >
-                      {stops.map((s) => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                    </select>
-                  )}
-                </div>
+                <Selector
+                  label="Interchange stop"
+                  value={connStopId ?? ""}
+                  onChange={setConnStopId}
+                  options={stops.map((stop) => ({ value: stop.id, label: stop.name }))}
+                  isDisabled={stops.length === 0}
+                  width="100%"
+                  size="sm"
+                />
 
                 {/* Feeder route */}
                 <div>
@@ -2610,12 +2248,13 @@ export default function BuilderWizard({
                           </p>
                         )}
                       </div>
-                      <button
+                      <IconButton
+                        label="Clear connecting route"
+                        icon={<X aria-hidden />}
+                        variant="ghost"
+                        size="sm"
                         onClick={() => { setConnFeederId(null); setConnDirId(null); }}
-                        className="text-[var(--landing-faint)] hover:text-[var(--landing-red)]"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
+                      />
                     </div>
                   ) : (
                     <>
@@ -2630,7 +2269,8 @@ export default function BuilderWizard({
                           <Loader2 className="h-4 w-4 animate-spin text-[var(--landing-faint)]" />
                         </div>
                       ) : (
-                        <div className="mt-1.5 flex max-h-52 flex-col gap-1 overflow-y-auto">
+                        <div className="mt-1.5 max-h-52 overflow-y-auto">
+                          <List aria-label="Matching connecting routes" density="compact" hasDividers>
                           {connGoRoutes
                             .filter((r) => {
                               const q = connQuery.trim().toLowerCase();
@@ -2638,111 +2278,71 @@ export default function BuilderWizard({
                             })
                             .slice(0, 40)
                             .map((r) => (
-                              <button
+                              <ListItem
                                 key={r.route_id}
+                                label={r.long_name || r.short_name}
                                 onClick={() => {
                                   setConnFeederId(r.route_id);
                                   setConnDirId(null);
                                   setConnError(null);
                                 }}
-                                className="flex w-full items-center gap-2 rounded-none border border-transparent p-2 text-left hover:border-[var(--landing-border-2)] hover:bg-[var(--landing-wash)]"
-                              >
-                                <div
-                                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-none text-[10px] font-semibold text-white"
-                                  style={{ backgroundColor: r.color }}
-                                >
-                                  {r.short_name}
-                                </div>
-                                <span className="flex-1 truncate text-xs text-[var(--landing-ink)]">
-                                  {r.long_name || r.short_name}
-                                </span>
-                                {r.is_rail
-                                  ? <Train className="h-3.5 w-3.5 text-[var(--landing-faint)]" />
-                                  : <Bus className="h-3.5 w-3.5 text-[var(--landing-faint)]" />}
-                              </button>
+                                startContent={
+                                  <span className="grid size-7 place-items-center rounded-sm text-[10px] font-semibold text-white" style={{ backgroundColor: r.color }}>
+                                    {r.short_name}
+                                  </span>
+                                }
+                                endContent={r.is_rail ? <Train className="size-4" aria-hidden /> : <Bus className="size-4" aria-hidden />}
+                              />
                             ))}
+                          </List>
                         </div>
                       )}
                     </>
                   )}
                 </div>
 
-                {/* Direction — only shown when the feeder serves the stop both ways */}
                 {connFeeder && connDirs.length > 1 && (
-                  <div>
-                    <Label className="text-xs font-medium text-[var(--landing-muted)] mb-1 block">Direction</Label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {connDirs.map((dir) => (
-                        <button
-                          key={dir.dirId}
-                          type="button"
-                          onClick={() => setConnDirId(dir.dirId)}
-                          className={`rounded-none border p-2 text-xs font-medium transition-all ${
-                            (connSelectedDir?.dirId ?? -1) === dir.dirId
-                              ? "border-[var(--landing-accent)] bg-[var(--landing-wash)] text-[var(--landing-accent)]"
-                              : "border-[var(--landing-border)] text-[var(--landing-muted)] hover:border-[var(--landing-border-2)]"
-                          }`}
-                        >
-                          {dir.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <Selector
+                    label="Direction"
+                    value={String(connSelectedDir?.dirId ?? "")}
+                    onChange={(value) => setConnDirId(Number(value))}
+                    options={connDirs.map((direction) => ({ value: String(direction.dirId), label: direction.label }))}
+                    width="100%"
+                    size="sm"
+                  />
                 )}
 
-                {/* Hold time */}
                 {connFeeder && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-[var(--landing-muted)]">Hold</span>
-                    <Input
-                      type="number"
-                      min={0}
-                      max={120}
-                      value={connHoldMins}
-                      onChange={(e) => setConnHoldMins(Math.max(0, Math.min(120, Number(e.target.value))))}
-                      className="rounded-none h-9 w-20"
-                    />
-                    <span className="text-sm text-[var(--landing-muted)]">min after arrival, then depart</span>
-                  </div>
+                  <NumberInput
+                    label="Minutes to hold after arrival"
+                    min={0}
+                    max={120}
+                    value={connHoldMins}
+                    onChange={(value) => setConnHoldMins(value ?? 0)}
+                    size="sm"
+                  />
                 )}
 
-                {/* Return connection */}
                 {connFeeder && (
-                  <div className="rounded-none border border-[var(--landing-border)] p-3">
-                    <button
-                      type="button"
-                      onClick={() => setConnReturnEnabled((v) => !v)}
-                      className={`flex w-full items-center justify-between text-sm font-medium ${
-                        connReturnEnabled ? "text-[var(--landing-accent)]" : "text-[var(--landing-muted)]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2"><Repeat className="w-4 h-4" /> Return trip</span>
-                      <span className={`text-xs px-2 py-0.5 rounded-none font-medium ${
-                        connReturnEnabled ? "bg-[var(--landing-wash)] text-[var(--landing-accent)]" : "bg-[var(--landing-wash)] text-[var(--landing-faint)]"
-                      }`}>
-                        {connReturnEnabled ? "On" : "Off"}
-                      </span>
-                    </button>
+                  <Card padding={3}>
+                    <Switch label="Return trip" value={connReturnEnabled} onChange={setConnReturnEnabled} />
                     {connReturnEnabled ? (
-                      <div className="mt-3 flex items-center gap-2">
-                        <span className="text-sm text-[var(--landing-muted)]">Arrive</span>
-                        <Input
-                          type="number"
-                          min={0}
-                          max={60}
-                          value={connBufferMins}
-                          onChange={(e) => setConnBufferMins(Math.max(0, Math.min(60, Number(e.target.value))))}
-                          className="rounded-none h-9 w-20"
-                        />
-                        <span className="text-sm text-[var(--landing-muted)]">min before the {connFeeder.short_name} leaves</span>
-                      </div>
+                      <NumberInput
+                        label={`Minutes to arrive before the ${connFeeder.short_name} leaves`}
+                        min={0}
+                        max={60}
+                        value={connBufferMins}
+                        onChange={(value) => setConnBufferMins(value ?? 0)}
+                        size="sm"
+                        containerClassName="mt-3"
+                      />
                     ) : (
                       <p className="mt-2 text-xs text-[var(--landing-faint)]">
                         Times the return trip so riders can catch the {connFeeder.short_name}.
                         {routeDurationSecs == null && " Draw the route first for accurate timing."}
                       </p>
                     )}
-                  </div>
+                  </Card>
                 )}
 
                 {/* Status / preview */}
@@ -2830,15 +2430,16 @@ export default function BuilderWizard({
                 </Label>
                 <div role="group" aria-label="Route colour" className="flex gap-2 flex-wrap">
                   {CUSTOM_ROUTE_COLORS.map((c) => (
-                    <button
+                    <IconButton
                       key={c}
-                      type="button"
-                      aria-label={ROUTE_COLOR_NAMES[c] ?? c}
+                      label={ROUTE_COLOR_NAMES[c] ?? c}
                       aria-pressed={color === c}
-                      className={`w-8 h-8 rounded-none transition-transform ${
-                        color === c ? "scale-125 ring-2 ring-offset-2 ring-[var(--landing-ink)]" : "hover:scale-110"
-                      }`}
-                      style={{ backgroundColor: c }}
+                      variant={color === c ? "secondary" : "ghost"}
+                      icon={
+                        <span className="grid size-5 place-items-center rounded-sm" style={{ backgroundColor: c }} aria-hidden>
+                          {color === c && <Check className="size-3 text-white" />}
+                        </span>
+                      }
                       onClick={() => setColor(c)}
                     />
                   ))}
@@ -2932,13 +2533,14 @@ export default function BuilderWizard({
                   </span>
                 </div>
                 {routeType === "train" && (
-                  <button
-                    className="mt-1 flex items-center gap-1.5 text-xs text-[var(--landing-muted)] hover:text-[var(--landing-ink)] transition-colors"
+                  <AstryxButton
+                    label="Redraw track"
+                    variant="ghost"
+                    size="sm"
+                    className="self-start"
+                    icon={<RotateCcw aria-hidden />}
                     onClick={() => { setStep("draw"); onDrawRequest(); }}
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    Redraw track
-                  </button>
+                  />
                 )}
               </div>
             </div>
@@ -3014,6 +2616,104 @@ export default function BuilderWizard({
               Save route
             </Button>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FrequencyControls({
+  label, interval, start, end, peak, peakInterval,
+  onIntervalChange, onStartChange, onEndChange, onPeakChange, onPeakIntervalChange, onCopy,
+}: {
+  label: string;
+  interval: number;
+  start: string;
+  end: string;
+  peak: boolean;
+  peakInterval: number;
+  onIntervalChange: (value: number) => void;
+  onStartChange: (value: string) => void;
+  onEndChange: (value: string) => void;
+  onPeakChange: (value: boolean) => void;
+  onPeakIntervalChange: (value: number) => void;
+  onCopy?: () => void;
+}) {
+  return (
+    <section aria-label={`${label} service`} className="grid gap-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-medium">{label} service</h3>
+        {onCopy && <AstryxButton label="Copy from outbound" variant="ghost" size="sm" onClick={onCopy} />}
+      </div>
+      <div className="grid grid-cols-2 gap-1">
+        {FREQUENCY_PRESETS.map(({ label, interval: value }) => (
+          <AstryxButton
+            key={value}
+            label={label}
+            aria-pressed={interval === value}
+            variant={interval === value ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => onIntervalChange(value)}
+          />
+        ))}
+      </div>
+      <NumberInput label="Minutes between trips" min={1} max={240} value={interval} onChange={(value) => onIntervalChange(value ?? 1)} size="sm" />
+      <div className="grid grid-cols-2 gap-2">
+        <TimeInput label="Service starts" value={createISOTimeString(start) ?? undefined} onChange={(value) => { if (value) onStartChange(value); }} size="sm" width="100%" />
+        <TimeInput label="Service ends" value={createISOTimeString(end) ?? undefined} onChange={(value) => { if (value) onEndChange(value); }} size="sm" width="100%" />
+      </div>
+      <Switch label="Run more often at rush hour" value={peak} onChange={onPeakChange} />
+      {peak && (
+        <NumberInput
+          label="Minutes between rush hour trips"
+          description={PEAK_LABEL}
+          min={1}
+          max={240}
+          value={peakInterval}
+          onChange={(value) => onPeakIntervalChange(value ?? 1)}
+          size="sm"
+        />
+      )}
+      <p className="text-xs text-muted-foreground">Weekends run every {interval * 2} minutes.</p>
+    </section>
+  );
+}
+
+function FixedDepartures({ label, value, departures, onChange, onAdd, onRemove }: {
+  label: string;
+  value: string;
+  departures: string[];
+  onChange: (value: string) => void;
+  onAdd: () => void;
+  onRemove: (value: string) => void;
+}) {
+  return (
+    <div className="grid gap-2">
+      <h3 className="text-sm font-medium">{label}</h3>
+      <div className="flex items-end gap-2">
+        <TimeInput
+          label="Departure time"
+          value={createISOTimeString(value) ?? undefined}
+          onChange={(time) => onChange(time ?? "")}
+          size="sm"
+          width="100%"
+        />
+        <AstryxButton label="Add departure" variant="primary" size="sm" onClick={onAdd} isDisabled={!value || departures.includes(value)} />
+      </div>
+      {departures.length > 0 && (
+        <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
+          {departures.map((departure) => (
+            <AstryxButton
+              key={departure}
+              label={`Remove departure at ${departure}`}
+              endContent={<X aria-hidden />}
+              variant="secondary"
+              size="sm"
+              onClick={() => onRemove(departure)}
+            >
+              {departure}
+            </AstryxButton>
+          ))}
         </div>
       )}
     </div>

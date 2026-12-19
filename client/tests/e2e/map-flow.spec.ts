@@ -63,7 +63,10 @@ test("a selected GO line opens its timetable directly", async ({ page }) => {
   await expect(timetable.getByRole("heading", { name: "Kitchener Line" })).toBeVisible();
   await expect(timetable.getByText(/\d+ departures? · Monday/i)).toBeVisible({ timeout: 12_000 });
   await expect(timetable.getByText(/^\d{1,2}:\d{2} [AP]M$/).first()).toBeVisible();
-  await timetable.getByRole("button", { name: "Close timetable" }).click();
+  await timetable.getByRole("button", { name: "Stop times", exact: true }).click();
+  await expect(timetable.getByRole("table", { name: "Stop times" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(timetable).not.toBeVisible();
   await expect(page.getByRole("button", { name: "Extend this line" })).toBeVisible();
 });
 
@@ -82,6 +85,31 @@ test("Explore search finds a bus route and a station from the same field", async
 });
 
 test("Explore opens the schedule-based simulator and its route picker", async ({ page }) => {
+  await page.route("**/api/simulation?*", (route) => route.fulfill({
+    json: {
+      startSeconds: 21600,
+      endSeconds: 64800,
+      trips: [{
+        trip_id: "test-trip",
+        route_short_name: "KI",
+        route_long_name: "Kitchener",
+        route_type: 2,
+        color: "#00853e",
+        source: "gotransit",
+        shape: [[-79.38, 43.65], [-79.41, 43.69]],
+        stops: [
+          { t: 21600, lat: 43.65, lon: -79.38, shapeFrac: 0, stop_name: "Union Station GO" },
+          { t: 25200, lat: 43.69, lon: -79.41, shapeFrac: 1, stop_name: "Kitchener GO" },
+        ],
+        start_stop_name: "Union Station GO",
+        end_stop_name: "Kitchener GO",
+        start_time: "06:00",
+        end_time: "07:00",
+        departSec: 21600,
+        arriveSec: 25200,
+      }],
+    },
+  }));
   await page.goto("/map?mode=browse");
   await page.getByRole("searchbox", { name: "Search routes or stations" }).fill("Union Station");
   await expect(page.getByRole("region", { name: "Matching stations and stops" })).toBeVisible();
@@ -93,7 +121,22 @@ test("Explore opens the schedule-based simulator and its route picker", async ({
     /Schedule-based.*Vehicle positions are simulated/,
   );
   await page.getByRole("button", { name: "Choose simulation routes" }).click();
-  await expect(page.getByRole("dialog", { name: "Simulation routes" })).toBeVisible();
+  const picker = page.getByRole("dialog", { name: "Simulation routes" });
+  const kitchener = picker.getByRole("checkbox", { name: "Kitchener", exact: true });
+  await expect(kitchener).toBeChecked();
+  await kitchener.uncheck();
+  await expect(kitchener).not.toBeChecked();
+  await kitchener.check();
+  await picker.getByRole("button", { name: /^Apply/ }).click();
+
+  await page.getByRole("button", { name: "6 AM", exact: true }).click();
+  await page.getByRole("button", { name: "Start simulation" }).click();
+  const scrubber = page.getByRole("slider", { name: "Simulation time" });
+  await expect(scrubber).toHaveAttribute("aria-valuenow", "21600");
+  await scrubber.press("ArrowRight");
+  await expect(scrubber).toHaveAttribute("aria-valuenow", "21660");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
 });
 
 async function mockDesignStops(page: Page) {
@@ -121,6 +164,12 @@ test("a new bus route starts with stops and asks for a name at review", async ({
   await stops.fill("Bravo");
   await page.getByRole("button", { name: "Bravo GO", exact: true }).click();
   await frequency.click();
+  await page.getByRole("button", { name: /^Weekday timetable/ }).click();
+  const timetable = page.getByRole("dialog", { name: "Weekday timetable" });
+  await expect(timetable.getByRole("table", { name: "Weekday times by stop" })).toBeVisible();
+  await timetable.getByRole("textbox", { name: "Trip 1 departure" }).fill("25:10");
+  await expect(timetable.getByRole("textbox", { name: /^Trip \d+ departure$/ }).last()).toHaveValue("25:10");
+  await timetable.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("button", { name: "Name and review" }).click();
   await expect(page.getByRole("textbox", { name: "Route name" })).toBeVisible();
 });
@@ -159,6 +208,40 @@ test("a new train line starts with stations and lets users refine the track afte
   await page.getByRole("button", { name: "Set service frequency" }).click();
   await page.getByRole("button", { name: "Name and review" }).click();
   await expect(page.getByRole("textbox", { name: "Route name" })).toBeVisible();
+});
+
+test("Extend preserves route selection and restores a skipped base stop", async ({ page }) => {
+  await page.goto("/map?mode=build&design=extend");
+  await page.getByRole("textbox", { name: "Search base routes" }).fill("Kitchener");
+  await page.getByRole("button", { name: /Kitchener/ }).first().click();
+  await expect(page.getByRole("progressbar", { name: "Route extension progress" })).toHaveAttribute("aria-valuenow", "2");
+  await expect(page.getByRole("combobox", { name: "Base branch" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Start extension from stop" })).toBeEnabled();
+  const baseStops = page.getByRole("list", { name: "Base stops" });
+  const firstSkip = baseStops.getByRole("button", { name: /^Skip / }).first();
+  await firstSkip.click();
+  await expect(baseStops.getByRole("button", { name: /^Keep / })).toHaveCount(1);
+  await page.getByRole("button", { name: "Restore all", exact: true }).click();
+  await expect(baseStops.getByRole("button", { name: /^Keep / })).toHaveCount(0);
+});
+
+test("the Stations tab edits, persists, and removes a saved station", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem("transitflow_custom_stations") === null) {
+      localStorage.setItem("transitflow_custom_stations", JSON.stringify([
+        { id: "example", name: "Example Station", code: "EX", type: "train", lat: 43.65, lon: -79.38, createdAt: "2026-01-01" },
+      ]));
+    }
+  });
+  await page.goto("/map?mode=build&design=stations");
+  await page.getByRole("button", { name: "Edit Example Station" }).click();
+  await page.getByRole("textbox", { name: "Station name" }).fill("Updated Station");
+  await page.getByRole("textbox", { name: "Code", exact: true }).fill("UP");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Saved stations" })).toContainText("Updated Station");
+  await page.getByRole("button", { name: "Delete Updated Station" }).click();
+  await expect(page.getByRole("heading", { name: "No custom stations yet" })).toBeVisible();
 });
 
 test("Share without routes explains what to do", async ({ page }) => {

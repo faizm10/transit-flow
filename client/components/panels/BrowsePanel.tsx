@@ -2,6 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, Loader2, Locate, MapPin, MoreHorizontal, Network, Pencil, Play, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
@@ -195,10 +201,18 @@ export default function BrowsePanel({
                     visible ? "" : "bg-[var(--landing-wash)] opacity-60"
                   }`}
                 >
-                  <button
-                    type="button"
+                  <Button
+                    label={route.is_rail ? title : `${route.short_name} ${title}`}
                     aria-expanded={isExpanded}
-                    className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto min-h-9 min-w-0 flex-1 justify-start px-1.5 text-left"
+                    icon={
+                      <span className="grid size-6 place-items-center rounded-sm text-[10px] font-semibold text-white" style={{ backgroundColor: lineInfo?.color ?? route.color }}>
+                        {route.short_name}
+                      </span>
+                    }
+                    endContent={isExpanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
                     onClick={() => {
                       if (isExpanded) {
                         setExpandedCard(null);
@@ -209,26 +223,11 @@ export default function BrowsePanel({
                       }
                     }}
                   >
-                    <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white shadow-sm"
-                      style={{ backgroundColor: lineInfo?.color ?? route.color }}
-                    >
-                      {route.short_name}
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate">{title}</span>
+                      <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{tripsLabel(route)}</span>
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex min-w-0 items-baseline gap-1.5">
-                        <span className="truncate text-xs font-medium text-[var(--landing-ink)]">{title}</span>
-                        <span className="shrink-0 tabular-nums text-[10px] text-[var(--landing-faint)]">
-                          {tripsLabel(route)}
-                        </span>
-                      </span>
-                    </span>
-                    {isExpanded ? (
-                      <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                    )}
-                  </button>
+                  </Button>
                   <VisibilityCheckbox
                     checked={visible}
                     label={`Show ${title} on map`}
@@ -265,28 +264,29 @@ export default function BrowsePanel({
                   visible ? "" : "bg-[var(--landing-wash)] opacity-60"
                 }`}
               >
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
+                <Button
+                  label={route.name || "Custom route"}
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto min-h-9 min-w-0 flex-1 justify-start px-1.5 text-left"
+                  icon={
+                    <span className="grid size-6 place-items-center rounded-sm text-[10px] font-semibold text-white" style={{ backgroundColor: route.color }}>
+                      {route.type === "train" ? "R" : "B"}
+                    </span>
+                  }
                   onClick={() => onRouteSelect(route.name || "Custom route", [])}
                 >
-                  <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[9px] font-bold text-white shadow-sm"
-                    style={{ backgroundColor: route.color }}
-                  >
-                    {route.type === "train" ? "R" : "B"}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--landing-ink)]">
-                    {route.name || "Custom route"}
-                  </span>
-                </button>
+                  <span className="truncate">{route.name || "Custom route"}</span>
+                </Button>
                 <DropdownMenu
                   renderTrigger={(triggerProps) => (
-                    <button {...triggerProps} type="button"
-                      className="flex w-8 shrink-0 items-center justify-center text-[var(--landing-faint)] hover:bg-[var(--landing-wash)] hover:text-[var(--landing-ink)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]"
-                      aria-label={`Actions for ${route.name || "custom route"}`}>
-                      <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
-                    </button>
+                    <IconButton
+                      {...triggerProps}
+                      label={`Actions for ${route.name || "custom route"}`}
+                      icon={<MoreHorizontal aria-hidden />}
+                      variant="ghost"
+                      size="sm"
+                    />
                   )}
                   presentation="popover"
                   alignment="end"
@@ -332,22 +332,9 @@ export default function BrowsePanel({
         <span className="shrink-0 text-[10px] tabular-nums text-[var(--landing-faint)]">
           {totalRouteCount === 0 ? "…" : `${visibleRouteCount}/${totalRouteCount}`}
         </span>
-        <div className="flex shrink-0 items-center gap-0.5 bg-[var(--landing-wash)] p-px text-[10px] font-semibold">
-          <button
-            type="button"
-            className="rounded px-1 py-px text-[var(--landing-accent)] hover:bg-[var(--landing-bg)]"
-            onClick={() => onRouteFilterChange({ goRouteShortNames: null, customRouteIds: null })}
-          >
-            All
-          </button>
-          <span className="text-[var(--landing-faint)]">|</span>
-          <button
-            type="button"
-            className="rounded px-1 py-px text-[var(--landing-muted)] hover:bg-[var(--landing-bg)]"
-            onClick={() => onRouteFilterChange({ goRouteShortNames: [], customRouteIds: [] })}
-          >
-            None
-          </button>
+        <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="Route visibility">
+          <Button label="Show all routes" variant="ghost" size="sm" onClick={() => onRouteFilterChange({ goRouteShortNames: null, customRouteIds: null })}>All</Button>
+          <Button label="Hide all routes" variant="ghost" size="sm" onClick={() => onRouteFilterChange({ goRouteShortNames: [], customRouteIds: [] })}>None</Button>
         </div>
       </header>
 
@@ -411,14 +398,7 @@ export default function BrowsePanel({
           )}
         </TabsContent>
         <TabsContent value="cities" className="mt-0 px-2 pb-2">
-          <button
-            type="button"
-            onClick={onAddCityFeed}
-            className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-[var(--landing-border-2)] px-3 py-2 text-[11px] font-medium text-[var(--landing-muted)] transition-colors hover:border-[var(--landing-accent)] hover:text-[var(--landing-accent)]"
-          >
-            <Plus className="h-3 w-3" aria-hidden />
-            Add a city&apos;s GTFS
-          </button>
+          <Button label="Add a city's GTFS" variant="secondary" size="sm" icon={<Plus aria-hidden />} width="100%" onClick={onAddCityFeed} />
 
           <div className={ROUTE_LIST_BOX}>
             <ul className="divide-y divide-[var(--landing-border)]">
@@ -433,55 +413,37 @@ export default function BrowsePanel({
                       visible ? "" : "bg-[var(--landing-wash)] opacity-60"
                     }`}
                   >
-                    <button
-                      type="button"
-                      className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
+                    <Button
+                      label={`Zoom to ${feed.name}`}
+                      variant="ghost"
+                      size="sm"
+                      className="h-auto min-h-9 min-w-0 flex-1 justify-start px-1.5 text-left"
+                      icon={
+                        <span className={`grid size-6 place-items-center rounded-sm ${feed.builtin ? "text-black" : "text-white"}`} style={{ backgroundColor: feed.color }}>
+                          {loading ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Icon className="size-3" aria-hidden />}
+                        </span>
+                      }
+                      endContent={<Locate aria-hidden />}
                       onClick={() => onZoomCityFeed(feed)}
-                      title="Zoom to this network"
                     >
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md shadow-sm ${
-                          feed.builtin ? "text-black" : "text-white"
-                        }`}
-                        style={{ backgroundColor: feed.color }}
-                      >
-                        {loading ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                        ) : (
-                          <Icon className="h-3.5 w-3.5" aria-hidden />
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex min-w-0 items-baseline gap-1.5">
-                          <span className="truncate text-xs font-medium text-[var(--landing-ink)]">
-                            {feed.name}
-                          </span>
-                          {!feed.saved && (
-                            <span className="shrink-0 bg-[color-mix(in_oklab,var(--landing-amber)_16%,transparent)] px-1 text-[9px] font-semibold uppercase text-[var(--landing-amber)]">
-                              unsaved
-                            </span>
-                          )}
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5">
+                          <span className="truncate">{feed.name}</span>
+                          {!feed.saved && <Badge label="Unsaved" variant="warning" />}
                         </span>
-                        <span className="block truncate text-[10px] tabular-nums text-[var(--landing-faint)]">
-                          {feed.stats.routes.toLocaleString()} routes ·{" "}
-                          {feed.stats.stops.toLocaleString()} stops ·{" "}
-                          {feed.stats.trips.toLocaleString()} trips
+                        <span className="block truncate text-[10px] text-muted-foreground">
+                          {feed.stats.routes.toLocaleString()} routes · {feed.stats.stops.toLocaleString()} stops · {feed.stats.trips.toLocaleString()} trips
                         </span>
                       </span>
-                      <Locate className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                    </button>
+                    </Button>
                     {!feed.builtin && (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onDeleteCityFeed(feed.id, feed.name);
-                        }}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--landing-faint)] transition-colors hover:bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] hover:text-[var(--landing-red)]"
-                        aria-label={`Delete ${feed.name}`}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
+                      <IconButton
+                        label={`Delete ${feed.name}`}
+                        icon={<Trash2 aria-hidden />}
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onDeleteCityFeed(feed.id, feed.name)}
+                      />
                     )}
                     <VisibilityCheckbox
                       checked={visible}
@@ -503,14 +465,8 @@ export default function BrowsePanel({
       </Tabs>
       )}
       <footer className="grid shrink-0 grid-cols-2 gap-1 border-t border-[var(--landing-border)] px-2 py-1.5">
-        <button type="button" onClick={onOpenTimetables}
-          className="flex min-h-8 items-center justify-center gap-1.5 text-xs font-medium text-[var(--landing-accent)] hover:bg-[var(--landing-wash)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]">
-          <CalendarClock className="size-3.5" aria-hidden /> Timetables
-        </button>
-        <button type="button" onClick={onOpenSimulation}
-          className="flex min-h-8 items-center justify-center gap-1.5 text-xs font-medium text-[var(--landing-accent)] hover:bg-[var(--landing-wash)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]">
-          <Play className="size-3.5" aria-hidden /> Simulate GO service
-        </button>
+        <Button label="Timetables" variant="ghost" size="sm" icon={<CalendarClock aria-hidden />} className="min-w-0 px-1" onClick={onOpenTimetables} />
+        <Button label="Simulate GO service" variant="ghost" size="sm" icon={<Play aria-hidden />} className="min-w-0 whitespace-normal px-1" onClick={onOpenSimulation} />
       </footer>
     </div>
   );
@@ -549,11 +505,16 @@ function StationSearchResults({ query, selectedStationId, onSelect, routesFound,
         <ul className="mt-1 divide-y divide-[var(--landing-border)] border border-[var(--landing-border)]">
           {stops.map((stop) => (
             <li key={stop.stop_id}>
-              <button type="button" onClick={() => onSelect(stop)} aria-pressed={stop.stop_id === selectedStationId}
-                className="flex min-h-10 w-full items-center gap-2 px-2 text-left text-xs text-[var(--landing-ink)] hover:bg-[var(--landing-wash)] aria-pressed:bg-[var(--landing-wash)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]">
-                <MapPin className="size-4 shrink-0 text-[var(--landing-accent)]" aria-hidden />
-                {stop.stop_name}
-              </button>
+              <Button
+                label={stop.stop_name}
+                aria-pressed={stop.stop_id === selectedStationId}
+                variant={stop.stop_id === selectedStationId ? "secondary" : "ghost"}
+                icon={<MapPin aria-hidden />}
+                className="min-w-0 justify-start text-left"
+                width="100%"
+                size="sm"
+                onClick={() => onSelect(stop)}
+              />
             </li>
           ))}
         </ul>
@@ -591,7 +552,6 @@ function GoRouteDetails({
   const [expanded, setExpanded] = useState<"stops" | "patterns" | null>(null);
   const [chosenVariantId, setChosenVariantId] = useState<string>();
   const variantId = chosenVariantId ?? initialVariantId ?? route.variants[0]?.variant_id;
-  const actionClass = "flex min-h-8 items-center justify-center border border-[var(--landing-border-2)] bg-[var(--landing-bg)] px-1 text-[11px] font-medium text-[var(--landing-ink)] hover:border-[var(--landing-accent)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]";
 
   return (
     <div className="space-y-2 border-t border-[var(--landing-border)] bg-[var(--landing-wash)] px-2 py-2">
@@ -599,31 +559,26 @@ function GoRouteDetails({
         <p className="text-xs text-[var(--landing-muted)]">{route.from_stop} → {route.to_stop}</p>
       )}
       <div className="grid grid-cols-[auto_auto_1fr] gap-1">
-        <button type="button" className={actionClass} onClick={() => setExpanded(expanded === "stops" ? null : "stops")} aria-expanded={expanded === "stops"}>
-          Stops
-        </button>
-        <button type="button" className={actionClass} onClick={onTimetable}>
-          Timetable
-        </button>
-        <button type="button" className={actionClass} onClick={onExtend}>
-          Extend this line
-        </button>
+        <Button label="Stops" variant="secondary" size="sm" className="px-1.5" onClick={() => setExpanded(expanded === "stops" ? null : "stops")} aria-expanded={expanded === "stops"} />
+        <Button label="Timetable" variant="secondary" size="sm" className="px-1.5" onClick={onTimetable} />
+        <Button label="Extend this line" variant="secondary" size="sm" className="min-w-0 whitespace-normal px-1.5" onClick={onExtend} />
       </div>
 
       {expanded === "stops" && (variantId ? (
         <div className="space-y-1.5">
           {route.variants.length > 1 && (
-            <label className="flex flex-col gap-1 text-xs text-[var(--landing-muted)]">
-              Stops for service pattern
-              <select value={variantId} onChange={(event) => setChosenVariantId(event.target.value)}
-                className="w-full border border-[var(--landing-border-2)] bg-[var(--landing-bg)] px-1 py-1.5 text-xs text-[var(--landing-ink)]">
-                {route.variants.map((variant, index) => (
-                  <option key={variant.variant_id} value={variant.variant_id}>
-                    {variant.label} · {variant.route_variant || `Pattern ${index + 1}`}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Selector
+              label="Stops for service pattern"
+              value={variantId}
+              onChange={setChosenVariantId}
+              options={route.variants.map((variant, index) => ({
+                value: variant.variant_id,
+                label: variant.label,
+                description: variant.route_variant || `Pattern ${index + 1}`,
+              }))}
+              size="sm"
+              width="100%"
+            />
           )}
           <RouteStops key={variantId} variantId={variantId} />
         </div>
@@ -631,25 +586,25 @@ function GoRouteDetails({
 
       {route.variants.length > 0 && (
         <div>
-          <button type="button" className="flex min-h-8 items-center gap-1 text-xs text-[var(--landing-muted)] hover:text-[var(--landing-ink)]"
-            aria-expanded={expanded === "patterns"} onClick={() => setExpanded(expanded === "patterns" ? null : "patterns")}>
-            <ChevronDown className={`h-3.5 w-3.5 ${expanded === "patterns" ? "rotate-180" : ""}`} aria-hidden />
-            Service patterns ({route.variants.length})
-          </button>
+          <Button
+            label={`Service patterns (${route.variants.length})`}
+            variant="ghost"
+            size="sm"
+            icon={expanded === "patterns" ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+            aria-expanded={expanded === "patterns"}
+            onClick={() => setExpanded(expanded === "patterns" ? null : "patterns")}
+          />
           {expanded === "patterns" && (
-            <ul className="divide-y divide-[var(--landing-border)]">
+            <List aria-label="Service patterns" density="compact" hasDividers>
               {route.variants.map((variant) => (
-                <li key={variant.variant_id}>
-                  <button type="button" className="flex min-h-8 w-full items-center justify-between gap-2 px-1 text-left text-xs text-[var(--landing-ink)] hover:bg-[var(--landing-bg)]"
-                    onClick={() => { setChosenVariantId(variant.variant_id); setExpanded("stops"); }}>
-                    <span>{variant.label}</span>
-                    <span className="shrink-0 text-[var(--landing-muted)]">
-                      {(variant.weekly_trip_count ?? variant.trip_count).toLocaleString()}/wk
-                    </span>
-                  </button>
-                </li>
+                <ListItem
+                  key={variant.variant_id}
+                  label={variant.label}
+                  endContent={<Badge label={`${(variant.weekly_trip_count ?? variant.trip_count).toLocaleString()}/wk`} />}
+                  onClick={() => { setChosenVariantId(variant.variant_id); setExpanded("stops"); }}
+                />
               ))}
-            </ul>
+            </List>
           )}
         </div>
       )}
@@ -682,9 +637,9 @@ function RouteStops({ variantId }: { variantId: string }) {
   }
 
   return (
-    <ol aria-label="Stops in order" className="divide-y divide-[var(--landing-border)] text-xs text-[var(--landing-ink)]">
-      {stops.map((stop) => <li key={stop.stop_sequence} className="py-1.5">{stop.stop_name}</li>)}
-    </ol>
+    <List aria-label="Stops in order" density="compact" listStyle="decimal" hasDividers>
+      {stops.map((stop) => <ListItem key={stop.stop_sequence} label={stop.stop_name} />)}
+    </List>
   );
 }
 
@@ -698,18 +653,9 @@ function VisibilityCheckbox({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label
-      className="flex cursor-pointer items-center self-stretch px-2 hover:bg-[var(--landing-wash)]"
-      onClick={(event) => event.stopPropagation()}
-    >
-      <span className="sr-only">{label}</span>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.currentTarget.checked)}
-        className="h-3.5 w-3.5 rounded border-[var(--landing-border-2)] accent-[var(--landing-accent)]"
-      />
-    </label>
+    <div className="flex shrink-0 items-center px-2">
+      <CheckboxInput label={label} isLabelHidden value={checked} onChange={onChange} size="sm" />
+    </div>
   );
 }
 

@@ -1,6 +1,10 @@
 "use client";
 
-import { X, Train, Bus, MapPin, Clock, ArrowRight, Gauge } from "lucide-react";
+import { X, Train, Bus, MapPin, Clock } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { SimTrip } from "@/lib/simulation";
 import { formatSimTime, formatSimDate } from "@/lib/simulation";
 import { GO_RAIL_LINES } from "@/lib/routeColors";
@@ -11,17 +15,6 @@ interface VehicleInfoPopupProps {
   /** Simulation service date as "YYYY-MM-DD". */
   serviceDate?: string;
   onClose: () => void;
-}
-
-function ProgressBar({ value, color }: { value: number; color: string }) {
-  return (
-    <div className="h-1.5 w-full bg-[var(--landing-wash)] rounded-full overflow-hidden">
-      <div
-        className="h-full rounded-full transition-all duration-500"
-        style={{ width: `${Math.round(value * 100)}%`, backgroundColor: color }}
-      />
-    </div>
-  );
 }
 
 function secsToMinLabel(s: number): string {
@@ -41,7 +34,6 @@ export default function VehicleInfoPopup({
 
   // Find next upcoming stop
   const nextStop = trip.stops.find((s) => s.t > currentTime);
-  const prevStop = [...trip.stops].reverse().find((s) => s.t <= currentTime);
 
   // Overall trip progress
   const tripDur = trip.arriveSec - trip.departSec;
@@ -55,7 +47,7 @@ export default function VehicleInfoPopup({
   return (
     // top-20 = below nav bar; bottom-[88px] = above the simulation HUD (never overlap)
     <div className="absolute top-20 bottom-[88px] right-4 z-30 w-72 flex flex-col justify-start animate-in fade-in slide-in-from-right-3 duration-200 max-md:inset-x-2 max-md:top-14 max-md:bottom-auto max-md:w-auto">
-      <div className="bg-[var(--landing-elevated)]/97 backdrop-blur-xl rounded-2xl border border-[var(--landing-border-2)] shadow-xl overflow-hidden flex flex-col min-h-0">
+      <Card padding={0} className="flex min-h-0 flex-col overflow-hidden shadow-md">
         {/* Color header */}
         <div className="h-1.5 w-full" style={{ backgroundColor: color }} />
 
@@ -74,20 +66,12 @@ export default function VehicleInfoPopup({
                   {lineInfo?.name ?? `Route ${trip.route_short_name}`}
                 </p>
                 <p className="text-xs text-[var(--landing-faint)] mt-0.5 flex items-center gap-1">
-                  <span
-                    className="inline-block w-2 h-2 rounded-full animate-pulse"
-                    style={{ backgroundColor: color }}
-                  />
+                  <StatusDot label="In service" variant="success" aria-hidden />
                   In service{serviceDate ? ` · ${formatSimDate(serviceDate)}` : ""}
                 </p>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              className="text-[var(--landing-faint)] hover:text-[var(--landing-muted)] transition-colors p-1 -mt-0.5 -mr-0.5"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <IconButton label="Close vehicle details" icon={<X aria-hidden />} variant="ghost" size="sm" onClick={onClose} />
           </div>
 
           {/* Destination */}
@@ -101,7 +85,7 @@ export default function VehicleInfoPopup({
 
           {/* Trip progress bar */}
           <div className="mb-3">
-            <ProgressBar value={progress} color={color} />
+            <ProgressBar value={progress * 100} label="Trip progress" isLabelHidden />
             <div className="flex justify-between mt-1.5 text-[10px] text-[var(--landing-faint)]">
               <span>{trip.start_stop_name}</span>
               <span>{trip.end_stop_name}</span>
@@ -152,7 +136,7 @@ export default function VehicleInfoPopup({
             </p>
           )}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

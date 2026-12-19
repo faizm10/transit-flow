@@ -1,6 +1,9 @@
 "use client";
 
 import { X, Train, Bus, ArrowRight, MapPin, Trash2, Share2 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { colorForRoute, GO_RAIL_LINES } from "@/lib/routeColors";
 
 interface RouteInfoCardProps {
@@ -50,7 +53,7 @@ export default function RouteInfoCard({
 
   return (
     <div className={shellClass}>
-      <div className="tf-map-panel overflow-hidden">
+      <Card padding={0} className="overflow-hidden shadow-md">
         {/* Color header strip — the route's own identity colour */}
         <div className="h-1 w-full" style={{ backgroundColor: color }} />
 
@@ -75,12 +78,7 @@ export default function RouteInfoCard({
                 )}
               </div>
             </div>
-            <button
-              onClick={onClose}
-              className="text-[var(--landing-faint)] hover:text-[var(--landing-ink)] transition-colors -mt-0.5 -mr-0.5 p-1"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <IconButton label="Close route details" icon={<X aria-hidden />} variant="ghost" size="sm" onClick={onClose} />
           </div>
 
           {/* From → To */}
@@ -100,36 +98,13 @@ export default function RouteInfoCard({
             </p>
           )}
 
-          {/* Action button */}
-          <button
-            onClick={onExplore}
-            className="w-full flex items-center justify-center gap-1.5 font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.08em] font-semibold py-2.5 transition-opacity hover:opacity-90 text-white"
-            style={{ backgroundColor: color }}
-          >
-            {actionLabel} <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-
-          {onShare && (
-            <button
-              onClick={onShare}
-              className="mt-2 flex w-full items-center justify-center gap-1.5 border border-[var(--landing-border-2)] bg-[var(--landing-wash)] py-2 font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.08em] font-medium text-[var(--landing-muted)] transition-colors hover:text-[var(--landing-ink)]"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              Share to community
-            </button>
-          )}
-
-          {onDelete && (
-            <button
-              onClick={onDelete}
-              className="mt-2 flex w-full items-center justify-center gap-1.5 border border-[color-mix(in_oklab,var(--landing-red)_28%,transparent)] bg-[color-mix(in_oklab,var(--landing-red)_8%,transparent)] py-2 font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.08em] font-medium text-[var(--landing-red)] transition-opacity hover:opacity-80"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {deleteLabel}
-            </button>
-          )}
+          <div className="grid gap-2">
+            <Button label={actionLabel} variant="primary" endContent={<ArrowRight aria-hidden />} onClick={onExplore} />
+            {onShare && <Button label="Share to community" variant="secondary" icon={<Share2 aria-hidden />} onClick={onShare} />}
+            {onDelete && <Button label={deleteLabel} variant="destructive" icon={<Trash2 aria-hidden />} onClick={onDelete} />}
+          </div>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

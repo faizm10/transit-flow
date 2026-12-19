@@ -1,12 +1,23 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { createPortal } from "react-dom";
 import {
-  X, Search, Train, Bus, ChevronDown, Clock, AlertCircle,
+  X, Search, Train, Bus, Clock,
   Loader2, CheckCircle, Lock, CalendarDays, TableProperties,
-  ArrowRight, MapPin, Plus, Trash2,
+  ArrowRight, MapPin, Plus, Trash2, List as ListIcon,
 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Drawer } from "@astryxdesign/core/Drawer";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Selector } from "@astryxdesign/core/Selector";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { isServiceTime, ServiceTimeInput } from "@/components/ui/service-time-input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
 import { GO_RAIL_LINES } from "@/lib/routeColors";
 import {
@@ -455,19 +466,9 @@ export default function ScheduleModal({
   const [goDeparturesDirty, setGoDeparturesDirty] = useState(false);
   const [goDeparturesNewTime, setGoDeparturesNewTime] = useState("");
 
-  const panelRef = useRef<HTMLDivElement>(null);
   const hasFetchedIndex = useRef(false);
   const hasPreselectedRoute = useRef(false);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const previousFocus = document.activeElement;
-    closeButtonRef.current?.focus();
-    return () => {
-      if (previousFocus instanceof HTMLElement) previousFocus.focus();
-    };
-  }, [open]);
+  const [showMobileRoutes, setShowMobileRoutes] = useState(false);
 
   const encodeDeparturesOverridesFor = useCallback((routeShortName: string, day: number) => {
     const departuresByKey = gtfsOverrides.getDepartureOverridesForRouteDay(routeShortName, day);
@@ -524,14 +525,6 @@ export default function ScheduleModal({
       .then((d) => { setGoRoutes(d.routes ?? []); setLoadingGO(false); })
       .catch(() => setLoadingGO(false));
   }, [open]);
-
-  // ── Keyboard: Escape closes ──────────────────────────────────────────────
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
 
   // ── Auto-set first departure when departures load ─────────────────────────
   useEffect(() => {
@@ -1011,33 +1004,49 @@ export default function ScheduleModal({
 
   if (!open) return null;
 
-  return createPortal(
-    // A docked sheet, not a modal. Schedules is read against the network it
-    // belongs to, so covering the map with a full-screen dialog threw away the
-    // context and made you find the route again in a second list. There is no
-    // backdrop and no aria-modal: the map behind stays visible and usable, and
-    // Escape still closes (see the keydown handler above).
-    <div className="pointer-events-none fixed inset-y-0 right-0 z-[200] flex items-stretch pb-4 pl-4 pr-4 pt-[72px]">
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-label="Schedule editor"
-        className="tf-map-panel pointer-events-auto relative z-10 flex h-full w-[min(880px,calc(100vw-2rem))] overflow-hidden"
-      >
-        {/* Close */}
-        <button
-          ref={closeButtonRef}
-          type="button"
-          aria-label="Close timetable"
-          onClick={onClose}
-          className="absolute top-3 right-3 z-20 w-8 h-8 rounded-none flex items-center justify-center text-[var(--landing-faint)] hover:text-[var(--landing-ink)] hover:bg-[var(--landing-wash)] transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
+  const showRouteList = !selected || showMobileRoutes;
+
+  return (
+    <Drawer
+      isOpen={open}
+      onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}
+      label="Schedule editor"
+      side="end"
+      hasScrim={false}
+      width="min(880px, calc(100vw - 1rem))"
+      padding={0}
+    >
+      <div className="flex h-full flex-col overflow-hidden">
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2">
+          <h2 className="text-base font-medium">Timetables</h2>
+          <div className="flex items-center gap-1">
+            {selected && (
+              <Button
+                label={showMobileRoutes ? "Back to timetable" : "Choose another route"}
+                icon={<ListIcon aria-hidden />}
+                variant="ghost"
+                size="sm"
+                className="md:hidden"
+                onClick={() => setShowMobileRoutes((value) => !value)}
+              >
+                {showMobileRoutes ? "Timetable" : "Routes"}
+              </Button>
+            )}
+            <IconButton
+              label="Close timetable"
+              icon={<X aria-hidden />}
+              variant="ghost"
+              size="sm"
+              data-autofocus="timetable-close"
+              onClick={onClose}
+            />
+          </div>
+        </header>
+        <div className="flex min-h-0 flex-1">
 
         {/* ── Left sidebar ────────────────────────────────────────────────── */}
         <RouteSidebar
-          hideOnMobile={Boolean(initialGoRoute)}
+          hideOnMobile={!showRouteList}
           filter={filter}
           search={search}
           loadingGO={loadingGO}
@@ -1046,13 +1055,13 @@ export default function ScheduleModal({
           selected={selected}
           onFilterChange={setFilter}
           onSearchChange={setSearch}
-          onSelectRoute={handleSelectRoute}
+          onSelectRoute={(route) => { setShowMobileRoutes(false); void handleSelectRoute(route); }}
         />
 
         {/* ── Right panel ─────────────────────────────────────────────────── */}
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className={`min-w-0 flex-1 flex-col overflow-y-auto ${showRouteList ? "hidden md:flex" : "flex"}`}>
           {!selected ? (
-            <EmptyState />
+            <EmptyState title="Select a route" description="Choose a GO Transit or custom route to view its timetable." icon={<CalendarDays aria-hidden />} />
           ) : selected.kind === "go" ? (
             <>
               <GoEditorHeader
@@ -1175,9 +1184,9 @@ export default function ScheduleModal({
             </>
           )}
         </div>
+        </div>
       </div>
-    </div>,
-    document.body
+    </Drawer>
   );
 }
 
@@ -1196,41 +1205,34 @@ function RouteSidebar({
   onSelectRoute: (sel: SelectedRoute) => void;
 }) {
   return (
-    <div className={`w-64 flex-shrink-0 border-r border-[var(--landing-border)] flex flex-col bg-[var(--landing-wash)] ${hideOnMobile ? "max-md:hidden" : ""}`}>
-      <div className="px-3 pt-3 pb-2">
-        <h2 className="font-[family-name:var(--landing-mono)] text-[0.6875rem] font-medium uppercase tracking-[0.1em] text-[var(--landing-ink)]">Schedules</h2>
-        <p className="text-[11px] text-[var(--landing-faint)] mt-0.5 leading-snug">Pick a route for times & departures</p>
-      </div>
-
-      <div className="px-2.5 pb-2">
-        <div className="flex items-center gap-2 bg-[var(--landing-elevated)] border border-[var(--landing-border-2)] rounded-none px-2.5 py-1.5">
-          <Search className="w-3.5 h-3.5 text-[var(--landing-faint)] flex-shrink-0" />
-          <input
-            type="text"
-            aria-label="Search timetable routes"
-            placeholder="Search routes…"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="flex-1 text-xs bg-transparent outline-none text-[var(--landing-ink)] placeholder:text-[var(--landing-faint)]"
-          />
+    <aside aria-label="Timetable routes" className={`w-full shrink-0 flex-col border-border bg-surface-sunken md:w-64 md:border-r ${hideOnMobile ? "hidden md:flex" : "flex"}`}>
+      <div className="grid gap-2 p-3">
+        <TextInput
+          label="Search timetable routes"
+          isLabelHidden
+          placeholder="Search routes…"
+          startIcon={<Search aria-hidden />}
+          value={search}
+          onChange={onSearchChange}
+          size="sm"
+          width="100%"
+        />
+        <div className="grid grid-cols-4 gap-1" role="group" aria-label="Filter timetable routes">
+          {(["all", "trains", "buses", "mine"] as FilterTab[]).map((tab) => (
+            <Button
+              key={tab}
+              label={tab === "mine" ? "Mine" : tab === "all" ? "All" : tab === "trains" ? "Train" : "Bus"}
+              aria-pressed={filter === tab}
+              variant={filter === tab ? "primary" : "ghost"}
+              size="sm"
+              className="min-w-0 px-1"
+              onClick={() => onFilterChange(tab)}
+            />
+          ))}
         </div>
       </div>
 
-      <div className="px-2.5 pb-1.5 flex gap-0.5">
-        {(["all", "trains", "buses", "mine"] as FilterTab[]).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => onFilterChange(tab)}
-            className={`flex-1 rounded-none py-1 font-[family-name:var(--landing-mono)] text-[10px] font-medium uppercase tracking-[0.06em] transition-colors ${
-              filter === tab ? "bg-[var(--landing-accent)] text-white" : "text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-            }`}
-          >
-            {tab === "mine" ? "Mine" : tab === "all" ? "All" : tab === "trains" ? "Train" : "Bus"}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-1.5 pb-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {loadingGO && (
           <div className="flex items-center gap-2 px-2 py-4 text-xs text-[var(--landing-faint)]">
             <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading routes…
@@ -1238,10 +1240,7 @@ function RouteSidebar({
         )}
 
         {filteredGO.length > 0 && (
-          <>
-            {filter === "all" && (
-              <p className="font-[family-name:var(--landing-mono)] text-[9px] font-medium text-[var(--landing-faint)] uppercase tracking-wider px-2 pt-2 pb-0.5">GO Transit</p>
-            )}
+          <List aria-label="GO Transit" density="compact" hasDividers>
             {filteredGO.map((route) => {
               const lineInfo = GO_RAIL_LINES[route.short_name];
               const color = lineInfo?.color ?? route.color;
@@ -1260,14 +1259,11 @@ function RouteSidebar({
                 />
               );
             })}
-          </>
+          </List>
         )}
 
         {filteredCustom.length > 0 && (
-          <>
-            {filter === "all" && (
-              <p className="font-[family-name:var(--landing-mono)] text-[9px] font-medium text-[var(--landing-faint)] uppercase tracking-wider px-2 pt-2 pb-0.5">My routes</p>
-            )}
+          <List aria-label="My routes" density="compact" hasDividers>
             {filteredCustom.map((route) => {
               const isSel = selected?.kind === "custom" && selected.route.id === route.id;
               return (
@@ -1282,14 +1278,14 @@ function RouteSidebar({
                 />
               );
             })}
-          </>
+          </List>
         )}
 
         {!loadingGO && filteredGO.length === 0 && filteredCustom.length === 0 && (
           <p className="text-xs text-[var(--landing-faint)] px-2 pt-4">No routes found.</p>
         )}
       </div>
-    </div>
+    </aside>
   );
 }
 
@@ -1302,47 +1298,17 @@ function RouteListItem({
   shortName?: string; isSelected: boolean; onClick: () => void;
 }) {
   return (
-    <button
+    <ListItem
+      label={label}
+      description={sublabel}
+      isSelected={isSelected}
       onClick={onClick}
-      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-none text-left transition-colors ${
-        isSelected ? "bg-[var(--landing-accent)] text-white" : "hover:bg-[var(--landing-wash)] text-[var(--landing-ink)]"
-      }`}
-    >
-      <div
-        className="w-7 h-7 rounded-none flex-shrink-0 flex items-center justify-center text-white text-[9px] font-semibold"
-        style={{ backgroundColor: color }}
-      >
-        {shortName
-          ? shortName.slice(0, 3)
-          : icon === "train"
-            ? <Train className="w-4 h-4" />
-            : <Bus className="w-4 h-4" />}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className={`text-[11px] font-semibold truncate leading-tight ${isSelected ? "text-white" : "text-[var(--landing-ink)]"}`}>{label}</p>
-        {sublabel && (
-          <p className={`text-[9px] truncate mt-0.5 leading-tight ${isSelected ? "text-white/55" : "text-[var(--landing-faint)]"}`}>{sublabel}</p>
-        )}
-      </div>
-    </button>
-  );
-}
-
-// ─── EmptyState ───────────────────────────────────────────────────────────────
-
-function EmptyState() {
-  return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center px-8">
-      <div className="w-12 h-12 rounded-none bg-[var(--landing-wash)] flex items-center justify-center">
-        <Clock className="w-5 h-5 text-[var(--landing-faint)]" />
-      </div>
-      <div>
-        <p className="font-[family-name:var(--font-hanken)] text-base font-medium text-[var(--landing-ink)]">Select a route</p>
-        <p className="text-xs text-[var(--landing-faint)] mt-1 max-w-xs">
-          Choose a GO Transit or custom route from the sidebar to view its schedule.
-        </p>
-      </div>
-    </div>
+      startContent={
+        <span className="grid size-7 place-items-center rounded-sm text-[10px] font-semibold text-white" style={{ backgroundColor: color }}>
+          {shortName ?? (icon === "train" ? <Train className="size-4" aria-hidden /> : <Bus className="size-4" aria-hidden />)}
+        </span>
+      }
+    />
   );
 }
 
@@ -1361,8 +1327,8 @@ function GoEditorHeader({
   const name = lineInfo?.name ?? selected.route.long_name;
 
   return (
-    <div className="px-4 pt-3 pb-0 border-b border-[var(--landing-border)]">
-      <div className="flex items-start justify-between gap-3 pb-3">
+    <div className="px-4 pt-3 pb-2 border-b border-[var(--landing-border)]">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
             className="w-9 h-9 rounded-none flex-shrink-0 flex items-center justify-center text-white font-semibold text-xs"
@@ -1380,23 +1346,21 @@ function GoEditorHeader({
           </div>
         </div>
 
-        {/* Variant picker */}
-        <div className="relative flex-shrink-0">
-          <select
-            value={selected.variantId}
-            onChange={(e) => onVariantChange(e.target.value)}
-            className="text-[11px] rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] pl-2.5 pr-6 py-1 text-[var(--landing-ink)] appearance-none focus:outline-none focus:ring-2 focus:ring-[var(--landing-border-2)] max-w-[200px] truncate"
-          >
-            {[...selected.route.variants]
-              .sort((a, b) => (b.weekly_trip_count ?? 0) - (a.weekly_trip_count ?? 0))
-              .map((v) => (
-                <option key={v.variant_id} value={v.variant_id}>
-                  {v.label} · {(v.weekly_trip_count ?? v.trip_count).toLocaleString()} trips/wk
-                </option>
-              ))}
-          </select>
-          <ChevronDown className="w-3 h-3 text-[var(--landing-faint)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
+        <Selector
+          label="Service pattern"
+          value={selected.variantId}
+          onChange={onVariantChange}
+          options={[...selected.route.variants]
+            .sort((a, b) => (b.weekly_trip_count ?? 0) - (a.weekly_trip_count ?? 0))
+            .map((variant) => ({
+              value: variant.variant_id,
+              label: variant.label,
+              description: `${(variant.weekly_trip_count ?? variant.trip_count).toLocaleString()} trips/wk`,
+            }))}
+          isDisabled={!selected.route.variants.length}
+          size="sm"
+          width="min(100%, 15rem)"
+        />
       </div>
 
       {/* View mode tabs */}
@@ -1422,17 +1386,14 @@ function ViewTab({ active, icon, label, onClick }: {
   active: boolean; icon: React.ReactNode; label: string; onClick: () => void;
 }) {
   return (
-    <button
+    <Button
+      label={label}
+      aria-pressed={active}
+      variant={active ? "secondary" : "ghost"}
+      size="sm"
+      icon={icon}
       onClick={onClick}
-      className={`flex items-center gap-1.5 px-3 py-2 text-[11px] font-semibold border-b-2 transition-colors ${
-        active
-          ? "border-[var(--landing-accent)] text-[var(--landing-ink)]"
-          : "border-transparent text-[var(--landing-faint)] hover:text-[var(--landing-ink)]"
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
+    />
   );
 }
 
@@ -1491,109 +1452,32 @@ function DepartureSelector({
 
   return (
     <div className="px-4 py-2 border-b border-[var(--landing-border)] bg-[var(--landing-wash)] flex flex-col gap-2">
-      {(directions.length > 1 || hasMultipleDestinations) && (
-        <div className="flex flex-col gap-2">
-          {directions.length > 1 && (
-            <div className="flex flex-col gap-1">
-              <span className="font-[family-name:var(--landing-mono)] text-[10px] font-medium text-[var(--landing-faint)] uppercase tracking-wide">
-                Direction
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {directions.map((dir) => {
-                  const { label, title } = directionPillLabel(dir, lineFromStop, lineToStop, routeShortName);
-                  return (
-                    <button
-                      key={dir.directionId}
-                      type="button"
-                      title={title}
-                      onClick={() => onSelectDirection(dir.directionId)}
-                      className={`max-w-[min(100%,14rem)] truncate px-2.5 py-1 rounded-none text-[11px] font-semibold transition-colors ${
-                        selectedDirection === dir.directionId
-                          ? "bg-[var(--landing-accent)] text-white"
-                          : "bg-[var(--landing-elevated)] border border-[var(--landing-border-2)] text-[var(--landing-ink)] hover:bg-[var(--landing-wash)]"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          {hasMultipleDestinations && (
-            <div className="flex flex-col gap-1">
-              <span className="font-[family-name:var(--landing-mono)] text-[10px] font-medium text-[var(--landing-faint)] uppercase tracking-wide">
-                Trip ends at
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  title="Show departures for every branch on this line"
-                  onClick={() => onDestinationChange(null)}
-                  className={`px-2.5 py-1 rounded-none text-[11px] font-semibold transition-colors ${
-                    selectedDestination === null
-                      ? "bg-[var(--landing-accent)] text-white"
-                      : "bg-[var(--landing-elevated)] border border-[var(--landing-border-2)] text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-                  }`}
-                >
-                  All
-                  <span className="ml-1 opacity-70 font-normal tabular-nums">
-                    {currentDir!.departures.length}
-                  </span>
-                </button>
-                {currentDir!.destinations.map((dest) => {
-                  const label = simplifyTripHeadsign(dest.headsign, routeShortName);
-                  return (
-                    <button
-                      key={dest.headsign}
-                      type="button"
-                      title={dest.headsign}
-                      onClick={() =>
-                        onDestinationChange(
-                          selectedDestination === dest.headsign ? null : dest.headsign,
-                        )
-                      }
-                      className={`max-w-[min(100%,12rem)] truncate px-2.5 py-1 rounded-none text-[11px] font-semibold transition-colors ${
-                        selectedDestination === dest.headsign
-                          ? "bg-[var(--landing-accent)] text-white"
-                          : "bg-[var(--landing-elevated)] border border-[var(--landing-border-2)] text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-                      }`}
-                    >
-                      {label}
-                      <span className="ml-1 opacity-70 font-normal tabular-nums">
-                        {dest.departures.length}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <DepartureFilters
+        directions={directions}
+        routeShortName={routeShortName}
+        lineFromStop={lineFromStop}
+        lineToStop={lineToStop}
+        selectedDirection={selectedDirection}
+        selectedDestination={selectedDestination}
+        onSelectDirection={onSelectDirection}
+        onDestinationChange={onDestinationChange}
+      />
 
-      {/* Departure time + route summary */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <Clock className="w-3 h-3 text-[var(--landing-faint)] shrink-0" />
-        <label className="font-[family-name:var(--landing-mono)] text-[10px] font-medium text-[var(--landing-muted)] uppercase tracking-wide whitespace-nowrap">
-          First stop time
-        </label>
-        <div className="relative">
-          <select
-            value={selectedDeparture ?? ""}
-            onChange={(e) => onSelectDeparture(e.target.value)}
-            className="text-[11px] rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] pl-2.5 pr-6 py-1 text-[var(--landing-ink)] font-mono appearance-none focus:outline-none focus:ring-2 focus:ring-[var(--landing-border-2)] min-w-[100px]"
-          >
-            {departures.length === 0 && <option value="">No departures</option>}
-            {departures.map((dep) => (
-              <option key={departureSlotKey(dep)} value={departureSlotKey(dep)}>
-                {toDisplayTime(dep.time)}
-                {dep.fromStop ? ` · ${dep.fromStop}` : ""}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="w-3 h-3 text-[var(--landing-faint)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <Selector
+          label="First stop time"
+          placeholder="No departures"
+          value={selectedDeparture ?? ""}
+          onChange={onSelectDeparture}
+          options={departures.map((departure) => ({
+            value: departureSlotKey(departure),
+            label: `${toDisplayTime(departure.time)}${departure.fromStop ? ` · ${departure.fromStop}` : ""}`,
+          }))}
+          isDisabled={departures.length === 0}
+          size="sm"
+          width="min(100%, 16rem)"
+          hasSearch
+        />
 
         {originStop && summaryDestination && (
           <div
@@ -1613,6 +1497,65 @@ function DepartureSelector({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function DepartureFilters({
+  directions,
+  routeShortName,
+  lineFromStop,
+  lineToStop,
+  selectedDirection,
+  selectedDestination,
+  onSelectDirection,
+  onDestinationChange,
+}: {
+  directions: DepartureDirection[];
+  routeShortName: string;
+  lineFromStop: string;
+  lineToStop: string;
+  selectedDirection: number;
+  selectedDestination: string | null;
+  onSelectDirection: (direction: number) => void;
+  onDestinationChange: (destination: string | null) => void;
+}) {
+  const direction = directions.find((item) => item.directionId === selectedDirection);
+  const destinations = direction?.destinations ?? [];
+  if (directions.length <= 1 && destinations.length <= 1) return null;
+
+  return (
+    <div className="flex flex-wrap gap-2 py-2">
+      {directions.length > 1 && (
+        <Selector
+          label="Direction"
+          value={String(selectedDirection)}
+          options={directions.map((item) => {
+            const { label, title } = directionPillLabel(item, lineFromStop, lineToStop, routeShortName);
+            return { value: String(item.directionId), label, description: title === label ? undefined : title };
+          })}
+          onChange={(value) => onSelectDirection(Number(value))}
+          size="sm"
+          width="min(100%, 16rem)"
+        />
+      )}
+      {destinations.length > 1 && (
+        <Selector
+          label="Trip ends at"
+          value={selectedDestination ?? "all"}
+          options={[
+            { value: "all", label: "All terminals", description: `${direction?.departures.length ?? 0} departures` },
+            ...destinations.map((item) => ({
+              value: item.headsign,
+              label: simplifyTripHeadsign(item.headsign, routeShortName),
+              description: `${item.departures.length} departures`,
+            })),
+          ]}
+          onChange={(value) => onDestinationChange(value === "all" ? null : value)}
+          size="sm"
+          width="min(100%, 16rem)"
+        />
+      )}
     </div>
   );
 }
@@ -1661,126 +1604,36 @@ function DeparturesView({
         }))
       ) ?? []).sort((a, b) => a.time.localeCompare(b.time));
 
-  const hasMultipleDestinations = (currentDir?.destinations.length ?? 0) > 1;
-
-  // Origin for each direction: outbound starts at from_stop, inbound at to_stop
-  const getOriginForDir = (dirId: number) =>
-    dirId === 0 ? route.from_stop : route.to_stop;
-
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      {/* Day selector */}
-      <div className="px-4 py-2 border-b border-[var(--landing-border)] flex items-center gap-1 flex-wrap">
-        {DAY_LABELS.map((label, d) => {
-          const done = deptState.status === "done";
-          const loading = deptState.status === "loading";
-          const selectable =
-            !done ||
-            (deptState.availableDays.length > 0 &&
-              deptState.availableDays.includes(d));
-          return (
-            <button
-              key={d}
-              type="button"
-              onClick={() => onDayChange(d)}
-              disabled={loading || (done && !selectable)}
-              className={`px-2.5 py-1 rounded-none text-[11px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                deptDay === d ? "bg-[var(--landing-accent)] text-white" : "bg-[var(--landing-wash)] text-[var(--landing-muted)] hover:bg-[var(--landing-border-2)]"
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
+      <div className="px-4 py-2 border-b border-border flex items-center gap-1 flex-wrap" role="group" aria-label="Service day">
+        {DAY_LABELS.map((label, day) => (
+          <Button
+            key={day}
+            label={DAY_FULL[day]}
+            aria-pressed={deptDay === day}
+            variant={deptDay === day ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => onDayChange(day)}
+            isDisabled={deptState.status === "loading" || (deptState.status === "done" && !deptState.availableDays.includes(day))}
+          >
+            {label}
+          </Button>
+        ))}
       </div>
 
-      {/* Direction + destination filters — labeled rows, short labels, full text in title="" */}
-      {deptState.status === "done" && (deptState.directions.length > 1 || hasMultipleDestinations) && (
-        <div className="px-4 py-2 border-b border-[var(--landing-border)] flex flex-col gap-2">
-          {deptState.directions.length > 1 && (
-            <div className="flex flex-col gap-1">
-              <span className="font-[family-name:var(--landing-mono)] text-[10px] font-medium text-[var(--landing-faint)] uppercase tracking-wide">
-                Direction
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {deptState.directions.map((dir) => {
-                  const origin = getOriginForDir(dir.directionId);
-                  const { label, title: dirTitle } = directionPillLabel(
-                    dir,
-                    route.from_stop,
-                    route.to_stop,
-                    route.short_name,
-                  );
-                  const tip = origin ? `Board near ${origin}. ${dirTitle}` : dirTitle;
-                  return (
-                    <button
-                      key={dir.directionId}
-                      type="button"
-                      title={tip}
-                      onClick={() => onDirectionChange(dir.directionId)}
-                      className={`max-w-[min(100%,14rem)] truncate px-2.5 py-1 rounded-none text-[11px] font-semibold transition-colors ${
-                        deptDirection === dir.directionId
-                          ? "bg-[var(--landing-accent)] text-white"
-                          : "bg-[var(--landing-elevated)] border border-[var(--landing-border-2)] text-[var(--landing-ink)] hover:bg-[var(--landing-wash)]"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {hasMultipleDestinations && (
-            <div className="flex flex-col gap-1">
-              <span className="font-[family-name:var(--landing-mono)] text-[10px] font-medium text-[var(--landing-faint)] uppercase tracking-wide">
-                Trip ends at
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  title="Show every branch in this direction"
-                  onClick={() => onDestinationChange(null)}
-                  className={`px-2.5 py-1 rounded-none text-[11px] font-semibold transition-colors ${
-                    selectedDestination === null
-                      ? "bg-[var(--landing-accent)] text-white"
-                      : "bg-[var(--landing-elevated)] border border-[var(--landing-border-2)] text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-                  }`}
-                >
-                  All
-                  <span className="ml-1 opacity-70 font-normal tabular-nums">
-                    {currentDir?.departures.length}
-                  </span>
-                </button>
-                {currentDir!.destinations.map((dest) => {
-                  const label = simplifyTripHeadsign(dest.headsign, route.short_name);
-                  return (
-                    <button
-                      key={dest.headsign}
-                      type="button"
-                      title={dest.headsign}
-                      onClick={() =>
-                        onDestinationChange(
-                          selectedDestination === dest.headsign ? null : dest.headsign,
-                        )
-                      }
-                      className={`max-w-[min(100%,12rem)] truncate px-2.5 py-1 rounded-none text-[11px] font-semibold transition-colors ${
-                        selectedDestination === dest.headsign
-                          ? "bg-[var(--landing-accent)] text-white"
-                          : "bg-[var(--landing-elevated)] border border-[var(--landing-border-2)] text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-                      }`}
-                    >
-                      {label}
-                      <span className="ml-1 opacity-70 font-normal tabular-nums">
-                        {dest.departures.length}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+      {deptState.status === "done" && (
+        <div className="px-4">
+          <DepartureFilters
+            directions={deptState.directions}
+            routeShortName={route.short_name}
+            lineFromStop={route.from_stop}
+            lineToStop={route.to_stop}
+            selectedDirection={deptDirection}
+            selectedDestination={selectedDestination}
+            onSelectDirection={onDirectionChange}
+            onDestinationChange={onDestinationChange}
+          />
         </div>
       )}
 
@@ -1798,91 +1651,36 @@ function DeparturesView({
             </span>
           )}
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          {editing && (
-            <>
-              <button
-                type="button"
-                onClick={onDiscardEdits}
-                className="rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-2.5 py-1 text-[11px] font-semibold text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-              >
-                Discard
-              </button>
-              <button
-                type="button"
-                onClick={onSaveEdits}
-                disabled={!canSave}
-                className="rounded-none bg-[var(--landing-accent)] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Save
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={onToggleEdit}
-            className={`rounded-none px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-              editing ? "bg-[var(--landing-accent)] text-white" : "border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-            }`}
-          >
-            {editing ? "Editing" : "Edit"}
-          </button>
-        </div>
+        <EditActions editing={editing} canSave={canSave} onToggle={onToggleEdit} onSave={onSaveEdits} onDiscard={onDiscardEdits} />
       </div>
 
       {editing && (
-        <div className="px-4 py-2 border-b border-[var(--landing-border)] bg-[var(--landing-elevated)]">
-          <div className="flex items-center gap-2 flex-wrap">
-            <label className="font-[family-name:var(--landing-mono)] text-[10px] font-medium text-[var(--landing-faint)] uppercase tracking-wide">
-              Add time
-            </label>
-            <input
-              type="time"
-              value={newTime}
-              onChange={(e) => onNewTimeChange(e.target.value)}
-              className="text-[11px] font-mono rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-2 py-1 text-[var(--landing-ink)] outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/20 focus:border-[var(--landing-accent)]"
-            />
-            <button
-              type="button"
-              onClick={() => onAddTime(newTime)}
-              disabled={!newTime}
-              className="rounded-none bg-[var(--landing-accent)] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Add
-            </button>
-            <span className="ml-auto text-[9px] text-[var(--landing-faint)]">
-              Stored locally · applies immediately
-            </span>
+        <div className="border-b border-border p-4">
+          <div className="flex flex-wrap items-end gap-2">
+            <TextInput label="Add time (HH:MM)" placeholder="07:30" value={newTime} onChange={onNewTimeChange} size="sm" width="9rem" />
+            <Button label="Add departure" variant="primary" size="sm" icon={<Plus aria-hidden />} isDisabled={!isServiceTime(newTime)} onClick={() => onAddTime(newTime.trim())} />
+            <p className="text-xs text-muted-foreground">Use 24:00 or later for times after midnight. Changes are stored locally.</p>
           </div>
 
-          <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5">
+          <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-1.5">
             {draftTimes.length === 0 ? (
-              <div className="col-span-full text-[11px] text-[var(--landing-faint)] italic">
-                No departures. Add a time above.
+              <p className="col-span-full text-xs text-muted-foreground">No departures. Add a time above.</p>
+            ) : draftTimes.map((time) => (
+              <div key={time} className="flex items-center gap-1">
+                <ServiceTimeInput
+                  label={`Departure at ${toDisplayTime(time)}`}
+                  value={time}
+                  onChange={(value) => onDraftTimesChange(normalizeTimes(draftTimes.map((item) => item === time ? value : item)))}
+                />
+                <IconButton
+                  label={`Remove departure at ${toDisplayTime(time)}`}
+                  variant="ghost"
+                  size="sm"
+                  icon={<Trash2 aria-hidden />}
+                  onClick={() => onDraftTimesChange(draftTimes.filter((item) => item !== time))}
+                />
               </div>
-            ) : (
-              draftTimes.map((t) => (
-                <div key={t} className="flex items-center gap-1.5 rounded-none border border-[var(--landing-border)] bg-[var(--landing-wash)] px-2 py-1.5">
-                  <input
-                    type="time"
-                    value={t}
-                    onChange={(e) => {
-                      const next = draftTimes.map((x) => (x === t ? e.target.value : x));
-                      onDraftTimesChange(normalizeTimes(next));
-                    }}
-                    className="text-[11px] font-mono rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-1.5 py-0.5 text-[var(--landing-ink)] outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/20 focus:border-[var(--landing-accent)] w-[100px]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => onDraftTimesChange(draftTimes.filter((x) => x !== t))}
-                    className="ml-auto text-[var(--landing-faint)] hover:text-[var(--landing-red)] transition-colors"
-                    title="Remove"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
-              ))
-            )}
+            ))}
           </div>
         </div>
       )}
@@ -1904,10 +1702,7 @@ function DeparturesView({
         )}
 
         {deptState.status === "error" && (
-          <div className="flex items-center gap-2 px-4 py-6 text-[13px] text-[var(--landing-amber)]">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            {deptState.error ?? "Could not load schedule data."}
-          </div>
+          <Banner status="error" title={deptState.error ?? "Could not load schedule data."} className="m-4" />
         )}
 
         {deptState.status === "done" && visibleDepartures.length === 0 && (
@@ -1926,7 +1721,7 @@ function DeparturesView({
                   ? ` · ${simplifyTripHeadsign(currentDir.headsign, route.short_name)}`
                   : ""}
             </p>
-            <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
               {visibleDepartures.map((dep, i) => (
                 <DepartureCard
                   key={`${dep.time}|${dep.headsign ?? ""}|${dep.fromStop ?? ""}|${i}`}
@@ -1961,24 +1756,23 @@ function DepartureCard({
   destinationTitle?: string;
 }) {
   return (
-    <div
-      className="rounded-none border border-[var(--landing-border)] bg-[var(--landing-wash)] px-2 py-1.5 text-center"
-      title={destinationTitle}
-    >
-      <p className="text-xs font-semibold text-[var(--landing-ink)] tabular-nums font-mono leading-none">
-        {toDisplayTime(time)}
-      </p>
-      {originStop && (
-        <p className="text-[9px] text-[var(--landing-faint)] mt-1 truncate leading-tight">
-          from {originStop}
+    <Card padding={2} className="text-center">
+      <div title={destinationTitle}>
+        <p className="text-xs font-semibold text-[var(--landing-ink)] tabular-nums font-mono leading-none">
+          {toDisplayTime(time)}
         </p>
-      )}
-      {destination && (
-        <p className="text-[9px] text-[var(--landing-accent)] font-medium mt-0.5 truncate leading-tight">
-          {destination}
-        </p>
-      )}
-    </div>
+        {originStop && (
+          <p className="text-[9px] text-[var(--landing-faint)] mt-1 truncate leading-tight">
+            from {originStop}
+          </p>
+        )}
+        {destination && (
+          <p className="text-[9px] text-[var(--landing-accent)] font-medium mt-0.5 truncate leading-tight">
+            {destination}
+          </p>
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -1994,18 +1788,15 @@ function StopTimesTable({
 }) {
   return (
     <div className="flex-1 overflow-y-auto">
-      <table className="w-full text-[13px] border-collapse">
-        <thead className="sticky top-0 bg-[var(--landing-elevated)] border-b border-[var(--landing-border)] z-10">
-          <tr>
-            <th className="text-left font-[family-name:var(--landing-mono)] text-[9px] font-medium text-[var(--landing-faint)] uppercase tracking-wide px-4 py-2 w-10">#</th>
-            <th className="text-left font-[family-name:var(--landing-mono)] text-[9px] font-medium text-[var(--landing-faint)] uppercase tracking-wide px-2 py-2">Stop name</th>
-            <th className="text-left font-[family-name:var(--landing-mono)] text-[9px] font-medium text-[var(--landing-faint)] uppercase tracking-wide px-2 py-2 w-32">
-              Departure
-              {isReadOnly && <Lock className="w-2.5 h-2.5 inline ml-1 text-[var(--landing-faint)]" />}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table aria-label="Stop times">
+        <TableHeader className="sticky top-0 z-10 bg-surface">
+          <TableRow>
+            <TableHead className="w-10">#</TableHead>
+            <TableHead>Stop name</TableHead>
+            <TableHead className="w-32">Departure</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row, i) => (
             <StopRowItem
               key={row.stopId + i}
@@ -2016,8 +1807,8 @@ function StopTimesTable({
               onTimeEdit={onTimeEdit}
             />
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -2030,31 +1821,23 @@ function StopRowItem({
   onTimeEdit: (index: number, hhmm: string) => void;
 }) {
   return (
-    <tr className="border-b border-[var(--landing-border)] hover:bg-[var(--landing-wash)]/60 transition-colors">
-      <td className="px-4 py-2 text-[11px] font-medium text-[var(--landing-faint)] tabular-nums">{index + 1}</td>
-      <td className="px-2 py-2">
-        <div className="flex items-center gap-1.5">
-          <div className={`w-2 h-2 rounded-none border-2 flex-shrink-0 ${index === 0 ? "border-[var(--landing-ink)] bg-[var(--landing-elevated)]" : "border-[var(--landing-border-2)] bg-[var(--landing-elevated)]"}`} />
-          <span className="text-[13px] text-[var(--landing-ink)] leading-snug">{row.name}</span>
-        </div>
-      </td>
-      <td className="px-2 py-2">
+    <TableRow>
+      <TableCell className="tabular-nums">{index + 1}</TableCell>
+      <TableCell>{row.name}</TableCell>
+      <TableCell>
         {isReadOnly ? (
-          <span className={`text-[13px] tabular-nums font-mono ${directionsLoading ? "text-[var(--landing-faint)] animate-pulse" : "text-[var(--landing-muted)]"}`}>
+          <span className={`font-mono tabular-nums ${directionsLoading ? "animate-pulse text-muted-foreground" : ""}`}>
             {row.timeHHMM ? toDisplayTime(row.timeHHMM) : "—"}
           </span>
         ) : (
-          <input
-            type="time"
+          <ServiceTimeInput
+            label={`Departure at ${row.name}`}
             value={row.timeHHMM ?? ""}
-            onChange={(e) => onTimeEdit(index, e.target.value)}
-            className={`text-[13px] font-mono tabular-nums rounded-none border px-1.5 py-0.5 w-[7.25rem] outline-none transition-colors focus:ring-2 focus:ring-[var(--landing-accent)]/20 focus:border-[var(--landing-accent)] ${
-              directionsLoading ? "border-[var(--landing-border)] text-[var(--landing-faint)] animate-pulse" : "border-[var(--landing-border-2)] text-[var(--landing-ink)]"
-            }`}
+            onChange={(time) => onTimeEdit(index, time)}
           />
         )}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -2072,51 +1855,29 @@ function GoStopTimesEditBar({
   onDiscard: () => void;
 }) {
   return (
-    <div className="px-4 py-2 border-b border-[var(--landing-border)] bg-[var(--landing-wash)] flex items-center gap-2">
-      <div className="flex items-center gap-1.5 text-[11px] text-[var(--landing-muted)]">
-        <TableProperties className="w-3 h-3 text-[var(--landing-faint)]" />
-        <span className="font-[family-name:var(--landing-mono)] text-[0.6875rem] font-medium uppercase tracking-[0.08em]">Stop times</span>
-        {editing && (
-          <span className="text-[9px] font-semibold text-[var(--landing-amber)] bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--landing-amber)_22%,transparent)] rounded-none px-1 py-0.5">
-            Editing
-          </span>
-        )}
-        {editing && isDirty && (
-          <span className="text-[9px] font-semibold text-[var(--landing-amber)]">
-            Unsaved changes
-          </span>
-        )}
-      </div>
-      <div className="ml-auto flex items-center gap-1.5">
-        {editing && (
-          <>
-            <button
-              type="button"
-              onClick={onDiscard}
-              className="rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-2.5 py-1 text-[11px] font-semibold text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-            >
-              Discard
-            </button>
-            <button
-              type="button"
-              onClick={onSave}
-              disabled={!isDirty}
-              className="rounded-none bg-[var(--landing-accent)] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Save
-            </button>
-          </>
-        )}
-        <button
-          type="button"
-          onClick={onToggle}
-          className={`rounded-none px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-            editing ? "bg-[var(--landing-accent)] text-white" : "border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-          }`}
-        >
-          {editing ? "Editing" : "Edit"}
-        </button>
-      </div>
+    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface-sunken px-4 py-2">
+      {editing && <Badge label={isDirty ? "Unsaved changes" : "Editing stop times"} variant="warning" />}
+      <EditActions editing={editing} canSave={isDirty} onToggle={onToggle} onSave={onSave} onDiscard={onDiscard} />
+    </div>
+  );
+}
+
+function EditActions({ editing, canSave, onToggle, onSave, onDiscard }: {
+  editing: boolean;
+  canSave: boolean;
+  onToggle: () => void;
+  onSave: () => void;
+  onDiscard: () => void;
+}) {
+  return (
+    <div className="ml-auto flex flex-wrap items-center gap-1">
+      {editing && (
+        <>
+          <Button label="Discard" variant="ghost" size="sm" onClick={onDiscard} />
+          <Button label="Save" variant="primary" size="sm" isDisabled={!canSave} onClick={onSave} />
+        </>
+      )}
+      <Button label={editing ? "Editing" : "Edit"} variant="secondary" size="sm" aria-pressed={editing} onClick={onToggle} />
     </div>
   );
 }
@@ -2165,144 +1926,71 @@ function CustomDepartureSelector({
   const showLegacySeeds = trips.length === 0 && legacyDepartures.length > 0;
 
   const handleAdd = () => {
-    if (!newDeparture) return;
-    onAddDeparture(newDeparture);
+    if (!isServiceTime(newDeparture)) return;
+    onAddDeparture(newDeparture.trim());
     setNewDeparture("");
   };
 
   return (
-    <div className="px-4 py-2 border-b border-[var(--landing-border)] bg-[var(--landing-wash)] flex flex-col gap-2">
+    <div className="flex flex-col gap-3 border-b border-border bg-surface-sunken px-4 py-3">
       {showLegacySeeds && activeDays.length > 1 && (
-        <div className="flex items-center gap-1 flex-wrap">
-          <span className="font-[family-name:var(--landing-mono)] text-[9px] font-medium text-[var(--landing-faint)] uppercase tracking-wide mr-0.5">Day</span>
-          {activeDays.map((d) => (
-            <button
-              key={d}
-              onClick={() => onDayChange(d)}
-              className={`px-2.5 py-0.5 rounded-none text-[11px] font-semibold transition-colors ${
-                deptDay === d
-                  ? "bg-[var(--landing-accent)] text-white"
-                  : "bg-[var(--landing-wash)] text-[var(--landing-muted)] hover:bg-[var(--landing-border-2)]"
-              }`}
-            >
-              {DAY_LABELS[d]}
-            </button>
-          ))}
-        </div>
+        <Selector
+          label="Service day"
+          value={String(deptDay)}
+          onChange={(value) => onDayChange(Number(value))}
+          options={activeDays.map((day) => ({ value: String(day), label: DAY_FULL[day] }))}
+          size="sm"
+        />
       )}
 
-      <div className="flex items-center gap-2 flex-wrap">
-        {firstStopName && (
-          <div className="flex items-center gap-1 bg-[var(--landing-elevated)] border border-[var(--landing-border-2)] rounded-none px-2 py-1">
-            <MapPin className="w-2.5 h-2.5 text-[var(--landing-faint)] flex-shrink-0" />
-            <span className="text-[11px] text-[var(--landing-muted)] font-medium">{firstStopName}</span>
-            {lastStopName && lastStopName !== firstStopName && (
-              <>
-                <ArrowRight className="w-2.5 h-2.5 text-[var(--landing-faint)] flex-shrink-0" />
-                <span className="text-[11px] text-[var(--landing-muted)] truncate max-w-[140px]">{lastStopName}</span>
-              </>
-            )}
-          </div>
-        )}
-
-        <div className="flex items-center gap-1.5 ml-auto flex-wrap">
-          <label className="font-[family-name:var(--landing-mono)] text-[9px] font-medium text-[var(--landing-faint)] uppercase tracking-wide">Add timing</label>
-          <input
-            type="time"
-            value={newDeparture}
-            onChange={(e) => setNewDeparture(e.target.value)}
-            className="text-[11px] font-mono rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-1.5 py-1 text-[var(--landing-ink)] outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/20 focus:border-[var(--landing-accent)]"
-          />
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={!newDeparture}
-            className="flex items-center gap-0.5 rounded-none bg-[var(--landing-accent)] px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Plus className="w-3 h-3" /> Add
-          </button>
-        </div>
-      </div>
+      {firstStopName && (
+        <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <MapPin className="size-3" aria-hidden />
+          {firstStopName}
+          {lastStopName && lastStopName !== firstStopName && <><ArrowRight className="size-3" aria-hidden />{lastStopName}</>}
+        </p>
+      )}
 
       {isFromFreqExpansion && (
-        <div className="flex items-center gap-1.5 rounded-none bg-[var(--landing-wash)] border border-[var(--landing-border)] px-2 py-1.5">
-          <span className="font-[family-name:var(--landing-mono)] text-[9px] font-medium text-[var(--landing-accent)] uppercase tracking-wide">Auto-generated</span>
-          <span className="text-[10px] text-[var(--landing-accent)] leading-snug">
-            Timings from your frequency setting — select any trip, adjust stop times, then Save.
-          </span>
-        </div>
+        <Banner status="info" title="Timings from your frequency settings" description="Select a trip to adjust its stop times." />
       )}
 
-      <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
-        {trips.length > 0 ? (
-          trips.map((trip) => {
-            const isSelected = trip.id === selectedTripId;
-            const label = secToHHMM(trip.departureSec);
-            return (
-              <button
-                type="button"
-                key={trip.id}
-                onClick={() => onSelectTrip(trip.id)}
-                className={`flex items-center gap-1 rounded-none border px-2 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                  isSelected
-                    ? "border-[var(--landing-accent)] bg-[var(--landing-accent)] text-white"
-                    : "border-[var(--landing-border-2)] bg-[var(--landing-elevated)] text-[var(--landing-muted)] hover:border-[var(--landing-border-2)]"
-                }`}
-              >
-                <Clock className="w-3 h-3" />
-                {toDisplayTime(label)}
-              </button>
-            );
-          })
-        ) : (
-          <p className="text-[11px] text-[var(--landing-faint)] italic">
-            No custom timings yet. Add one to start scheduling this route.
-          </p>
-        )}
-      </div>
+      {trips.length > 0 ? (
+        <Selector
+          label="Selected departure"
+          value={selectedTripId ?? ""}
+          options={trips.map((trip) => ({ value: trip.id, label: toDisplayTime(secToHHMM(trip.departureSec)) }))}
+          onChange={onSelectTrip}
+          width="100%"
+          size="sm"
+          hasSearch
+        />
+      ) : (
+        <p className="text-xs text-muted-foreground">No custom timings yet. Add one to start scheduling this route.</p>
+      )}
 
       {showLegacySeeds && (
-        <div className="flex items-center gap-1 flex-wrap">
-          <span className="font-[family-name:var(--landing-mono)] text-[9px] font-medium text-[var(--landing-faint)] uppercase tracking-wide">
-            Use existing
-          </span>
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Use an existing departure">
           {legacyDepartures.slice(0, 14).map((time) => (
-            <button
-              type="button"
-              key={time}
-              onClick={() => onAddDeparture(time)}
-              className="rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-2.5 py-1 text-[11px] font-mono text-[var(--landing-muted)] hover:border-[var(--landing-border-2)]"
-            >
-              {toDisplayTime(time)}
-            </button>
+            <Button key={time} label={toDisplayTime(time)} variant="secondary" size="sm" onClick={() => onAddDeparture(time)} />
           ))}
-          {legacyDepartures.length > 14 && (
-            <span className="text-[10px] text-[var(--landing-faint)]">+{legacyDepartures.length - 14} more</span>
-          )}
+          {legacyDepartures.length > 14 && <span className="text-xs text-muted-foreground">+{legacyDepartures.length - 14} more</span>}
         </div>
       )}
 
-      <div className="flex items-center gap-2 flex-wrap border-t border-[var(--landing-border)] pt-2">
-        <label className="font-[family-name:var(--landing-mono)] text-[9px] font-medium text-[var(--landing-faint)] uppercase tracking-wide">Selected timing</label>
-        <input
-          type="time"
-          value={selectedTrip ? secToHHMM(selectedTrip.departureSec) : ""}
-          onChange={(e) => onUpdateDeparture(e.target.value)}
-          disabled={!selectedTrip}
-          className="text-[11px] font-mono rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-1.5 py-1 text-[var(--landing-ink)] outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/20 focus:border-[var(--landing-accent)] disabled:bg-[var(--landing-wash)] disabled:text-[var(--landing-faint)]"
-        />
-        <button
-          type="button"
-          onClick={() => selectedTrip && onDeleteDeparture(selectedTrip.id)}
-          disabled={!selectedTrip}
-          className="flex items-center gap-0.5 rounded-none border border-[color-mix(in_oklab,var(--landing-red)_24%,transparent)] bg-[var(--landing-elevated)] px-2 py-1 text-[11px] font-semibold text-[var(--landing-red)] transition-colors hover:bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <Trash2 className="w-3 h-3" /> Delete
-        </button>
-        <p className="text-[9px] text-[var(--landing-faint)] ml-auto max-w-[11rem] leading-snug">
-          Stop edits apply only to the selected timing
-        </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <TextInput label="Add timing (HH:MM)" placeholder="07:30" value={newDeparture} onChange={setNewDeparture} size="sm" width="9rem" />
+        <Button label="Add departure" variant="primary" size="sm" icon={<Plus aria-hidden />} isDisabled={!isServiceTime(newDeparture)} onClick={handleAdd} />
       </div>
+      {selectedTrip && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">Change selected time</span>
+          <div className="w-24">
+            <ServiceTimeInput label="Change selected time" value={secToHHMM(selectedTrip.departureSec)} onChange={onUpdateDeparture} />
+          </div>
+          <Button label="Delete departure" variant="destructive" icon={<Trash2 aria-hidden />} size="sm" onClick={() => onDeleteDeparture(selectedTrip.id)} />
+        </div>
+      )}
     </div>
   );
 }
@@ -2340,13 +2028,14 @@ function EditorFooter({
           </span>
         )}
       </div>
-      <button
+      <Button
+        label="Save schedule"
+        variant="primary"
+        size="sm"
         onClick={onSave}
-        disabled={!editor?.isDirty || editor?.isSaving}
-        className="flex items-center gap-1 shrink-0 rounded-none bg-[var(--landing-accent)] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-      >
-        {editor?.isSaving ? <><Loader2 className="w-3 h-3 animate-spin" /> Saving…</> : "Save schedule"}
-      </button>
+        isDisabled={!editor?.isDirty || editor.isSaving}
+        isLoading={editor?.isSaving}
+      />
     </div>
   );
 }
