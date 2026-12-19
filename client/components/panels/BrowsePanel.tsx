@@ -70,7 +70,7 @@ function tripsLabel(route: EnrichedRoute) {
 
 /** Caps list height on large screens; panel shrink-wraps when the list is short. */
 const ROUTE_LIST_BOX =
-  "mt-1 max-h-[min(26rem,calc(100dvh-11rem))] overflow-y-auto rounded-lg border border-[var(--landing-border)] bg-[var(--landing-elevated)]";
+  "mt-1 max-h-[min(26rem,calc(100dvh-11rem))] overflow-y-auto";
 
 export default function BrowsePanel({
   onRouteSelect,
@@ -185,8 +185,8 @@ export default function BrowsePanel({
     if (!list.length) return <EmptyFilter />;
 
     return (
-      <div className={inSearch ? "mt-1 rounded-lg border border-[var(--landing-border)]" : ROUTE_LIST_BOX}>
-        <ul className="divide-y divide-[var(--landing-border)]">
+      <div className={inSearch ? "mt-1" : ROUTE_LIST_BOX}>
+        <ul>
           {list.map((route) => {
             const lineInfo = GO_RAIL_LINES[route.short_name];
             const title = lineInfo?.name || route.long_name || route.short_name;
@@ -253,7 +253,7 @@ export default function BrowsePanel({
   function renderCustomRoutes(list: CustomRoute[]) {
     return (
       <div className={ROUTE_LIST_BOX}>
-        <ul className="divide-y divide-[var(--landing-border)]">
+        <ul>
           {list.map((route) => {
             const visible = isCustomRouteVisible(route.id);
 
@@ -323,10 +323,10 @@ export default function BrowsePanel({
   return (
     <div className="flex min-h-0 flex-col">
       <header
-        className="flex shrink-0 items-center gap-1.5 border-b border-[var(--landing-border)] px-2 py-1"
+        className="flex shrink-0 items-center gap-1.5 px-3 pb-1 pt-2.5"
         title="Row highlights on the map; checkboxes toggle route visibility."
       >
-        <h2 className="min-w-0 flex-1 truncate font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.08em] font-medium text-[var(--landing-ink)]">
+        <h2 className="min-w-0 flex-1 truncate font-[family-name:var(--font-hanken)] text-sm font-medium text-[var(--landing-ink)]">
           GO Transit routes
         </h2>
         <span className="shrink-0 text-[10px] tabular-nums text-[var(--landing-faint)]">
@@ -338,7 +338,7 @@ export default function BrowsePanel({
         </div>
       </header>
 
-      <div className="shrink-0 px-2 pb-1 pt-2">
+      <div className="shrink-0 px-3 pb-1 pt-2">
         <TextInput
           type="search"
           label="Search routes or stations"
@@ -354,7 +354,7 @@ export default function BrowsePanel({
       </div>
 
       {query ? (
-        <div className="min-h-0 space-y-3 overflow-y-auto px-2 pb-2" aria-label="Transit search results">
+        <div className="min-h-0 space-y-3 overflow-y-auto px-3 pb-2" aria-label="Transit search results">
           {exactRouteCode && goResults}
           <StationSearchResults
             key={query}
@@ -374,7 +374,7 @@ export default function BrowsePanel({
         </div>
       ) : (
       <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-col overflow-y-auto">
-        <div className="shrink-0 space-y-1 px-2 pb-1 pt-1">
+        <div className="shrink-0 space-y-1 px-3 pb-1 pt-1">
           <TabsList aria-label="Browse transit" className="h-10 w-full rounded-none bg-[var(--landing-wash)] p-1 [&_.astryx-tab-strip]:grid [&_.astryx-tab-strip]:h-full [&_.astryx-tab-strip]:w-full [&_.astryx-tab-strip]:grid-cols-4 [&_.astryx-tab-strip]:gap-1 [&_[data-slot=tabs-trigger]]:rounded-none">
             <TabsTrigger value="trains" label="Train" icon={<Train className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
             <TabsTrigger value="buses" label="Bus" icon={<Bus className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
@@ -383,25 +383,25 @@ export default function BrowsePanel({
           </TabsList>
         </div>
 
-        <TabsContent value="trains" className="mt-0 px-2 pb-2">
+        <TabsContent value="trains" className="mt-0 px-3 pb-2">
           {renderGoRoutes(railRoutes)}
         </TabsContent>
-        <TabsContent value="buses" className="mt-0 px-2 pb-2">
+        <TabsContent value="buses" className="mt-0 px-3 pb-2">
           {renderGoRoutes(busRoutes)}
         </TabsContent>
 
-        <TabsContent value="mine" className="mt-0 px-2 pb-2">
+        <TabsContent value="mine" className="mt-0 px-3 pb-2">
           {customRoutes.length ? renderCustomRoutes(customRoutes) : (
             <p className="mt-2 rounded-lg border border-dashed border-[var(--landing-border-2)] px-3 py-3 text-center text-xs text-[var(--landing-muted)]">
               Custom routes from Design appear here.
             </p>
           )}
         </TabsContent>
-        <TabsContent value="cities" className="mt-0 px-2 pb-2">
+        <TabsContent value="cities" className="mt-0 px-3 pb-2">
           <Button label="Add a city's GTFS" variant="secondary" size="sm" icon={<Plus aria-hidden />} width="100%" onClick={onAddCityFeed} />
 
           <div className={ROUTE_LIST_BOX}>
-            <ul className="divide-y divide-[var(--landing-border)]">
+            <ul>
               {cityFeeds.map((feed) => {
                 const visible = visibleCityFeedIds.has(feed.id);
                 const loading = loadingCityFeedIds.has(feed.id);
@@ -464,7 +464,7 @@ export default function BrowsePanel({
         </TabsContent>
       </Tabs>
       )}
-      <footer className="grid shrink-0 grid-cols-2 gap-2 border-t border-[var(--landing-border)] px-2 py-2">
+      <footer className="grid shrink-0 grid-cols-2 gap-2 bg-[var(--landing-wash)] px-3 py-2">
         <Button label="Timetables" variant="ghost" size="sm" icon={<CalendarClock aria-hidden />} className="h-9 justify-center gap-2 px-3" onClick={onOpenTimetables} />
         <Button label="Simulate GO service" variant="ghost" size="sm" icon={<Play aria-hidden />} className="h-9 justify-center gap-2 px-3" onClick={onOpenSimulation} />
       </footer>
@@ -502,7 +502,7 @@ function StationSearchResults({ query, selectedStationId, onSelect, routesFound,
     return (
       <section aria-label="Matching stations and stops">
         <h3 className="px-1 text-xs font-medium text-[var(--landing-ink)]">Stations and stops</h3>
-        <ul className="mt-1 divide-y divide-[var(--landing-border)] border border-[var(--landing-border)]">
+        <ul className="mt-1">
           {stops.map((stop) => (
             <li key={stop.stop_id}>
               <Button
@@ -554,7 +554,7 @@ function GoRouteDetails({
   const variantId = chosenVariantId ?? initialVariantId ?? route.variants[0]?.variant_id;
 
   return (
-    <div className="space-y-2 border-t border-[var(--landing-border)] bg-[var(--landing-wash)] px-2 py-2">
+    <div className="space-y-2 bg-[var(--landing-wash)] px-2 py-2">
       {route.from_stop && route.to_stop && (
         <p className="text-xs text-[var(--landing-muted)]">{route.from_stop} → {route.to_stop}</p>
       )}
