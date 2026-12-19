@@ -25,6 +25,25 @@ import { v4 as uuidv4 } from "uuid";
 
 type Step = "type" | "draw" | "stops" | "schedule" | "review";
 
+const STEP_TITLES = {
+  type: "Choose a route type",
+  draw: "Draw the track",
+  stops: "Add stops",
+  schedule: "Set service frequency",
+  review: "Name and review",
+} satisfies Record<Step, string>;
+
+const ROUTE_COLOR_NAMES: Record<string, string> = {
+  "#EF4444": "Red",
+  "#F97316": "Orange",
+  "#EAB308": "Yellow",
+  "#22C55E": "Green",
+  "#06B6D4": "Cyan",
+  "#3B82F6": "Blue",
+  "#8B5CF6": "Purple",
+  "#EC4899": "Pink",
+};
+
 interface BuilderWizardProps {
   onSave: (route: CustomRoute) => void;
   onDrawRequest: () => void;
@@ -1699,7 +1718,7 @@ export default function BuilderWizard({
   function handleSave() {
     const route: CustomRoute = {
       id: existingRoute?.id ?? uuidv4(),
-      name: name || `${routeType === "train" ? "Train" : "Bus"} Route`,
+      name: name.trim() || `${routeType === "train" ? "Train" : "Bus"} Route`,
       color,
       type: routeType,
       description: description || undefined,
@@ -1759,7 +1778,7 @@ export default function BuilderWizard({
         <div className="min-w-0">
           <h2 className="font-[family-name:var(--font-hanken)] font-medium text-[var(--landing-ink)] text-base">Design a route</h2>
           <p className="text-xs text-[var(--landing-faint)] mt-0.5">
-            <span className="font-[family-name:var(--landing-mono)] uppercase tracking-[0.08em]">Step {stepIndex + 1} / {steps.length}</span>
+            <span className="font-[family-name:var(--landing-mono)] uppercase tracking-[0.08em]">Step {stepIndex + 1} / {steps.length}</span> · {STEP_TITLES[step]}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -1772,7 +1791,7 @@ export default function BuilderWizard({
               Saved stations
             </button>
           )}
-          <button onClick={handleCancel} className="text-[var(--landing-faint)] hover:text-[var(--landing-ink)] transition-colors">
+          <button type="button" aria-label="Close route design" onClick={handleCancel} className="text-[var(--landing-faint)] hover:text-[var(--landing-ink)] transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -2030,59 +2049,14 @@ export default function BuilderWizard({
           </div>
         )}
 
-        {/* ── Stops (includes name & style) ─────────────────────────────── */}
+        {/* ── Stops ──────────────────────────────────────────────────────── */}
         {step === "stops" && (
           <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-4 rounded-none border border-[var(--landing-border)] bg-[var(--landing-wash)] p-3">
-              <div>
-                <Label className="text-sm font-medium text-[var(--landing-ink)] mb-1.5 block">
-                  What should we call it?
-                </Label>
-                <Input
-                  placeholder={routeType === "train" ? "e.g. East Bayfront Rail" : "e.g. Airport Express"}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="rounded-none h-11"
-                />
-              </div>
-
-              <div>
-                <Label className="text-sm font-medium text-[var(--landing-ink)] mb-1.5 block">
-                  Pick a colour
-                </Label>
-                <div className="flex gap-2 flex-wrap">
-                  {CUSTOM_ROUTE_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`w-8 h-8 rounded-none transition-transform ${
-                        color === c ? "scale-125 ring-2 ring-offset-2 ring-[var(--landing-ink)]" : "hover:scale-110"
-                      }`}
-                      style={{ backgroundColor: c }}
-                      onClick={() => setColor(c)}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <Label className="text-sm font-medium text-[var(--landing-ink)] mb-1.5 block">
-                  Short description <span className="text-[var(--landing-faint)] font-normal">(optional)</span>
-                </Label>
-                <Input
-                  placeholder="e.g. Connects downtown to the waterfront"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="rounded-none h-11"
-                />
-              </div>
-            </div>
-
             {/* ── Bus: search stops + auto-route ──────────────────────────── */}
             {routeType === "bus" && (
               <>
                 <p className="text-sm text-[var(--landing-muted)]">
-                  Add stops; the road route is drawn for you.
+                  Add at least two stops. We’ll draw the route along roads as you go.
                 </p>
 
                 {/* Stop search + map placement */}
@@ -3106,6 +3080,55 @@ export default function BuilderWizard({
         {/* ── Step 5: Review ──────────────────────────────────────────────── */}
         {step === "review" && (
           <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4 rounded-none border border-[var(--landing-border)] bg-[var(--landing-wash)] p-3">
+              <div>
+                <Label className="text-sm font-medium text-[var(--landing-ink)] mb-1.5 block">
+                  Route name
+                </Label>
+                <Input
+                  aria-label="Route name"
+                  placeholder={routeType === "train" ? "Train Route" : "Bus Route"}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="rounded-none h-11"
+                />
+              </div>
+
+              <div>
+                <Label className="text-sm font-medium text-[var(--landing-ink)] mb-1.5 block">
+                  Pick a colour
+                </Label>
+                <div role="group" aria-label="Route colour" className="flex gap-2 flex-wrap">
+                  {CUSTOM_ROUTE_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-label={ROUTE_COLOR_NAMES[c] ?? c}
+                      aria-pressed={color === c}
+                      className={`w-8 h-8 rounded-none transition-transform ${
+                        color === c ? "scale-125 ring-2 ring-offset-2 ring-[var(--landing-ink)]" : "hover:scale-110"
+                      }`}
+                      style={{ backgroundColor: c }}
+                      onClick={() => setColor(c)}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-sm font-medium text-[var(--landing-ink)] mb-1.5 block">
+                  Short description <span className="text-[var(--landing-faint)] font-normal">(optional)</span>
+                </Label>
+                <Input
+                  aria-label="Short description"
+                  placeholder="e.g. Connects downtown to the waterfront"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="rounded-none h-11"
+                />
+              </div>
+            </div>
+
             <div className="rounded-none border border-[var(--landing-border)] overflow-hidden">
               <div
                 className="flex items-center gap-3 px-4 py-3"
@@ -3118,7 +3141,7 @@ export default function BuilderWizard({
                   {routeType === "train" ? <Train className="w-5 h-5" /> : <Bus className="w-5 h-5" />}
                 </div>
                 <div>
-                  <p className="font-semibold text-[var(--landing-ink)]">{name || "Unnamed route"}</p>
+                  <p className="font-semibold text-[var(--landing-ink)]">{name.trim() || (routeType === "train" ? "Train Route" : "Bus Route")}</p>
                   {description && <p className="text-xs text-[var(--landing-muted)]">{description}</p>}
                 </div>
               </div>
@@ -3216,51 +3239,50 @@ export default function BuilderWizard({
       </div>
 
       {/* ── Footer navigation ─────────────────────────────────────────────── */}
-      <div className="px-4 pb-4 pt-3 border-t border-[var(--landing-border)] flex gap-2">
-        {stepIndex > 0 && (
-          <Button
-            variant="outline"
-            className="rounded-none flex-1"
-            onClick={() => {
-              if (isEditing) handleEditDone();
-              const i = steps.indexOf(step);
-              if (i > 0) setStep(steps[i - 1]);
-            }}
-          >
-            <ArrowLeft className="w-4 h-4 mr-1" /> Back
-          </Button>
-        )}
+      {step !== "type" && (
+        <div className="px-4 pb-4 pt-3 border-t border-[var(--landing-border)] flex gap-2">
+          {stepIndex > 0 && (
+            <Button
+              variant="outline"
+              className="rounded-none flex-1"
+              onClick={() => {
+                if (isEditing) handleEditDone();
+                const i = steps.indexOf(step);
+                if (i > 0) setStep(steps[i - 1]);
+              }}
+            >
+              <ArrowLeft className="w-4 h-4 mr-1" /> Back
+            </Button>
+          )}
 
-        {step !== "review" ? (
-          <Button
-            className="rounded-none flex-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
-            disabled={
-              (step === "draw" && !routeGeometry)
-              || (step === "stops" && stops.length < 2)
-              || (step === "schedule" && scheduleType === "connection"
-                  && (connResolving || connOutCount === 0))
-            }
-            onClick={() => {
-              if (isEditing) handleEditDone();
-              const i = steps.indexOf(step);
-              if (i < steps.length - 1) setStep(steps[i + 1]);
-            }}
-          >
-            {step === "draw" ? (
-              routeGeometry ? <>Confirm track <ArrowRight className="w-4 h-4 ml-1" /></> : "Draw first"
-            ) : (
-              <>Next <ArrowRight className="w-4 h-4 ml-1" /></>
-            )}
-          </Button>
-        ) : (
-          <Button
-            className="rounded-none flex-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
-            onClick={handleSave}
-          >
-            <Check className="w-4 h-4 mr-1" /> Save route
-          </Button>
-        )}
-      </div>
+          {step !== "review" ? (
+            <Button
+              className="rounded-none flex-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
+              disabled={
+                (step === "draw" && !routeGeometry)
+                || (step === "stops" && stops.length < 2)
+                || (step === "schedule" && scheduleType === "connection"
+                    && (connResolving || connOutCount === 0))
+              }
+              onClick={() => {
+                if (isEditing) handleEditDone();
+                const i = steps.indexOf(step);
+                if (i < steps.length - 1) setStep(steps[i + 1]);
+              }}
+            >
+              {step === "draw" ? "Add stations" : STEP_TITLES[steps[stepIndex + 1]]}
+              <ArrowRight className="w-4 h-4 ml-1" aria-hidden />
+            </Button>
+          ) : (
+            <Button
+              className="rounded-none flex-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
+              onClick={handleSave}
+            >
+              <Check className="w-4 h-4 mr-1" /> Save route
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

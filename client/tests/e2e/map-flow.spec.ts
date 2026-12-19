@@ -88,6 +88,31 @@ test("Explore opens the schedule-based simulator and its route picker", async ({
   await expect(page.getByRole("dialog", { name: "Simulation routes" })).toBeVisible();
 });
 
+test("a new bus route starts with stops and asks for a name at review", async ({ page }) => {
+  await page.route("**/api/stops?*", (route) => route.fulfill({
+    json: {
+      stops: [
+        { stop_id: "alpha", stop_name: "Alpha GO", lat: 43.65, lon: -79.39 },
+        { stop_id: "bravo", stop_name: "Bravo GO", lat: 43.69, lon: -79.41 },
+      ],
+    },
+  }));
+  await page.goto("/map?mode=build&design=new&entry=fresh");
+  await page.getByRole("button", { name: /Bus route/ }).click();
+  await expect(page.getByRole("textbox", { name: "Route name" })).toHaveCount(0);
+  const frequency = page.getByRole("button", { name: "Set service frequency" });
+  await expect(frequency).toBeDisabled();
+
+  const stops = page.getByRole("textbox", { name: "Search stops…" });
+  await stops.fill("Alpha");
+  await page.getByRole("button", { name: "Alpha GO", exact: true }).click();
+  await stops.fill("Bravo");
+  await page.getByRole("button", { name: "Bravo GO", exact: true }).click();
+  await frequency.click();
+  await page.getByRole("button", { name: "Name and review" }).click();
+  await expect(page.getByRole("textbox", { name: "Route name" })).toBeVisible();
+});
+
 test("Share without routes explains what to do", async ({ page }) => {
   await seedRoutes(page, []);
   await page.goto("/map?mode=browse");
