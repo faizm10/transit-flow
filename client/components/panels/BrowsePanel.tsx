@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, Loader2, Locate, MapPin, MoreHorizontal, Network, Pencil, Play, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
@@ -97,15 +97,24 @@ export default function BrowsePanel({
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState("trains");
+  const selectedMapRoute = useRef<HTMLLIElement>(null);
+  const mapRouteShortName = mapRoute?.shortName;
+  const mapVariantId = mapRoute?.variantId;
 
   useEffect(() => {
-    if (!mapRoute) return;
-    const route = routes.find((item) => item.short_name === mapRoute.shortName);
+    if (!mapRouteShortName) return;
+    const route = routes.find((item) => item.short_name === mapRouteShortName);
     if (!route) return;
     setSearch("");
     setTab(route.is_rail ? "trains" : "buses");
     setExpandedCard(route.short_name);
-  }, [mapRoute, routes]);
+  }, [mapRouteShortName, mapVariantId, routes]);
+
+  useEffect(() => {
+    if (mapRouteShortName && expandedCard === mapRouteShortName) {
+      selectedMapRoute.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [mapRouteShortName, mapVariantId, expandedCard, tab]);
 
   useEffect(() => {
     fetch("/api/routes")
@@ -180,7 +189,7 @@ export default function BrowsePanel({
             const visible = isGoRouteVisible(route.short_name);
 
             return (
-              <li key={route.short_name}>
+              <li key={route.short_name} ref={isExpanded && mapRouteShortName === route.short_name ? selectedMapRoute : undefined}>
                 <div
                   className={`flex min-h-9 items-stretch ${
                     visible ? "" : "bg-[var(--landing-wash)] opacity-60"
