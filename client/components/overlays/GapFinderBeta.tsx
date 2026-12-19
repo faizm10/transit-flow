@@ -114,7 +114,7 @@ export default function GapFinderBeta({
       onDesignRoute(gap);
       setOpen(false);
       onOpenChange?.(false);
-      // leave the corridor line up as a reference for the builder
+      // The page replaces this straight corridor with a road route.
     },
     [onDesignRoute, onOpenChange]
   );

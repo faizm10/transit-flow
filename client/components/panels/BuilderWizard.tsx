@@ -17,6 +17,7 @@ import { Switch } from "@astryxdesign/core/Switch";
 import { TimeInput } from "@astryxdesign/core/TimeInput";
 import { createISOTimeString } from "@astryxdesign/core/utils";
 import { ServiceTimeInput } from "@/components/ui/service-time-input";
+import { fetchMapboxDirections, fetchTrafficAwareRoad } from "@/lib/mapboxDirections";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { List, ListItem } from "@astryxdesign/core/List";
@@ -81,6 +82,8 @@ interface BuilderWizardProps {
   onTrainModeChange?: (isTrain: boolean) => void;
   /** Pre-fill the stop list (e.g. the two endpoints of a Gap Finder corridor). Used only for a fresh route. */
   seedStops?: CustomStop[];
+  /** Road geometry already routed for those stops. Gap Finder passes a traffic-aware line. */
+  seedGeometry?: [number, number][];
   /** Lock the route type and skip the "what are you building?" step (Gap Finder is bus-only). Fresh route only. */
   lockRouteType?: "bus" | "train";
   /** Custom stations available as searchable stops. */
@@ -727,44 +730,6 @@ function StopSearchResults({
   );
 }
 
-/** Mapbox Directions allows up to 25 coordinates; match our stop-routing stride. */
-function sampleCoordsForMapboxDirections(coords: [number, number][]): [number, number][] {
-  if (coords.length <= 25) return coords;
-  return coords.filter(
-    (_, i) =>
-      i === 0 ||
-      i === coords.length - 1 ||
-      i % Math.ceil(coords.length / 23) === 0
-  );
-}
-
-async function fetchMapboxDrivingRoute(coords: [number, number][]): Promise<{
-  geometry: [number, number][];
-  distanceM: number;
-  durationSecs: number;
-}> {
-  const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
-  if (!token) throw new Error("Mapbox token missing");
-  const sampled = sampleCoordsForMapboxDirections(coords);
-  const coordStr = sampled.map(([lon, lat]) => `${lon},${lat}`).join(";");
-  const url =
-    `https://api.mapbox.com/directions/v5/mapbox/driving/${coordStr}` +
-    `?access_token=${token}&geometries=geojson&overview=full`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Directions API ${res.status}`);
-  const data = await res.json();
-  const geometry = data.routes?.[0]?.geometry?.coordinates as [number, number][] | undefined;
-  const distance = data.routes?.[0]?.distance as number | undefined;
-  const duration = data.routes?.[0]?.duration as number | undefined;
-  if (!geometry || geometry.length < 2) {
-    throw new Error("No route found between these points");
-  }
-  return {
-    geometry,
-    distanceM: distance ?? 0,
-    durationSecs: duration ?? 0,
-  };
-}
 
 export default function BuilderWizard({
   onSave,
@@ -780,6 +745,7 @@ export default function BuilderWizard({
   existingRoute,
   onTrainModeChange,
   seedStops,
+  seedGeometry,
   lockRouteType,
   customStations = [],
   onStartPinMode,
@@ -899,8 +865,11 @@ export default function BuilderWizard({
   // For bus: computed from Directions API based on stops
   // For train: set from drawGeometry prop, then refined via edit
   const [routeGeometry, setRouteGeometry] = useState<[number, number][] | null>(
-    existingRoute?.geometry ?? null
+    existingRoute?.geometry ?? (seedGeometry && seedGeometry.length >= 2 ? seedGeometry : null)
   );
+  const roadRoute = seedGeometry && seedGeometry.length >= 2
+    ? fetchTrafficAwareRoad
+    : (coords: [number, number][]) => fetchMapboxDirections(coords, "driving");
   const [fetchingRoute, setFetchingRoute] = useState(false);
   const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
   const [routeDurationSecs, setRouteDurationSecs] = useState<number | null>(null);
@@ -1145,7 +1114,7 @@ export default function BuilderWizard({
     const timer = setTimeout(async () => {
       try {
         const stopCoords = stops.map((s) => [s.lon, s.lat] as [number, number]);
-        const { geometry, distanceM, durationSecs } = await fetchMapboxDrivingRoute(stopCoords);
+        const { geometry, distanceM, durationSecs } = await roadRoute(stopCoords);
 
         setRouteGeometry(geometry);
         setRouteDistanceKm(Math.round(distanceM / 100) / 10);
@@ -1154,9 +1123,11 @@ export default function BuilderWizard({
         lastBusStopDirectionsKeyRef.current = key;
       } catch (err) {
         setRouteError(err instanceof Error ? err.message : "Route unavailable");
-        setRouteGeometry(null);
-        setRouteDistanceKm(null);
-        setRouteDurationSecs(null);
+        if (!seedGeometry) {
+          setRouteGeometry(null);
+          setRouteDistanceKm(null);
+          setRouteDurationSecs(null);
+        }
         setRouteWarnings([]);
       } finally {
         setFetchingRoute(false);
@@ -1430,7 +1401,7 @@ export default function BuilderWizard({
         setRouteError(null);
         try {
           const { geometry, distanceM, durationSecs } =
-            await fetchMapboxDrivingRoute(waypointLine);
+            await roadRoute(waypointLine);
           lastVertexEditCoordsRef.current = geometry;
           setRouteGeometry(geometry);
           setRouteDistanceKm(Math.round(distanceM / 100) / 10);

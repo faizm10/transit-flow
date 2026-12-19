@@ -41,6 +41,8 @@ interface DesignPanelProps {
   extendTabLoading?: boolean;
   /** Create tab: pre-fill the stop list (e.g. a Gap Finder corridor's endpoints). */
   newSeedStops?: CustomStop[];
+  /** Create tab: road line already routed between those stops. */
+  newSeedGeometry?: [number, number][];
   /** Create tab: remount the wizard when a new seed arrives. */
   newWizardKey?: string;
   /** Create tab: lock the route type and skip the type-picker step. */
@@ -71,6 +73,7 @@ export default function DesignPanel({
   extendWizardKey,
   extendTabLoading,
   newSeedStops,
+  newSeedGeometry,
   newWizardKey,
   newLockRouteType,
 }: DesignPanelProps) {
@@ -143,6 +146,7 @@ export default function DesignPanel({
           <BuilderWizard
             key={newWizardKey}
             seedStops={newSeedStops}
+            seedGeometry={newSeedGeometry}
             lockRouteType={newLockRouteType}
             onSave={onSaveRoute}
             onDrawRequest={onDrawRequest}

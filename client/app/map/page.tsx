@@ -43,6 +43,8 @@ import type { CityFeedMeta } from "@/lib/cityGtfs";
 import { networkRouteFilters } from "@/lib/mapEntry";
 import { type CustomRoute, type CustomSchedule, type CustomStop, type EnrichedRoute, type RouteFilters, type StopSearchResult } from "@/lib/gtfs";
 import { customRouteSelectionId, formatSimDate } from "@/lib/simulation";
+import { fetchTrafficAwareRoad } from "@/lib/mapboxDirections";
+import { CUSTOM_ROUTE_COLORS } from "@/lib/routeColors";
 
 // Dynamically import Map to avoid SSR issues with mapbox-gl
 const Map = dynamic(() => import("@/components/Map"), { ssr: false });
@@ -145,7 +147,7 @@ function MapPageContent() {
   const [editingRoute, setEditingRoute] = useState<CustomRoute | undefined>();
   /** Endpoints handed to the builder from Gap Finder. */
   const [gapSeed, setGapSeed] = useState<
-    { stops: CustomStop[]; key: string; mode: "bus" | "train" } | null
+    { stops: CustomStop[]; key: string; mode: "bus" | "train"; geometry?: [number, number][] } | null
   >(null);
   const [designTab, setDesignTab] = useState<DesignTab>(() => {
     if (typeof window === "undefined") return "new";
@@ -957,14 +959,34 @@ function MapPageContent() {
         lon: e.lon,
         sequence: seq,
       });
-      setGapSeed({
-        stops: [toStop(gap.from, 1), toStop(gap.to, 2)],
-        key: `gap-${gap.id}-${Date.now()}`,
-        mode: gap.mode,
-      });
-      setDesignTab("new");
-      patchSearch({ mode: "build", design: "new", entry: "fresh", goRoute: null });
-      toast.success(`${gap.headline}: endpoints added — draw the alignment and add stops between.`);
+      const stops = [toStop(gap.from, 1), toStop(gap.to, 2)];
+      const openDesigner = (geometry?: [number, number][]) => {
+        setGapSeed({
+          stops,
+          key: `gap-${gap.id}-${Date.now()}`,
+          mode: gap.mode,
+          geometry,
+        });
+        setDesignTab("new");
+        patchSearch({ mode: "build", design: "new", entry: "fresh", goRoute: null });
+      };
+
+      void (async () => {
+        const pending = toast.loading("Routing along current traffic…");
+        try {
+          const route = await fetchTrafficAwareRoad([
+            [gap.from.lon, gap.from.lat],
+            [gap.to.lon, gap.to.lat],
+          ]);
+          mapRef.current?.showPreviewRoute(route.geometry, CUSTOM_ROUTE_COLORS[0]);
+          openDesigner(route.geometry);
+          toast.success(`${gap.headline}: routed on the road network.`, { id: pending });
+        } catch (err) {
+          mapRef.current?.clearPreviewRoute();
+          openDesigner();
+          toast.error(err instanceof Error ? err.message : "Couldn't route this corridor on roads.", { id: pending });
+        }
+      })();
     },
     [patchSearch]
   );
@@ -1147,6 +1169,7 @@ function MapPageContent() {
                   activeTab={designTab}
                   onActiveTabChange={handleDesignTabChange}
                   newSeedStops={gapSeed?.stops}
+                  newSeedGeometry={gapSeed?.geometry}
                   newWizardKey={gapSeed?.key}
                   newLockRouteType={gapSeed?.mode}
                   extendInitialRoute={extendSeedRoute}
