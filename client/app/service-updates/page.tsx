@@ -69,7 +69,7 @@ function AlertColumn({
         <span className="tabular-nums">{alerts.length}</span>
       </h2>
       {alerts.length === 0 ? (
-        <p className="border border-dashed border-[var(--landing-border)] px-4 py-10 text-center text-sm text-[var(--landing-faint)]">
+        <p className="px-4 py-10 text-center text-sm text-[var(--landing-faint)]">
           {emptyLabel}
         </p>
       ) : (
@@ -155,7 +155,7 @@ export default async function ServiceUpdatesPage({
 
         {/* Alert list */}
         {filtered.length === 0 ? (
-          <div className="border border-dashed border-[var(--landing-border)] px-6 py-20 text-center">
+          <div className="px-6 py-20 text-center">
             <p className="font-[family-name:var(--font-hanken)] text-lg font-medium text-[var(--landing-ink)]">
               {source !== "metrolinx-api"
                 ? "No alerts available"

@@ -1,20 +1,51 @@
-import * as React from "react"
-import { Input as InputPrimitive } from "@base-ui/react/input"
+"use client";
 
-import { cn } from "@/lib/utils"
+import { useState, type ComponentProps } from "react";
+import { TextInput, type TextInputProps, type TextInputType } from "@astryxdesign/core/TextInput";
+import { cn } from "@/lib/utils";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+const textTypes = new Set<string>(["text", "search", "tel", "url", "email", "password"]);
+
+export function Input({
+  type = "text", className, value, defaultValue, onChange, "aria-label": ariaLabel,
+  id, name, required, disabled, readOnly, autoFocus, spellCheck, ...props
+}: Omit<ComponentProps<"input">, "autoCapitalize"> & Pick<TextInputProps, "autoCapitalize">) {
+  const [internalValue, setInternalValue] = useState(String(defaultValue ?? ""));
+
+  // Date, time and numeric fields keep the browser's native input semantics and constraints.
+  if (!textTypes.has(type)) {
+    return (
+      <input
+        {...props}
+        type={type} id={id} name={name} required={required} disabled={disabled}
+        readOnly={readOnly} autoFocus={autoFocus} spellCheck={spellCheck}
+        aria-label={ariaLabel} value={value} defaultValue={defaultValue} onChange={onChange}
+        className={cn("h-8 w-full min-w-0 rounded-md border border-input bg-surface-raised px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-brand", className)}
+      />
+    );
+  }
+
   return (
-    <InputPrimitive
-      type={type}
-      data-slot="input"
-      className={cn(
-        "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-        className
-      )}
+    <TextInput
       {...props}
+      id={id}
+      type={type as TextInputType}
+      label={ariaLabel ?? (id ? "" : props.placeholder ?? "Text")}
+      isLabelHidden
+      htmlName={name}
+      isRequired={required}
+      isDisabled={disabled}
+      isReadOnly={readOnly}
+      hasAutoFocus={autoFocus}
+      hasSpellCheck={typeof spellCheck === "boolean" ? spellCheck : undefined}
+      value={value === undefined ? internalValue : String(value)}
+      onChange={(nextValue, event) => {
+        if (value === undefined) setInternalValue(nextValue);
+        onChange?.(event);
+      }}
+      size="sm"
+      width="100%"
+      controlClassName={className}
     />
-  )
+  );
 }
-
-export { Input }

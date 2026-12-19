@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, Loader2, Locate, MoreHorizontal, Network, Pencil, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, Loader2, Locate, MapPin, MoreHorizontal, Network, Pencil, Play, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Selector } from "@astryxdesign/core/Selector";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GO_RAIL_LINES } from "@/lib/routeColors";
-import { type CustomRoute, type EnrichedRoute, type RouteFilters } from "@/lib/gtfs";
+import { type CustomRoute, type EnrichedRoute, type GTFSStop, type RouteFilters, type StopSearchResult } from "@/lib/gtfs";
 import type { CityFeedMeta } from "@/lib/cityGtfs";
 import type { CityFeedEntry } from "@/hooks/useCityFeeds";
 
@@ -27,7 +28,14 @@ interface BrowsePanelProps {
   onTestCustomRoute: (routeId: string) => void;
   onCheckNetworkImpact: (routeId: string) => void;
   /** Open GO and custom-route timetables. */
-  onOpenTimetables?: () => void;
+  onOpenTimetables: () => void;
+  onOpenSimulation: () => void;
+  onOpenRouteTimetable: (route: EnrichedRoute) => void;
+  onExtendRoute: (shortName: string) => void;
+  mapRoute: { shortName: string; variantId: string } | null;
+  selectedStationId?: string;
+  onStationSelect: (stop: StopSearchResult) => void;
+  onClearStation: () => void;
   cityFeeds: CityFeedEntry[];
   visibleCityFeedIds: Set<string>;
   loadingCityFeedIds: Set<string>;
@@ -62,7 +70,7 @@ function tripsLabel(route: EnrichedRoute) {
 
 /** Caps list height on large screens; panel shrink-wraps when the list is short. */
 const ROUTE_LIST_BOX =
-  "mt-1 max-h-[min(26rem,calc(100dvh-11rem))] overflow-y-auto rounded-lg border border-[var(--landing-border)] bg-[var(--landing-elevated)]";
+  "mt-1 max-h-[min(26rem,calc(100dvh-11rem))] overflow-y-auto";
 
 export default function BrowsePanel({
   onRouteSelect,
@@ -75,6 +83,13 @@ export default function BrowsePanel({
   onTestCustomRoute,
   onCheckNetworkImpact,
   onOpenTimetables,
+  onOpenSimulation,
+  onOpenRouteTimetable,
+  onExtendRoute,
+  mapRoute,
+  selectedStationId,
+  onStationSelect,
+  onClearStation,
   cityFeeds,
   visibleCityFeedIds,
   loadingCityFeedIds,
@@ -87,6 +102,25 @@ export default function BrowsePanel({
   const [loading, setLoading] = useState(true);
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [tab, setTab] = useState("trains");
+  const selectedMapRoute = useRef<HTMLLIElement>(null);
+  const mapRouteShortName = mapRoute?.shortName;
+  const mapVariantId = mapRoute?.variantId;
+
+  useEffect(() => {
+    if (!mapRouteShortName) return;
+    const route = routes.find((item) => item.short_name === mapRouteShortName);
+    if (!route) return;
+    setSearch("");
+    setTab(route.is_rail ? "trains" : "buses");
+    setExpandedCard(route.short_name);
+  }, [mapRouteShortName, mapVariantId, routes]);
+
+  useEffect(() => {
+    if (mapRouteShortName && expandedCard === mapRouteShortName) {
+      selectedMapRoute.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [mapRouteShortName, mapVariantId, expandedCard, tab]);
 
   useEffect(() => {
     fetch("/api/routes")
@@ -111,19 +145,14 @@ export default function BrowsePanel({
   const visibleRouteCount = visibleGoCount + visibleCustomCount;
   const totalRouteCount = routes.length + customRoutes.length;
 
-  const filteredRail = useMemo(
-    () =>
-      railRoutes.filter((r) => matchesSearch(r, GO_RAIL_LINES[r.short_name]?.name, search)),
-    [railRoutes, search],
-  );
-  const filteredBus = useMemo(
-    () => busRoutes.filter((r) => matchesSearch(r, undefined, search)),
-    [busRoutes, search],
-  );
-  const filteredCustom = useMemo(
-    () => customRoutes.filter((r) => matchesCustomSearch(r, search)),
-    [customRoutes, search],
-  );
+  const query = search.trim();
+  const matchingRoutes = useMemo(() => {
+    const exactCode = query.toLowerCase();
+    return routes
+      .filter((route) => matchesSearch(route, GO_RAIL_LINES[route.short_name]?.name, query))
+      .sort((a, b) => Number(b.short_name.toLowerCase() === exactCode) - Number(a.short_name.toLowerCase() === exactCode));
+  }, [routes, query]);
+  const matchingCustomRoutes = customRoutes.filter((route) => matchesCustomSearch(route, query));
 
   function isGoRouteVisible(shortName: string) {
     return routeFilters.goRouteShortNames === null || routeFilters.goRouteShortNames.includes(shortName);
@@ -151,358 +180,228 @@ export default function BrowsePanel({
     onRouteFilterChange({ ...routeFilters, customRouteIds: next });
   }
 
+  function renderGoRoutes(list: EnrichedRoute[], inSearch = false) {
+    if (loading) return <SkeletonList count={9} />;
+    if (!list.length) return <EmptyFilter />;
+
+    return (
+      <div className={inSearch ? "mt-1" : ROUTE_LIST_BOX}>
+        <ul>
+          {list.map((route) => {
+            const lineInfo = GO_RAIL_LINES[route.short_name];
+            const title = lineInfo?.name || route.long_name || route.short_name;
+            const isExpanded = expandedCard === route.short_name;
+            const variantIds = route.variants.map((v) => v.variant_id);
+            const visible = isGoRouteVisible(route.short_name);
+
+            return (
+              <li key={route.short_name} ref={isExpanded && mapRouteShortName === route.short_name ? selectedMapRoute : undefined}>
+                <div
+                  className={`flex min-h-9 items-stretch ${
+                    visible ? "" : "bg-[var(--landing-wash)] opacity-60"
+                  }`}
+                >
+                  <Button
+                    label={route.is_rail ? title : `${route.short_name} ${title}`}
+                    aria-expanded={isExpanded}
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto min-h-9 min-w-0 flex-1 justify-start px-1.5 text-left"
+                    icon={
+                      <span className="inline-grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ backgroundColor: lineInfo?.color ?? route.color }}>
+                        {route.short_name}
+                      </span>
+                    }
+                    endContent={isExpanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+                    onClick={() => {
+                      if (isExpanded) {
+                        setExpandedCard(null);
+                        onRouteClear();
+                      } else {
+                        setExpandedCard(route.short_name);
+                        onRouteSelect(route.short_name, variantIds);
+                      }
+                    }}
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate">{title}</span>
+                      <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{tripsLabel(route)}</span>
+                    </span>
+                  </Button>
+                  <VisibilityCheckbox
+                    checked={visible}
+                    label={`Show ${title} on map`}
+                    onChange={(checked) => toggleGoRoute(route.short_name, checked)}
+                  />
+                </div>
+                {isExpanded && (
+                  <GoRouteDetails
+                    route={route}
+                    initialVariantId={mapRoute?.shortName === route.short_name ? mapRoute.variantId : undefined}
+                    onTimetable={() => onOpenRouteTimetable(route)}
+                    onExtend={() => onExtendRoute(route.short_name)}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
+
+  function renderCustomRoutes(list: CustomRoute[]) {
+    return (
+      <div className={ROUTE_LIST_BOX}>
+        <ul>
+          {list.map((route) => {
+            const visible = isCustomRouteVisible(route.id);
+
+            return (
+              <li
+                key={route.id}
+                className={`flex min-h-9 items-center ${
+                  visible ? "" : "bg-[var(--landing-wash)] opacity-60"
+                }`}
+              >
+                <Button
+                  label={route.name || "Custom route"}
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto min-h-9 min-w-0 flex-1 justify-start px-1.5 text-left"
+                  icon={
+                    <span className="inline-grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ backgroundColor: route.color }}>
+                      {route.type === "train" ? "R" : "B"}
+                    </span>
+                  }
+                  onClick={() => onRouteSelect(route.name || "Custom route", [])}
+                >
+                  <span className="truncate">{route.name || "Custom route"}</span>
+                </Button>
+                <DropdownMenu
+                  renderTrigger={(triggerProps) => (
+                    <IconButton
+                      {...triggerProps}
+                      label={`Actions for ${route.name || "custom route"}`}
+                      icon={<MoreHorizontal aria-hidden />}
+                      variant="ghost"
+                      size="sm"
+                    />
+                  )}
+                  presentation="popover"
+                  alignment="end"
+                  menuWidth={208}
+                  items={[
+                    { label: "Try a journey", icon: <RouteIcon aria-hidden />, onClick: () => onTestCustomRoute(route.id) },
+                    { label: "Check network impact", icon: <Network aria-hidden />, onClick: () => onCheckNetworkImpact(route.id) },
+                    { label: "Share to community", icon: <Share2 aria-hidden />, onClick: () => onShareCustomRoute(route.id) },
+                    { type: "divider" },
+                    { label: "Delete", icon: <Trash2 aria-hidden />, variant: "destructive", onClick: () => onDeleteCustomRoute(route.id, route.name || "Custom route") },
+                  ]}
+                />
+                <VisibilityCheckbox
+                  checked={visible}
+                  label={`Show ${route.name || "custom route"} on map`}
+                  onChange={(checked) => toggleCustomRoute(route.id, checked)}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
+
+  const exactRouteCode = matchingRoutes[0]?.short_name.toLowerCase() === query.toLowerCase();
+  const goResults = !loading && matchingRoutes.length > 0 && (
+    <section aria-label="Matching GO routes">
+      <h3 className="px-1 text-xs font-medium text-[var(--landing-ink)]">GO routes</h3>
+      {renderGoRoutes(matchingRoutes, true)}
+    </section>
+  );
+
   return (
-    <div className="flex flex-col">
+    <div className="flex min-h-0 flex-col">
       <header
-        className="flex shrink-0 items-center gap-1.5 border-b border-[var(--landing-border)] px-2 py-1"
+        className="flex shrink-0 items-center gap-1.5 px-3 pb-1 pt-2.5"
         title="Row highlights on the map; checkboxes toggle route visibility."
       >
-        <h2 className="min-w-0 flex-1 truncate font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.08em] font-medium text-[var(--landing-ink)]">
+        <h2 className="min-w-0 flex-1 truncate font-[family-name:var(--font-hanken)] text-sm font-medium text-[var(--landing-ink)]">
           GO Transit routes
         </h2>
         <span className="shrink-0 text-[10px] tabular-nums text-[var(--landing-faint)]">
           {totalRouteCount === 0 ? "…" : `${visibleRouteCount}/${totalRouteCount}`}
         </span>
-        <div className="flex shrink-0 items-center gap-0.5 bg-[var(--landing-wash)] p-px text-[10px] font-semibold">
-          <button
-            type="button"
-            className="rounded px-1 py-px text-[var(--landing-accent)] hover:bg-[var(--landing-bg)]"
-            onClick={() => onRouteFilterChange({ goRouteShortNames: null, customRouteIds: null })}
-          >
-            All
-          </button>
-          <span className="text-[var(--landing-faint)]">|</span>
-          <button
-            type="button"
-            className="rounded px-1 py-px text-[var(--landing-muted)] hover:bg-[var(--landing-bg)]"
-            onClick={() => onRouteFilterChange({ goRouteShortNames: [], customRouteIds: [] })}
-          >
-            None
-          </button>
+        <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="Route visibility">
+          <Button label="Show all routes" variant="ghost" size="sm" onClick={() => onRouteFilterChange({ goRouteShortNames: null, customRouteIds: null })}>All</Button>
+          <Button label="Hide all routes" variant="ghost" size="sm" onClick={() => onRouteFilterChange({ goRouteShortNames: [], customRouteIds: [] })}>None</Button>
         </div>
       </header>
 
-      <Tabs defaultValue="trains" className="flex flex-col">
-        <div className="shrink-0 space-y-1 px-2 pb-1 pt-1">
-          <TabsList className="grid h-7 w-full grid-cols-4 gap-0 rounded-none bg-[var(--landing-wash)] p-px [&_[data-slot=tabs-trigger]]:rounded-none">
-            <TabsTrigger value="trains" className="gap-0.5 px-0 text-[10px] font-medium">
-              <Train className="h-3 w-3 shrink-0" aria-hidden />
-              Train
-            </TabsTrigger>
-            <TabsTrigger value="buses" className="gap-0.5 px-0 text-[10px] font-medium">
-              <Bus className="h-3 w-3 shrink-0" aria-hidden />
-              Bus
-            </TabsTrigger>
-            <TabsTrigger value="mine" className="gap-0.5 px-0 text-[10px] font-medium">
-              <Pencil className="h-3 w-3 shrink-0" aria-hidden />
-              Mine
-            </TabsTrigger>
-            <TabsTrigger value="cities" className="gap-0.5 px-0 text-[10px] font-medium">
-              <Building2 className="h-3 w-3 shrink-0" aria-hidden />
-              Feeds
-            </TabsTrigger>
+      <div className="shrink-0 px-3 pb-1 pt-2">
+        <TextInput
+          type="search"
+          label="Search routes or stations"
+          isLabelHidden
+          startIcon={<Search aria-hidden />}
+          placeholder="Search routes or stations"
+          value={search}
+          onChange={(value) => { setSearch(value); onClearStation(); }}
+          hasClear
+          size="sm"
+          width="100%"
+        />
+      </div>
+
+      {query ? (
+        <div className="min-h-0 space-y-3 overflow-y-auto px-3 pb-2" aria-label="Transit search results">
+          {exactRouteCode && goResults}
+          <StationSearchResults
+            key={query}
+            query={query}
+            selectedStationId={selectedStationId}
+            onSelect={(stop) => { setExpandedCard(null); onStationSelect(stop); }}
+            routesFound={matchingRoutes.length > 0 || matchingCustomRoutes.length > 0}
+            routesLoading={loading}
+          />
+          {!exactRouteCode && goResults}
+          {matchingCustomRoutes.length > 0 && (
+            <section aria-label="Matching custom routes">
+              <h3 className="px-1 text-xs font-medium text-[var(--landing-ink)]">Your routes</h3>
+              {renderCustomRoutes(matchingCustomRoutes)}
+            </section>
+          )}
+        </div>
+      ) : (
+      <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-col overflow-y-auto">
+        <div className="shrink-0 space-y-1 px-3 pb-1 pt-1">
+          <TabsList aria-label="Browse transit" className="h-10 w-full rounded-none bg-[var(--landing-wash)] p-1 [&_.astryx-tab-strip]:grid [&_.astryx-tab-strip]:h-full [&_.astryx-tab-strip]:w-full [&_.astryx-tab-strip]:grid-cols-4 [&_.astryx-tab-strip]:gap-1 [&_[data-slot=tabs-trigger]]:rounded-none">
+            <TabsTrigger value="trains" label="Train" icon={<Train className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
+            <TabsTrigger value="buses" label="Bus" icon={<Bus className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
+            <TabsTrigger value="mine" label="Mine" icon={<Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
+            <TabsTrigger value="cities" label="Feeds" icon={<Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
           </TabsList>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-1.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--landing-faint)]" aria-hidden />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter…"
-              className="h-6 border-[var(--landing-border-2)] bg-[var(--landing-wash)] pl-7 text-[11px] placeholder:text-[var(--landing-faint)]"
-              aria-label="Filter routes by name"
-            />
-          </div>
         </div>
 
-        <TabsContent value="trains" className="mt-0 px-2 pb-2">
-          {loading ? (
-            <SkeletonList count={9} />
-          ) : filteredRail.length === 0 ? (
-            <EmptyFilter />
-          ) : (
-            <div className={ROUTE_LIST_BOX}>
-              <ul className="divide-y divide-[var(--landing-border)]">
-                {filteredRail.map((route) => {
-                  const lineInfo = GO_RAIL_LINES[route.short_name];
-                  const title = lineInfo?.name ?? route.long_name;
-                  const isExpanded = expandedCard === route.short_name;
-                  const variantIds = route.variants.map((v) => v.variant_id);
-                  const visible = isGoRouteVisible(route.short_name);
-
-                  return (
-                    <li key={route.short_name}>
-                      <div
-                        className={`flex min-h-9 items-stretch ${
-                          visible ? "" : "bg-[var(--landing-wash)] opacity-60"
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
-                          onClick={() => {
-                            if (isExpanded) {
-                              setExpandedCard(null);
-                              onRouteClear();
-                            } else {
-                              setExpandedCard(route.short_name);
-                              onRouteSelect(route.short_name, variantIds);
-                            }
-                          }}
-                        >
-                          <span
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white shadow-sm"
-                            style={{ backgroundColor: lineInfo?.color ?? route.color }}
-                          >
-                            {route.short_name}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex min-w-0 items-baseline gap-1.5">
-                              <span className="truncate text-xs font-medium text-[var(--landing-ink)]">{title}</span>
-                              <span className="shrink-0 tabular-nums text-[10px] text-[var(--landing-faint)]">
-                                {tripsLabel(route)}
-                              </span>
-                            </span>
-                          </span>
-                          {isExpanded ? (
-                            <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                          ) : (
-                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                          )}
-                        </button>
-                        <VisibilityCheckbox
-                          checked={visible}
-                          label={`Show ${title} on map`}
-                          onChange={(checked) => toggleGoRoute(route.short_name, checked)}
-                        />
-                      </div>
-                      {isExpanded && (route.variants.length > 0 || (route.from_stop && route.to_stop)) && (
-                        <div className="border-t border-[var(--landing-border)] bg-[var(--landing-wash)] px-2 py-1.5">
-                          {route.from_stop && route.to_stop && (
-                            <p className="mb-1.5 truncate text-[10px] text-[var(--landing-muted)]">
-                              {route.from_stop} → {route.to_stop}
-                            </p>
-                          )}
-                          {route.variants.length > 0 && (
-                            <>
-                              <p className="mb-0.5 font-[family-name:var(--landing-mono)] text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--landing-faint)]">
-                                Variants
-                              </p>
-                              <ul className="space-y-0.5">
-                                {route.variants.slice(0, 8).map((v) => (
-                                  <li
-                                    key={v.variant_id}
-                                    className="flex items-center justify-between gap-2 rounded px-1.5 py-0.5 text-[11px] text-[var(--landing-muted)]"
-                                  >
-                                    <span className="min-w-0 truncate">{v.label}</span>
-                                    <span className="shrink-0 tabular-nums text-[10px] text-[var(--landing-faint)]">
-                                      {(v.weekly_trip_count ?? v.trip_count).toLocaleString()}/wk
-                                    </span>
-                                  </li>
-                                ))}
-                              </ul>
-                              {route.variants.length > 8 && (
-                                <p className="mt-1 px-1.5 text-[10px] text-[var(--landing-faint)]">
-                                  +{route.variants.length - 8} more
-                                </p>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
+        <TabsContent value="trains" className="mt-0 px-3 pb-2">
+          {renderGoRoutes(railRoutes)}
+        </TabsContent>
+        <TabsContent value="buses" className="mt-0 px-3 pb-2">
+          {renderGoRoutes(busRoutes)}
         </TabsContent>
 
-        <TabsContent value="buses" className="mt-0 px-2 pb-2">
-          {loading ? (
-            <SkeletonList count={10} />
-          ) : filteredBus.length === 0 ? (
-            <EmptyFilter />
-          ) : (
-            <div className={ROUTE_LIST_BOX}>
-              <ul className="divide-y divide-[var(--landing-border)]">
-                {filteredBus.map((route) => {
-                  const variantIds = route.variants.map((v) => v.variant_id);
-                  const visible = isGoRouteVisible(route.short_name);
-                  const isExpanded = expandedCard === route.short_name;
-                  const title = route.long_name || route.short_name;
-
-                  return (
-                    <li key={route.short_name}>
-                      <div
-                        className={`flex min-h-9 items-stretch ${
-                          visible ? "" : "bg-[var(--landing-wash)] opacity-60"
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
-                          onClick={() => {
-                            if (isExpanded) {
-                              setExpandedCard(null);
-                              onRouteClear();
-                            } else {
-                              setExpandedCard(route.short_name);
-                              onRouteSelect(route.short_name, variantIds);
-                            }
-                          }}
-                        >
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--landing-wash)] text-[10px] font-bold text-[var(--landing-ink)]">
-                            {route.short_name.slice(0, 3)}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex min-w-0 items-baseline gap-1.5">
-                              <span className="truncate text-xs font-medium text-[var(--landing-ink)]">{title}</span>
-                              <span className="shrink-0 tabular-nums text-[10px] text-[var(--landing-faint)]">
-                                {tripsLabel(route)}
-                              </span>
-                            </span>
-                          </span>
-                          {isExpanded ? (
-                            <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                          ) : (
-                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                          )}
-                        </button>
-                        <VisibilityCheckbox
-                          checked={visible}
-                          label={`Show ${title} on map`}
-                          onChange={(checked) => toggleGoRoute(route.short_name, checked)}
-                        />
-                      </div>
-                      {isExpanded && (route.variants.length > 0 || (route.from_stop && route.to_stop)) && (
-                        <div className="border-t border-[var(--landing-border)] bg-[var(--landing-wash)] px-2 py-1.5">
-                          {route.from_stop && route.to_stop && (
-                            <p className="mb-1.5 truncate text-[10px] text-[var(--landing-muted)]">
-                              {route.from_stop} → {route.to_stop}
-                            </p>
-                          )}
-                          {route.variants.length > 0 && (
-                            <>
-                              <p className="mb-0.5 font-[family-name:var(--landing-mono)] text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--landing-faint)]">
-                                Variants
-                              </p>
-                              <ul className="space-y-0.5">
-                                {route.variants.slice(0, 8).map((v) => (
-                                  <li
-                                    key={v.variant_id}
-                                    className="flex items-center justify-between gap-2 rounded px-1.5 py-0.5 text-[11px] text-[var(--landing-muted)]"
-                                  >
-                                    <span className="min-w-0 truncate">{v.label}</span>
-                                    <span className="shrink-0 tabular-nums text-[10px] text-[var(--landing-faint)]">
-                                      {(v.weekly_trip_count ?? v.trip_count).toLocaleString()}/wk
-                                    </span>
-                                  </li>
-                                ))}
-                              </ul>
-                              {route.variants.length > 8 && (
-                                <p className="mt-1 px-1.5 text-[10px] text-[var(--landing-faint)]">
-                                  +{route.variants.length - 8} more
-                                </p>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+        <TabsContent value="mine" className="mt-0 px-3 pb-2">
+          {customRoutes.length ? renderCustomRoutes(customRoutes) : (
+            <p className="mt-2 px-3 py-3 text-center text-xs text-[var(--landing-muted)]">
+              Custom routes from Design appear here.
+            </p>
           )}
         </TabsContent>
-
-        <TabsContent value="mine" className="mt-0 px-2 pb-2">
-          {customRoutes.length === 0 ? (
-            <div className="mt-2 rounded-lg border border-dashed border-[var(--landing-border-2)] px-3 py-3 text-center text-[11px] leading-relaxed text-[var(--landing-muted)]">
-              Custom routes from <span className="font-medium text-[var(--landing-muted)]">Design</span> appear here.
-            </div>
-          ) : filteredCustom.length === 0 ? (
-            <EmptyFilter />
-          ) : (
-            <div className={ROUTE_LIST_BOX}>
-              <ul className="divide-y divide-[var(--landing-border)]">
-                {filteredCustom.map((route) => {
-                  const visible = isCustomRouteVisible(route.id);
-
-                  return (
-                    <li
-                      key={route.id}
-                      className={`flex min-h-9 items-center ${
-                        visible ? "" : "bg-[var(--landing-wash)] opacity-60"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
-                        onClick={() => onRouteSelect(route.name || "Custom route", [])}
-                      >
-                        <span
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[9px] font-bold text-white shadow-sm"
-                          style={{ backgroundColor: route.color }}
-                        >
-                          {route.type === "train" ? "R" : "B"}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--landing-ink)]">
-                          {route.name || "Custom route"}
-                        </span>
-                      </button>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--landing-faint)] transition-colors hover:bg-[var(--landing-wash)] hover:text-[var(--landing-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]"
-                          aria-label={`Actions for ${route.name || "custom route"}`}
-                        >
-                          <MoreHorizontal className="h-3.5 w-3.5" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52">
-                          <DropdownMenuItem onClick={() => onTestCustomRoute(route.id)}>
-                            <RouteIcon aria-hidden /> Try a journey
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onCheckNetworkImpact(route.id)}>
-                            <Network aria-hidden /> Check network impact
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onShareCustomRoute(route.id)}>
-                            <Share2 aria-hidden /> Share to community
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => onDeleteCustomRoute(route.id, route.name || "Custom route")}
-                          >
-                            <Trash2 aria-hidden /> Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                      <VisibilityCheckbox
-                        checked={visible}
-                        label={`Show ${route.name || "custom route"} on map`}
-                        onChange={(checked) => toggleCustomRoute(route.id, checked)}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </TabsContent>
-        <TabsContent value="cities" className="mt-0 px-2 pb-2">
-          <button
-            type="button"
-            onClick={onAddCityFeed}
-            className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-[var(--landing-border-2)] px-3 py-2 text-[11px] font-medium text-[var(--landing-muted)] transition-colors hover:border-[var(--landing-accent)] hover:text-[var(--landing-accent)]"
-          >
-            <Plus className="h-3 w-3" aria-hidden />
-            Add a city&apos;s GTFS
-          </button>
+        <TabsContent value="cities" className="mt-0 px-3 pb-2">
+          <Button label="Add a city's GTFS" variant="secondary" size="sm" icon={<Plus aria-hidden />} width="100%" onClick={onAddCityFeed} />
 
           <div className={ROUTE_LIST_BOX}>
-            <ul className="divide-y divide-[var(--landing-border)]">
+            <ul>
               {cityFeeds.map((feed) => {
                 const visible = visibleCityFeedIds.has(feed.id);
                 const loading = loadingCityFeedIds.has(feed.id);
@@ -514,55 +413,37 @@ export default function BrowsePanel({
                       visible ? "" : "bg-[var(--landing-wash)] opacity-60"
                     }`}
                   >
-                    <button
-                      type="button"
-                      className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
+                    <Button
+                      label={`Zoom to ${feed.name}`}
+                      variant="ghost"
+                      size="sm"
+                      className="h-auto min-h-9 min-w-0 flex-1 justify-start px-1.5 text-left"
+                      icon={
+                        <span className={`inline-grid size-4 shrink-0 place-items-center rounded-full ${feed.builtin ? "text-black" : "text-white"}`} style={{ backgroundColor: feed.color }}>
+                          {loading ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Icon className="size-3" aria-hidden />}
+                        </span>
+                      }
+                      endContent={<Locate aria-hidden />}
                       onClick={() => onZoomCityFeed(feed)}
-                      title="Zoom to this network"
                     >
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md shadow-sm ${
-                          feed.builtin ? "text-black" : "text-white"
-                        }`}
-                        style={{ backgroundColor: feed.color }}
-                      >
-                        {loading ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                        ) : (
-                          <Icon className="h-3.5 w-3.5" aria-hidden />
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex min-w-0 items-baseline gap-1.5">
-                          <span className="truncate text-xs font-medium text-[var(--landing-ink)]">
-                            {feed.name}
-                          </span>
-                          {!feed.saved && (
-                            <span className="shrink-0 bg-[color-mix(in_oklab,var(--landing-amber)_16%,transparent)] px-1 text-[9px] font-semibold uppercase text-[var(--landing-amber)]">
-                              unsaved
-                            </span>
-                          )}
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5">
+                          <span className="truncate">{feed.name}</span>
+                          {!feed.saved && <Badge label="Unsaved" variant="warning" />}
                         </span>
-                        <span className="block truncate text-[10px] tabular-nums text-[var(--landing-faint)]">
-                          {feed.stats.routes.toLocaleString()} routes ·{" "}
-                          {feed.stats.stops.toLocaleString()} stops ·{" "}
-                          {feed.stats.trips.toLocaleString()} trips
+                        <span className="block truncate text-[10px] text-muted-foreground">
+                          {feed.stats.routes.toLocaleString()} routes · {feed.stats.stops.toLocaleString()} stops · {feed.stats.trips.toLocaleString()} trips
                         </span>
                       </span>
-                      <Locate className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                    </button>
+                    </Button>
                     {!feed.builtin && (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onDeleteCityFeed(feed.id, feed.name);
-                        }}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--landing-faint)] transition-colors hover:bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] hover:text-[var(--landing-red)]"
-                        aria-label={`Delete ${feed.name}`}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
+                      <IconButton
+                        label={`Delete ${feed.name}`}
+                        icon={<Trash2 aria-hidden />}
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onDeleteCityFeed(feed.id, feed.name)}
+                      />
                     )}
                     <VisibilityCheckbox
                       checked={visible}
@@ -582,19 +463,69 @@ export default function BrowsePanel({
           )}
         </TabsContent>
       </Tabs>
-      {onOpenTimetables && (
-        <footer className="shrink-0 border-t border-[var(--landing-border)] px-2 py-1.5">
-          <button
-            type="button"
-            onClick={onOpenTimetables}
-            className="flex w-full items-center justify-center gap-1.5 rounded-md py-1 text-[11px] font-medium text-[var(--landing-accent)] transition-colors hover:bg-[var(--landing-wash)]"
-          >
-            <CalendarClock className="h-3.5 w-3.5" aria-hidden /> View timetables
-          </button>
-        </footer>
       )}
+      <footer className="grid shrink-0 grid-cols-2 gap-2 bg-[var(--landing-wash)] px-3 py-2">
+        <Button label="Timetables" variant="ghost" size="sm" icon={<CalendarClock aria-hidden />} className="h-9 justify-center gap-2 px-3" onClick={onOpenTimetables} />
+        <Button label="Simulate GO service" variant="ghost" size="sm" icon={<Play aria-hidden />} className="h-9 justify-center gap-2 px-3" onClick={onOpenSimulation} />
+      </footer>
     </div>
   );
+}
+
+function StationSearchResults({ query, selectedStationId, onSelect, routesFound, routesLoading }: {
+  query: string;
+  selectedStationId?: string;
+  onSelect: (stop: StopSearchResult) => void;
+  routesFound: boolean;
+  routesLoading: boolean;
+}) {
+  const [stops, setStops] = useState<StopSearchResult[]>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (query.length < 2) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/stops?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Could not search stops");
+        const data: { stops: StopSearchResult[] } = await response.json();
+        setStops(data.stops);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }, 180);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [query]);
+
+  if (stops?.length) {
+    return (
+      <section aria-label="Matching stations and stops">
+        <h3 className="px-1 text-xs font-medium text-[var(--landing-ink)]">Stations and stops</h3>
+        <ul className="mt-1">
+          {stops.map((stop) => (
+            <li key={stop.stop_id}>
+              <Button
+                label={stop.stop_name}
+                aria-pressed={stop.stop_id === selectedStationId}
+                variant={stop.stop_id === selectedStationId ? "secondary" : "ghost"}
+                icon={<MapPin aria-hidden />}
+                className="min-w-0 justify-start text-left"
+                width="100%"
+                size="sm"
+                onClick={() => onSelect(stop)}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+  const status = failed ? "Station search is unavailable. Try again in a moment."
+    : query.length < 2 ? "Enter at least two characters to find stations."
+    : !stops || routesLoading ? "Searching transit…"
+    : !routesFound ? "No routes or stations found." : null;
+  return status && <p role="status" className="px-1 py-1 text-xs text-[var(--landing-muted)]">{status}</p>;
 }
 
 function EmptyFilter() {
@@ -604,6 +535,111 @@ function EmptyFilter() {
       <p className="text-xs font-medium text-[var(--landing-muted)]">No routes match</p>
       <p className="text-[10px] text-[var(--landing-faint)]">Try a shorter search</p>
     </div>
+  );
+}
+
+function GoRouteDetails({
+  route,
+  initialVariantId,
+  onTimetable,
+  onExtend,
+}: {
+  route: EnrichedRoute;
+  initialVariantId?: string;
+  onTimetable: () => void;
+  onExtend: () => void;
+}) {
+  const [expanded, setExpanded] = useState<"stops" | "patterns" | null>(null);
+  const [chosenVariantId, setChosenVariantId] = useState<string>();
+  const variantId = chosenVariantId ?? initialVariantId ?? route.variants[0]?.variant_id;
+
+  return (
+    <div className="space-y-2 bg-[var(--landing-wash)] px-2 py-2">
+      {route.from_stop && route.to_stop && (
+        <p className="text-xs text-[var(--landing-muted)]">{route.from_stop} → {route.to_stop}</p>
+      )}
+      <div className="flex gap-2">
+        <Button label="Stops" variant="secondary" size="sm" className="h-9 justify-center px-3" onClick={() => setExpanded(expanded === "stops" ? null : "stops")} aria-expanded={expanded === "stops"} />
+        <Button label="Timetable" variant="secondary" size="sm" className="h-9 justify-center px-3" onClick={onTimetable} />
+        <Button label="Extend this line" variant="secondary" size="sm" className="h-9 min-w-0 flex-1 justify-center whitespace-nowrap px-3" onClick={onExtend} />
+      </div>
+
+      {expanded === "stops" && (variantId ? (
+        <div className="space-y-1.5">
+          {route.variants.length > 1 && (
+            <Selector
+              label="Stops for service pattern"
+              value={variantId}
+              onChange={setChosenVariantId}
+              options={route.variants.map((variant, index) => ({
+                value: variant.variant_id,
+                label: variant.label,
+                description: variant.route_variant || `Pattern ${index + 1}`,
+              }))}
+              size="sm"
+              width="100%"
+            />
+          )}
+          <RouteStops key={variantId} variantId={variantId} />
+        </div>
+      ) : <p className="text-xs text-[var(--landing-muted)]">No stops are available for this line.</p>)}
+
+      {route.variants.length > 0 && (
+        <div>
+          <Button
+            label={`Service patterns (${route.variants.length})`}
+            variant="ghost"
+            size="sm"
+            icon={expanded === "patterns" ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+            aria-expanded={expanded === "patterns"}
+            onClick={() => setExpanded(expanded === "patterns" ? null : "patterns")}
+          />
+          {expanded === "patterns" && (
+            <List aria-label="Service patterns" density="compact" hasDividers>
+              {route.variants.map((variant) => (
+                <ListItem
+                  key={variant.variant_id}
+                  label={variant.label}
+                  endContent={<Badge label={`${(variant.weekly_trip_count ?? variant.trip_count).toLocaleString()}/wk`} />}
+                  onClick={() => { setChosenVariantId(variant.variant_id); setExpanded("stops"); }}
+                />
+              ))}
+            </List>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RouteStops({ variantId }: { variantId: string }) {
+  const [stops, setStops] = useState<GTFSStop[]>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/variant-stops?variant_id=${encodeURIComponent(variantId)}`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not load stops");
+        return response.json() as Promise<{ stops: GTFSStop[] }>;
+      })
+      .then((data) => setStops(data.stops))
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [variantId]);
+
+  if (!stops?.length) {
+    return (
+      <p role="status" className="text-xs text-[var(--landing-muted)]">
+        {failed ? "Could not load stops. Close and reopen Stops to try again." : stops ? "No stops found for this service pattern." : "Loading stops…"}
+      </p>
+    );
+  }
+
+  return (
+    <List aria-label="Stops in order" density="compact" listStyle="decimal" hasDividers>
+      {stops.map((stop) => <ListItem key={stop.stop_sequence} label={stop.stop_name} />)}
+    </List>
   );
 }
 
@@ -617,18 +653,9 @@ function VisibilityCheckbox({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label
-      className="flex cursor-pointer items-center self-stretch px-2 hover:bg-[var(--landing-wash)]"
-      onClick={(event) => event.stopPropagation()}
-    >
-      <span className="sr-only">{label}</span>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.currentTarget.checked)}
-        className="h-3.5 w-3.5 rounded border-[var(--landing-border-2)] accent-[var(--landing-accent)]"
-      />
-    </label>
+    <div className="flex shrink-0 items-center px-2">
+      <CheckboxInput label={label} isLabelHidden value={checked} onChange={onChange} size="sm" />
+    </div>
   );
 }
 
@@ -636,7 +663,7 @@ function SkeletonList({ count }: { count: number }) {
   return (
     <div className="mt-1 space-y-1.5">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="h-9 animate-pulse bg-[var(--landing-wash)]" />
+        <Skeleton key={i} height={36} />
       ))}
     </div>
   );

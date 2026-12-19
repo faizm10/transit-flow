@@ -54,7 +54,7 @@ export default function PostCard({ post, currentUserId, onDelete }: PostCardProp
   }
 
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--landing-border)] bg-[var(--landing-elevated)] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+    <div className="group relative flex flex-col overflow-hidden">
 
       {/* Map preview — the whole image area is clickable */}
       <Link

@@ -47,12 +47,11 @@ export function AlertCard({ alert }: { alert: ServiceAlert }) {
       : alert.body;
 
   return (
-    <article className="border border-[var(--landing-border)] bg-[var(--landing-elevated)] p-5 transition-colors hover:border-[var(--landing-border-2)]">
-      {/* Severity stripe as a small square — state reads at a glance */}
+    <article className="py-5">
       <div className="flex items-center gap-2 font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.05em]">
         {sev && (
           <span
-            className="h-2 w-2 shrink-0"
+            className="size-2 shrink-0 rounded-full"
             style={{ backgroundColor: sev.color }}
             aria-hidden
           />

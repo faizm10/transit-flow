@@ -54,12 +54,9 @@ const imgNiagaraDark = corridorImageUrl(corridorNiagara, { accent: "43b071", the
 
 function StatGrid({ items }: { items: [string, string][] }) {
   return (
-    <dl className="my-7 grid grid-cols-1 border border-[var(--landing-border)] sm:grid-cols-3">
-      {items.map(([k, v], i) => (
-        <div
-          key={k}
-          className={`p-4 ${i > 0 ? "border-t border-[var(--landing-border)] sm:border-l sm:border-t-0" : ""}`}
-        >
+    <dl className="my-7 grid grid-cols-1 gap-6 sm:grid-cols-3">
+      {items.map(([k, v]) => (
+        <div key={k}>
           <dt className="font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--landing-faint)]">
             {k}
           </dt>
@@ -83,7 +80,7 @@ function Figure({
 }) {
   return (
     <figure className="my-8">
-      <div className="border border-[var(--landing-border)] bg-[var(--landing-band)]">
+      <div>
         {src ? (
           <>
             <Image
@@ -281,7 +278,7 @@ export default function GapFinderPost() {
           The live ranking mixes a few hand-picked regional corridors (starred)
           with the auto-discovered ones. Near the top:
         </p>
-        <ul className="my-4 border border-[var(--landing-border)]">
+        <ul className="my-4">
           {[
             ["★ Cambridge ↔ Bramalea GO", "no route today"],
             ["★ Kitchener-Waterloo ↔ Niagara Falls", "3 h 27 · 4 transfers · ~1 h 41 direct"],
@@ -289,12 +286,10 @@ export default function GapFinderPost() {
             ["★ Guelph ↔ Highway 407", "1 h 12 · 2 transfers · ~51 min direct"],
             ["Aldershot ↔ Meadowvale", "1 h 41 · 2 transfers · ~26 min direct"],
             ["Cooksville ↔ Georgetown", "1 h 19 · 3 transfers · ~20 min direct"],
-          ].map(([name, note], i) => (
+          ].map(([name, note]) => (
             <li
               key={name}
-              className={`flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between ${
-                i > 0 ? "border-t border-[var(--landing-border)]" : ""
-              }`}
+              className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between"
             >
               <span className="font-medium text-[var(--landing-ink)]">{name}</span>
               <span className="font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.04em] tabular-nums text-[var(--landing-faint)]">

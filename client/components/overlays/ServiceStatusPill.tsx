@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { AlertTriangle, CheckCircle2, ChevronRight, Info } from "lucide-react";
+import { AlertTriangle, ChevronRight } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { StatusDot, type StatusDotVariant } from "@astryxdesign/core/StatusDot";
 
 import type { ServiceUpdatesResult } from "@/lib/serviceUpdates";
-import { SlateChipSwitch } from "@/components/ui/slate-chip-switch";
+import { Switch } from "@astryxdesign/core/Switch";
 
 type Tone = "clear" | "alert" | "unknown";
 
@@ -64,22 +66,10 @@ function toStatus(data: ServiceUpdatesResult | null): Status {
   };
 }
 
-const TONE_STYLES: Record<Tone, { dot: string; text: string; Icon: typeof Info }> = {
-  clear: {
-    dot: "bg-[var(--landing-accent)]",
-    text: "text-[var(--landing-ink)]",
-    Icon: CheckCircle2,
-  },
-  alert: {
-    dot: "bg-[var(--landing-amber)]",
-    text: "text-[var(--landing-ink)]",
-    Icon: AlertTriangle,
-  },
-  unknown: {
-    dot: "bg-[var(--landing-faint)]",
-    text: "text-[var(--landing-muted)]",
-    Icon: Info,
-  },
+const STATUS_VARIANTS: Record<Tone, StatusDotVariant> = {
+  clear: "success",
+  alert: "warning",
+  unknown: "neutral",
 };
 
 interface ServiceStatusPillProps {
@@ -112,61 +102,35 @@ export default function ServiceStatusPill({
   if (!loaded) return null;
 
   const { tone, label, detail } = toStatus(data);
-  const { dot, text, Icon } = TONE_STYLES[tone];
 
   return (
-    <div
-      className={`tf-map-panel absolute right-4 top-20 z-20 w-64 overflow-hidden max-md:right-2 max-md:top-2 max-md:w-auto max-md:max-w-[calc(100vw-14rem)] ${className ?? ""}`}
+    <Card
+      padding={0}
+      className={`absolute right-4 top-20 z-20 w-64 overflow-hidden shadow-md max-md:right-2 max-md:top-2 max-md:w-auto max-md:max-w-[calc(100vw-14rem)] ${className ?? ""}`}
     >
-      <Link
-        href="/service-updates"
-        title={detail}
-        className="flex items-center gap-2 px-3 py-2.5 transition-colors hover:bg-[var(--landing-wash)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--landing-accent)]"
-      >
-        <span className="relative flex h-2 w-2 shrink-0">
-          {tone === "alert" && (
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--landing-amber)] opacity-50 motion-reduce:hidden" />
-          )}
-          <span className={`relative inline-flex h-2 w-2 rounded-full ${dot}`} />
-        </span>
-        <span
-          className={`flex-1 truncate font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.06em] font-semibold ${text}`}
-        >
-          {label}
-        </span>
-        <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-        <ChevronRight
-          className="-mr-1 h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]"
-          aria-hidden
+      <List aria-label="GO service" density="compact">
+        <ListItem
+          href="/service-updates"
+          label={label}
+          startContent={<StatusDot label={label} variant={STATUS_VARIANTS[tone]} aria-hidden />}
+          endContent={<ChevronRight className="size-4 shrink-0" aria-hidden />}
+          description={<span className="max-md:sr-only">{detail}</span>}
         />
-        <span className="sr-only">{detail}. Open service updates.</span>
-      </Link>
-
+      </List>
       {canToggle && (
-        <div className="flex items-center gap-2 border-t border-[var(--landing-border)] px-3 py-2 max-md:hidden">
-          <AlertTriangle
-            className={`h-3.5 w-3.5 shrink-0 ${
-              showOnMap ? "text-[var(--landing-amber)]" : "text-[var(--landing-faint)]"
-            }`}
-            aria-hidden
-          />
-          <label
-            htmlFor="service-alerts-on-map"
-            className={`flex-1 cursor-pointer font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.06em] font-medium ${
-              showOnMap ? "text-[var(--landing-amber)]" : "text-[var(--landing-muted)]"
-            }`}
-          >
-            Show on map
-          </label>
-          <SlateChipSwitch
-            id="service-alerts-on-map"
-            checked={showOnMap}
-            onCheckedChange={onShowOnMapChange}
-            label="Show GO service alerts on the map"
-            className="text-[13px]"
+        <div className="border-t border-border px-3 py-2 max-md:hidden">
+          <Switch
+            value={showOnMap}
+            onChange={onShowOnMapChange}
+            label="Show on map"
+            labelIcon={<AlertTriangle aria-hidden />}
+            labelPosition="start"
+            labelSpacing="spread"
+            width="100%"
+            size="sm"
           />
         </div>
       )}
-    </div>
+    </Card>
   );
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import type { ReactNode } from "react";
 
 /**
@@ -44,51 +44,19 @@ export function Eyebrow({
   );
 }
 
-/** Outline (or solid) button with corner ticks. Renders a Link when `href` is set. */
-export function CornerButton({
-  children,
-  href,
-  onClick,
-  solid = false,
-  target,
-  className = "",
-}: {
-  children: ReactNode;
-  href?: string;
-  onClick?: () => void;
-  solid?: boolean;
-  target?: string;
-  className?: string;
+/** TransitFlow's branded navigation button. */
+export function CornerButton({ children, href, solid = false, target, className = "" }: {
+  children: ReactNode; href: string; solid?: boolean; target?: string; className?: string;
 }) {
-  const cls = `tf-btn ${solid ? "tf-btn--solid" : ""} ${className}`.trim();
-  const inner = (
-    <>
-      {!solid && (
-        <>
-          <span className="tf-c tf-c1" />
-          <span className="tf-c tf-c2" />
-          <span className="tf-c tf-c3" />
-          <span className="tf-c tf-c4" />
-        </>
-      )}
-      {children}
-    </>
-  );
-  if (href) {
-    return (
-      <Link
-        href={href}
-        target={target}
-        rel={target === "_blank" ? "noopener noreferrer" : undefined}
-        className={cls}
-      >
-        {inner}
-      </Link>
-    );
-  }
   return (
-    <button type="button" onClick={onClick} className={cls}>
-      {inner}
-    </button>
+    <ButtonLink
+      href={href}
+      target={target}
+      rel={target === "_blank" ? "noopener noreferrer" : undefined}
+      variant={solid ? "default" : "outline"}
+      className={`tf-btn ${solid ? "tf-btn--solid" : ""} ${className}`}
+    >
+      {children}
+    </ButtonLink>
   );
 }

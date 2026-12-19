@@ -29,13 +29,16 @@ async function seedRoutes(page: Page, routes: unknown[]) {
 
 const steps = (page: Page) => page.getByRole("navigation", { name: "TransitFlow steps" }).filter({ visible: true });
 
-test("the steps read Explore, Design, Test, Share", async ({ page }) => {
+test("the steps read Explore, Design, Test, Share on desktop and mobile", async ({ page }) => {
   await page.goto("/map?mode=browse");
   const nav = steps(page);
-  for (const label of ["Explore", "Design", "Test", "Share"]) {
-    await expect(nav.getByRole("button", { name: new RegExp(label) })).toBeVisible();
+  for (const width of [960, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const label of ["Explore", "Design", "Test", "Share"]) {
+      await expect(nav.getByRole("button", { name: new RegExp(label) })).toBeVisible();
+    }
+    await expect(nav.getByRole("button", { name: /Explore/ })).toHaveAttribute("aria-current", "step");
   }
-  await expect(nav.getByRole("button", { name: /Explore/ })).toHaveAttribute("aria-current", "step");
 });
 
 test("Test step without routes points to Design", async ({ page }) => {
@@ -48,11 +51,204 @@ test("Test step without routes points to Design", async ({ page }) => {
   await expect(page).toHaveURL(/mode=build/);
 });
 
+test("a selected GO line opens its timetable directly", async ({ page }) => {
+  await page.goto("/map?mode=browse");
+  await page.getByRole("button", { name: /Kitchener Line/ }).click();
+  await expect(page.getByRole("button", { name: /Service patterns/ })).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("button", { name: "Stops", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Stops in order" })).toBeVisible();
+  await page.getByRole("button", { name: "Timetable", exact: true }).click();
+
+  const timetable = page.getByRole("dialog", { name: "Schedule editor" });
+  await expect(timetable.getByRole("heading", { name: "Kitchener Line" })).toBeVisible();
+  await expect(timetable.getByText(/\d+ departures? · Monday/i)).toBeVisible({ timeout: 12_000 });
+  await expect(timetable.getByText(/^\d{1,2}:\d{2} [AP]M$/).first()).toBeVisible();
+  await timetable.getByRole("button", { name: "Stop times", exact: true }).click();
+  await expect(timetable.getByRole("table", { name: "Stop times" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(timetable).not.toBeVisible();
+  await expect(page.getByRole("button", { name: "Extend this line" })).toBeVisible();
+});
+
+test("Explore search finds a bus route and a station from the same field", async ({ page }) => {
+  await page.goto("/map?mode=browse");
+  const search = page.getByRole("searchbox", { name: "Search routes or stations" });
+  await search.fill("21");
+  const routes = page.getByRole("region", { name: "Matching GO routes" });
+  await expect(routes.getByRole("button", { name: /21 Milton/ })).toBeVisible();
+
+  await search.fill("Union");
+  const stations = page.getByRole("region", { name: "Matching stations and stops" });
+  const union = stations.getByRole("button", { name: "Union Station GO", exact: true }).first();
+  await union.press("Enter");
+  await expect(union).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Explore opens the schedule-based simulator and its route picker", async ({ page }) => {
+  await page.route("**/api/simulation?*", (route) => route.fulfill({
+    json: {
+      startSeconds: 21600,
+      endSeconds: 64800,
+      trips: [{
+        trip_id: "test-trip",
+        route_short_name: "KI",
+        route_long_name: "Kitchener",
+        route_type: 2,
+        color: "#00853e",
+        source: "gotransit",
+        shape: [[-79.38, 43.65], [-79.41, 43.69]],
+        stops: [
+          { t: 21600, lat: 43.65, lon: -79.38, shapeFrac: 0, stop_name: "Union Station GO" },
+          { t: 25200, lat: 43.69, lon: -79.41, shapeFrac: 1, stop_name: "Kitchener GO" },
+        ],
+        start_stop_name: "Union Station GO",
+        end_stop_name: "Kitchener GO",
+        start_time: "06:00",
+        end_time: "07:00",
+        departSec: 21600,
+        arriveSec: 25200,
+      }],
+    },
+  }));
+  await page.goto("/map?mode=browse");
+  await page.getByRole("searchbox", { name: "Search routes or stations" }).fill("Union Station");
+  await expect(page.getByRole("region", { name: "Matching stations and stops" })).toBeVisible();
+  const simulate = page.getByRole("button", { name: "Simulate GO service" });
+  await expect(simulate).toBeInViewport();
+  await simulate.click();
+  await expect(page.getByRole("heading", { name: "Simulate scheduled service" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start simulation" })).toHaveAccessibleDescription(
+    /Schedule-based.*Vehicle positions are simulated/,
+  );
+  await page.getByRole("button", { name: "Choose simulation routes" }).click();
+  const picker = page.getByRole("dialog", { name: "Simulation routes" });
+  const kitchener = picker.getByRole("checkbox", { name: "Kitchener", exact: true });
+  await expect(kitchener).toBeChecked();
+  await kitchener.uncheck();
+  await expect(kitchener).not.toBeChecked();
+  await kitchener.check();
+  await picker.getByRole("button", { name: /^Apply/ }).click();
+
+  await page.getByRole("button", { name: "6 AM", exact: true }).click();
+  await page.getByRole("button", { name: "Start simulation" }).click();
+  const scrubber = page.getByRole("slider", { name: "Simulation time" });
+  await expect(scrubber).toHaveAttribute("aria-valuenow", "21600");
+  await scrubber.press("ArrowRight");
+  await expect(scrubber).toHaveAttribute("aria-valuenow", "21660");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+});
+
+async function mockDesignStops(page: Page) {
+  await page.route("**/api/stops?*", (route) => route.fulfill({
+    json: {
+      stops: [
+        { stop_id: "alpha", stop_name: "Alpha GO", lat: 43.65, lon: -79.39 },
+        { stop_id: "bravo", stop_name: "Bravo GO", lat: 43.69, lon: -79.41 },
+      ],
+    },
+  }));
+}
+
+test("a new bus route starts with stops and asks for a name at review", async ({ page }) => {
+  await mockDesignStops(page);
+  await page.goto("/map?mode=build&design=new&entry=fresh");
+  await page.getByRole("button", { name: /Bus route/ }).click();
+  await expect(page.getByRole("textbox", { name: "Route name" })).toHaveCount(0);
+  const frequency = page.getByRole("button", { name: "Set service frequency" });
+  await expect(frequency).toBeDisabled();
+
+  const stops = page.getByRole("textbox", { name: "Search stops…" });
+  await stops.fill("Alpha");
+  await page.getByRole("button", { name: "Alpha GO", exact: true }).click();
+  await stops.fill("Bravo");
+  await page.getByRole("button", { name: "Bravo GO", exact: true }).click();
+  await frequency.click();
+  await page.getByRole("button", { name: /^Weekday timetable/ }).click();
+  const timetable = page.getByRole("dialog", { name: "Weekday timetable" });
+  await expect(timetable.getByRole("table", { name: "Weekday times by stop" })).toBeVisible();
+  await timetable.getByRole("textbox", { name: "Trip 1 departure" }).fill("25:10");
+  await expect(timetable.getByRole("textbox", { name: /^Trip \d+ departure$/ }).last()).toHaveValue("25:10");
+  await timetable.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Name and review" }).click();
+  await expect(page.getByRole("textbox", { name: "Route name" })).toBeVisible();
+});
+
+test("a new train line starts with stations and lets users refine the track afterwards", async ({ page }) => {
+  await mockDesignStops(page);
+  await page.goto("/map?mode=build&design=new&entry=fresh");
+  await page.getByRole("button", { name: /Train line/ }).click();
+  await expect(page.getByText(/Step 2 \/ 5 · Add stops/)).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Route name" })).toHaveCount(0);
+  const progress = page.getByRole("progressbar", { name: "Route design progress" });
+  await expect(progress).toHaveAttribute("aria-valuenow", "2");
+  await expect(progress).toHaveAttribute("aria-valuemax", "5");
+  const refine = page.getByRole("button", { name: "Refine the track" });
+  await expect(refine).toBeDisabled();
+
+  const stations = page.getByRole("textbox", { name: "Search GO stations…" });
+  await stations.fill("Alpha");
+  await page.getByRole("button", { name: "Alpha GO", exact: true }).click();
+  await expect(page.getByRole("list", { name: "1 station" })).toBeVisible();
+  await stations.fill("Bravo");
+  await page.getByRole("button", { name: "Bravo GO", exact: true }).click();
+  const stationList = page.getByRole("list", { name: "2 stations" });
+  const reorderBravo = stationList.getByRole("button", { name: "Reorder Bravo GO" });
+  await reorderBravo.press("Space");
+  await reorderBravo.press("ArrowUp");
+  await reorderBravo.press("Escape");
+  await expect(stationList.getByRole("listitem").first()).toContainText("Bravo GO");
+
+  await stationList.getByRole("button", { name: "Remove Alpha GO" }).click();
+  await expect(refine).toBeDisabled();
+  await stations.fill("Alpha");
+  await page.getByRole("button", { name: "Alpha GO", exact: true }).click();
+  await refine.click();
+  await expect(page.getByRole("button", { name: "Snap to existing rail track" })).toBeVisible();
+  await page.getByRole("button", { name: "Set service frequency" }).click();
+  await page.getByRole("button", { name: "Name and review" }).click();
+  await expect(page.getByRole("textbox", { name: "Route name" })).toBeVisible();
+});
+
+test("Extend preserves route selection and restores a skipped base stop", async ({ page }) => {
+  await page.goto("/map?mode=build&design=extend");
+  await page.getByRole("textbox", { name: "Search base routes" }).fill("Kitchener");
+  await page.getByRole("button", { name: /Kitchener/ }).first().click();
+  await expect(page.getByRole("progressbar", { name: "Route extension progress" })).toHaveAttribute("aria-valuenow", "2");
+  await expect(page.getByRole("combobox", { name: "Base branch" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Start extension from stop/ })).toBeEnabled();
+  const baseStops = page.getByRole("list", { name: "Base stops" });
+  const firstSkip = baseStops.getByRole("button", { name: /^Skip / }).first();
+  await firstSkip.click();
+  await expect(baseStops.getByRole("button", { name: /^Keep / })).toHaveCount(1);
+  await page.getByRole("button", { name: "Restore all", exact: true }).click();
+  await expect(baseStops.getByRole("button", { name: /^Keep / })).toHaveCount(0);
+});
+
+test("the Stations tab edits, persists, and removes a saved station", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem("transitflow_custom_stations") === null) {
+      localStorage.setItem("transitflow_custom_stations", JSON.stringify([
+        { id: "example", name: "Example Station", code: "EX", type: "train", lat: 43.65, lon: -79.38, createdAt: "2026-01-01" },
+      ]));
+    }
+  });
+  await page.goto("/map?mode=build&design=stations");
+  await page.getByRole("button", { name: "Edit Example Station" }).click();
+  await page.getByRole("textbox", { name: "Station name" }).fill("Updated Station");
+  await page.getByRole("textbox", { name: "Code", exact: true }).fill("UP");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Saved stations" })).toContainText("Updated Station");
+  await page.getByRole("button", { name: "Delete Updated Station" }).click();
+  await expect(page.getByRole("heading", { name: "No custom stations yet" })).toBeVisible();
+});
+
 test("Share without routes explains what to do", async ({ page }) => {
   await seedRoutes(page, []);
   await page.goto("/map?mode=browse");
   await steps(page).getByRole("button", { name: /Share/ }).click();
-  await expect(page.getByText("Nothing to share yet. Design a route first.")).toBeVisible();
+  await expect(page.getByText("Nothing to share yet. Design a route first.").filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /Browse community designs/ })).toBeVisible();
 });
 
@@ -60,7 +256,7 @@ test("a saved route can be tested and its network impact checked", async ({ page
   await seedRoutes(page, [ROUTE]);
   await page.goto("/map?mode=test");
 
-  await expect(page.getByText("E2E Express")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /E2E Express/ })).toBeVisible();
   await page.getByRole("button", { name: /Check network impact/ }).click();
 
   const dialog = page.getByRole("dialog");

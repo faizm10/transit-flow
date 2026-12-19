@@ -1,98 +1,35 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
+import { Badge } from "@astryxdesign/core/Badge";
+import { StatusDot as AstryxStatusDot } from "@astryxdesign/core/StatusDot";
+import type { ReactNode } from "react";
 
-import { cn } from "@/lib/utils"
+export type StatusTone = "neutral" | "info" | "success" | "warning" | "danger";
 
-/**
- * Status indicators.
- *
- * Five tones, one meaning each — so a state reads the same everywhere it
- * appears (dataset row, job header, overview panel). Screens map their domain
- * states onto a tone rather than picking colours: see `datasetTone` and
- * `jobTone` in lib/status.ts, which are the only places that mapping lives.
- *
- * `pulse` is reserved for genuinely in-flight work. A pulsing dot that is not
- * actually moving is a lie about the system's state.
- */
+const tones = {
+  neutral: "neutral",
+  info: "accent",
+  success: "success",
+  warning: "warning",
+  danger: "error",
+} as const;
 
-const dotVariants = cva("inline-block size-1.5 shrink-0 rounded-full", {
-  variants: {
-    tone: {
-      neutral: "bg-muted-foreground",
-      info: "bg-info",
-      success: "bg-success",
-      warning: "bg-warning",
-      danger: "bg-danger",
-    },
-  },
-  defaultVariants: { tone: "neutral" },
-})
-
-export type StatusTone = NonNullable<
-  VariantProps<typeof dotVariants>["tone"]
->
-
-function StatusDot({
-  className,
-  tone,
-  pulse,
-  ...props
-}: React.ComponentProps<"span"> &
-  VariantProps<typeof dotVariants> & { pulse?: boolean }) {
-  return (
-    <span
-      data-slot="status-dot"
-      className={cn("relative inline-flex size-1.5 shrink-0", className)}
-      {...props}
-    >
-      {pulse && (
-        <span
-          aria-hidden
-          className={cn(
-            dotVariants({ tone }),
-            "absolute inset-0 animate-ping opacity-60 motion-reduce:animate-none"
-          )}
-        />
-      )}
-      <span className={cn(dotVariants({ tone }), "relative")} />
-    </span>
-  )
+function StatusDot({ tone = "neutral", pulse }: { tone?: StatusTone; pulse?: boolean }) {
+  return <AstryxStatusDot variant={tones[tone]} label={tone} isPulsing={pulse} aria-hidden />;
 }
 
-const statusVariants = cva(
-  "inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-  {
-    variants: {
-      tone: {
-        neutral: "bg-surface-sunken text-muted-foreground ring-1 ring-border ring-inset",
-        info: "bg-info-subtle text-info",
-        success: "bg-success-subtle text-success",
-        warning: "bg-warning-subtle text-warning",
-        danger: "bg-danger-subtle text-danger",
-      },
-    },
-    defaultVariants: { tone: "neutral" },
-  }
-)
-
-function Status({
-  className,
-  tone,
-  pulse,
-  children,
-  ...props
-}: React.ComponentProps<"span"> &
-  VariantProps<typeof statusVariants> & { pulse?: boolean }) {
+function Status({ tone = "neutral", pulse, children, className }: {
+  tone?: StatusTone;
+  pulse?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <span
-      data-slot="status"
-      className={cn(statusVariants({ tone }), className)}
-      {...props}
-    >
-      <StatusDot tone={tone} pulse={pulse} />
-      {children}
-    </span>
-  )
+    <Badge
+      variant={tone === "info" ? "info" : tones[tone]}
+      label={children}
+      icon={<StatusDot tone={tone} pulse={pulse} />}
+      className={className}
+    />
+  );
 }
 
-export { Status, StatusDot, dotVariants, statusVariants }
+export { Status, StatusDot };

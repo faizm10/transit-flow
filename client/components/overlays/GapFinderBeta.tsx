@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import Link from "next/link";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { Sparkles, Star, X, ArrowRight, ChevronDown } from "lucide-react";
 import type { MapHandle } from "@/components/Map";
 import { fetchNetworkGaps, type NetworkGap } from "@/lib/networkGaps";
@@ -110,7 +114,7 @@ export default function GapFinderBeta({
       onDesignRoute(gap);
       setOpen(false);
       onOpenChange?.(false);
-      // leave the corridor line up as a reference for the builder
+      // The page replaces this straight corridor with a road route.
     },
     [onDesignRoute, onOpenChange]
   );
@@ -125,21 +129,28 @@ export default function GapFinderBeta({
 
   if (!open) {
     return (
-      <button
-        onClick={openPanel}
-        className="tf-map-panel tf-map-label pointer-events-auto absolute left-4 top-4 z-30 flex items-center gap-2 px-3 py-2 max-md:left-2 max-md:top-14 text-[var(--landing-ink)] transition-colors hover:bg-[var(--landing-wash)]"
-      >
-        <Sparkles className="h-3.5 w-3.5 text-[var(--landing-amber)]" />
-        Gap Finder
-        <span className="border border-[var(--landing-border-2)] px-1 py-0.5 text-[9px] tracking-[0.1em] text-[var(--landing-faint)]">
-          BETA
-        </span>
-      </button>
+      <div className="pointer-events-auto absolute left-4 top-4 z-30 max-md:left-2 max-md:top-14">
+        <Card padding={0.5} className="shadow-md">
+          <Button
+            label="Gap Finder Beta"
+            variant="ghost"
+            size="sm"
+            tooltip="Gap Finder"
+            icon={<Sparkles className="text-[var(--landing-amber)]" aria-hidden />}
+            onClick={openPanel}
+            className="max-lg:px-2"
+          >
+            <span className="inline-flex items-center gap-2 md:max-[880px]:hidden">
+              Gap Finder <Badge label="Beta" />
+            </span>
+          </Button>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <div className="tf-map-panel pointer-events-auto absolute bottom-4 left-4 top-20 z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden max-md:inset-x-2 max-md:top-auto max-md:h-[60dvh] max-md:w-auto max-md:max-w-none max-md:bottom-[calc(3.75rem+env(safe-area-inset-bottom)+0.5rem)]">
+    <Card padding={0} className="pointer-events-auto absolute bottom-4 left-4 top-20 shadow-md z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden max-md:inset-x-2 max-md:top-auto max-md:h-[60dvh] max-md:w-auto max-md:max-w-none max-md:bottom-[calc(3.75rem+env(safe-area-inset-bottom)+0.5rem)]">
       {/* header */}
       <div className="flex items-center gap-2 border-b border-[var(--landing-border)] px-4 py-3">
         <Sparkles className="h-4 w-4 shrink-0 text-[var(--landing-amber)]" />
@@ -151,16 +162,14 @@ export default function GapFinderBeta({
             Corridors GO serves worst, ranked
           </p>
         </div>
-        <span className="border border-[var(--landing-border-2)] px-1 py-0.5 text-[10px] tracking-[0.1em] text-[var(--landing-faint)]">
-          BETA
-        </span>
-        <button
+        <Badge label="Beta" />
+        <IconButton
           onClick={closePanel}
-          aria-label="Close Gap Finder"
-          className="-mr-1 p-1 text-[var(--landing-faint)] transition-colors hover:bg-[var(--landing-wash)] hover:text-[var(--landing-ink)]"
-        >
-          <X className="h-4 w-4" />
-        </button>
+          label="Close Gap Finder"
+          icon={<X aria-hidden />}
+          variant="ghost"
+          size="sm"
+        />
       </div>
 
       {/* list */}
@@ -221,13 +230,13 @@ export default function GapFinderBeta({
                   <span className="text-[11px] text-[var(--landing-muted)]">
                     Drawn on the map
                   </span>
-                  <button
+                  <Button
+                    label="Design this route"
+                    variant="primary"
+                    size="sm"
+                    endContent={<ArrowRight aria-hidden />}
                     onClick={() => handleDesign(gap)}
-                    className="inline-flex shrink-0 items-center gap-1 bg-[var(--landing-accent)] px-2.5 py-1 font-[family-name:var(--landing-mono)] text-[10px] uppercase tracking-[0.06em] font-semibold text-white transition-opacity hover:opacity-90"
-                  >
-                    Design this route
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
+                  />
                 </div>
               )}
             </div>
@@ -246,6 +255,6 @@ export default function GapFinderBeta({
           How it works →
         </Link>
       </div>
-    </div>
+    </Card>
   );
 }

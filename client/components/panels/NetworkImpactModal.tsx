@@ -28,7 +28,7 @@ function ServiceChain({ services }: { services: string[] }) {
       {services.map((s, i) => (
         <span key={i} className="inline-flex items-center gap-0.5">
           {i > 0 && <span aria-hidden className="text-[var(--landing-faint)]">›</span>}
-          <span className="rounded bg-[var(--landing-wash)] px-1 font-medium text-[var(--landing-ink)]">{s}</span>
+          <span className="rounded-full bg-[var(--landing-wash)] px-1.5 font-medium text-[var(--landing-ink)]">{s}</span>
         </span>
       ))}
     </span>
@@ -51,7 +51,7 @@ function ImpactResults({ name, report, date, feed }: { name: string; report: Imp
       </dl>
 
       {!changed && (
-        <p className="rounded-lg border-l-4 border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-3 py-2 text-xs text-[var(--landing-ink)]">
+        <p className="text-xs text-[var(--landing-ink)]">
           {name} doesn&apos;t change any tested station-to-station journey at these departure times.
         </p>
       )}
@@ -61,7 +61,7 @@ function ImpactResults({ name, report, date, feed }: { name: string; report: Imp
           <h3 id="impact-biggest" className="font-[family-name:var(--landing-mono)] text-[10px] uppercase tracking-[0.08em] text-[var(--landing-muted)]">
             Biggest improvements
           </h3>
-          <ol className="mt-1.5 divide-y divide-[var(--landing-border)] rounded-lg border border-[var(--landing-border)] bg-[var(--landing-elevated)]">
+          <ol className="mt-1.5">
             {r.biggest.map((b) => (
               <li key={`${b.from}>${b.to}`} className="flex items-start justify-between gap-3 px-3 py-2 text-[11px]">
                 <div className="min-w-0 space-y-0.5">
@@ -79,7 +79,7 @@ function ImpactResults({ name, report, date, feed }: { name: string; report: Imp
                     <ServiceChain services={b.withServices} />
                   </p>
                 </div>
-                <span className="shrink-0 rounded-md bg-[color-mix(in_oklab,var(--landing-accent)_12%,transparent)] px-1.5 py-0.5 font-semibold text-[var(--landing-ink)]">
+                <span className="shrink-0 rounded-full bg-[color-mix(in_oklab,var(--landing-accent)_12%,transparent)] px-2 py-0.5 font-semibold text-[var(--landing-ink)]">
                   {b.estimated ? "≈ " : ""}−{fmtDuration(b.savedSec)}
                 </span>
               </li>
@@ -93,7 +93,7 @@ function ImpactResults({ name, report, date, feed }: { name: string; report: Imp
           <h3 id="impact-new" className="font-[family-name:var(--landing-mono)] text-[10px] uppercase tracking-[0.08em] text-[var(--landing-muted)]">
             Newly possible between {fmtTime(r.departures[0] ?? 0)} and {fmtTime(lastDep)}
           </h3>
-          <ul className="mt-1.5 divide-y divide-[var(--landing-border)] rounded-lg border border-[var(--landing-border)] bg-[var(--landing-elevated)]">
+          <ul className="mt-1.5">
             {r.newConnections.map((c) => (
               <li key={`${c.from}>${c.to}`} className="space-y-0.5 px-3 py-2 text-[11px]">
                 <p className="font-medium text-[var(--landing-ink)]">
@@ -116,7 +116,7 @@ function ImpactResults({ name, report, date, feed }: { name: string; report: Imp
         </section>
       )}
 
-      <section aria-labelledby="impact-limits" className="rounded-lg border border-[var(--landing-border)] bg-[var(--landing-wash)] px-3 py-2.5">
+      <section aria-labelledby="impact-limits">
         <h3 id="impact-limits" className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--landing-ink)]">
           <Info className="h-3 w-3" aria-hidden /> What this does and doesn&apos;t measure
         </h3>

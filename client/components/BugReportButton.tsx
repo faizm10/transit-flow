@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { Bug } from "lucide-react";
 import BugReportModal from "./BugReportModal";
 
@@ -15,15 +16,13 @@ export default function BugReportButton({ variant = "nav" }: Props) {
   return (
     <>
       {variant === "icon" ? (
-        <button
-          type="button"
+        <IconButton
           onClick={() => setOpen(true)}
-          aria-label="Report a bug"
-          title="Report a bug"
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-[var(--landing-muted)] transition-colors hover:text-[var(--landing-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]"
-        >
-          <Bug className="h-3.5 w-3.5" aria-hidden />
-        </button>
+          label="Report a bug"
+          icon={<Bug aria-hidden />}
+          variant="ghost"
+          size="sm"
+        />
       ) : variant === "float" ? (
         <button
           onClick={() => setOpen(true)}
@@ -37,9 +36,8 @@ export default function BugReportButton({ variant = "nav" }: Props) {
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="flex items-center gap-1.5 font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.1em] text-[var(--landing-muted)] transition-colors hover:text-[var(--landing-ink)] outline-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]"
+          className="text-sm text-[var(--landing-muted)] outline-offset-2 transition-colors hover:text-[var(--landing-ink)] focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]"
         >
-          <Bug className="h-3 w-3" aria-hidden />
           Report a bug
         </button>
       )}

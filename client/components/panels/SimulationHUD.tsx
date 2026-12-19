@@ -1,11 +1,22 @@
 "use client";
 
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { Play, Pause, Loader2, Train, Bus, ChevronDown, Pencil, X, Check, Route as RouteIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
-import { customRouteSelectionId, formatSimTime } from "@/lib/simulation";
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { Play, Pause, Train, Bus, ChevronDown, Pencil, X, Route as RouteIcon } from "lucide-react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Badge } from "@astryxdesign/core/Badge";
+import { BottomSheet } from "@astryxdesign/core/BottomSheet";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import type { ISODateString } from "@astryxdesign/core/Calendar";
+import { DateInput } from "@astryxdesign/core/DateInput";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Slider } from "@astryxdesign/core/Slider";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { TimeInput } from "@astryxdesign/core/TimeInput";
+import { formatISOTime } from "@astryxdesign/core/utils";
+import { customRouteSelectionId, formatSimTime, getCustomRouteIdFromSelection } from "@/lib/simulation";
 import { GO_RAIL_LINES } from "@/lib/routeColors";
 import { type CustomRoute, type EnrichedRoute } from "@/lib/gtfs";
 
@@ -47,10 +58,9 @@ const START_PRESETS = [
   { label: "10 PM", hour: 22 },
 ];
 
-function hourToHHMM(hour: number): string {
-  const h = Math.floor(hour) % 24;
-  const m = Math.round((hour % 1) * 60);
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+function hourToHHMM(hour: number) {
+  const minutes = Math.round(hour * 60) % (24 * 60);
+  return formatISOTime({ hour: Math.floor(minutes / 60), minute: minutes % 60, second: 0 });
 }
 
 function hhmmToHour(hhmm: string): number {
@@ -58,13 +68,9 @@ function hhmmToHour(hhmm: string): number {
   return h + (m || 0) / 60;
 }
 
-function formatEndWindow(startHour: number): { label: string; nextDay: boolean } {
-  const endHour = (startHour + 12) % 24;
-  const nextDay = startHour + 12 >= 24;
-  const h = Math.floor(endHour);
-  const ampm = h < 12 ? "AM" : "PM";
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return { label: `${h12}:00 ${ampm}`, nextDay };
+function formatEndWindow(startHour: number) {
+  const endHour = startHour + 12;
+  return { label: formatSimTime(Math.round(endHour * 3600)), nextDay: endHour >= 24 };
 }
 
 function formatHudDate(iso: string): string {
@@ -103,8 +109,10 @@ export default function SimulationHUD({
   onTestRoute,
 }: SimulationHUDProps) {
   const [routePickerOpen, setRoutePickerOpen] = useState(false);
-  const [editingDate, setEditingDate] = useState(false);
+  const routePickerTrigger = useRef<HTMLButtonElement>(null);
+  const dataSourceId = useId();
   const hasTrips = trips.length > 0;
+  const includesCustomRoutes = selectedRoutes.some((route) => getCustomRouteIdFromSelection(route) !== null);
   const testableRoute = customRoutes.find((route) => selectedRoutes.includes(customRouteSelectionId(route.id)));
   const selectedHasBus = selectedRoutes.some((route) => /^\d/.test(route))
     || customRoutes.some((route) => route.type === "bus" && selectedRoutes.includes(customRouteSelectionId(route.id)));
@@ -123,134 +131,130 @@ export default function SimulationHUD({
     : "";
 
   function handleDateChange(newDate: string) {
+    if (!newDate || newDate === date) return;
     onDateChange(newDate);
     onLoadSimulation({ date: newDate, startHour });
-    setEditingDate(false);
   }
 
   // ── Onboarding / empty state ──────────────────────────────────────────────
   // Distinguish "never started" from "started but no service on this date"
-  const hasLoadedOnce = hasEverLoaded;
-
   if (!hasTrips && !loading) {
-    const noServiceOnDate = hasLoadedOnce && !error;
+    const noServiceOnDate = hasEverLoaded && !error;
+    const endWindow = formatEndWindow(startHour);
 
     return (
       <div className={`${baseShellClass} w-[min(480px,calc(100vw-32px))] ${placement === "bottom-right" ? "w-auto sm:w-[min(480px,calc(100vw-32px))]" : ""}`}>
-        <div className="tf-map-panel p-4">
+        <Card padding={4} className="max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-md">
           <div className="flex items-center gap-3 mb-3">
-            <div className={`w-10 h-10 rounded-none flex items-center justify-center ${noServiceOnDate ? "bg-[color-mix(in_oklab,var(--landing-amber)_16%,transparent)]" : "bg-[var(--landing-wash)]"}`}>
-              <Train className={`w-5 h-5 ${noServiceOnDate ? "text-[var(--landing-amber)]" : "text-[var(--landing-accent)]"}`} />
-            </div>
+            <Train className={`size-5 shrink-0 ${noServiceOnDate ? "text-[var(--landing-amber)]" : "text-[var(--landing-accent)]"}`} />
             <div>
-              <p className="font-[family-name:var(--font-hanken)] font-medium text-[var(--landing-ink)] text-sm">
-                {noServiceOnDate ? "No service on this date" : "Watch GO service in real time"}
-              </p>
+              <h2 className="font-[family-name:var(--font-hanken)] font-medium text-[var(--landing-ink)] text-sm">
+                {noServiceOnDate ? "No trips in this time window" : "Simulate scheduled service"}
+              </h2>
               <p className="text-xs text-[var(--landing-faint)]">
                 {noServiceOnDate
-                  ? "Try a weekday — some lines only run Mon–Fri"
-                  : "Real GTFS schedule · trains and buses"}
+                  ? "Try another time, day, or set of routes."
+                  : "Choose when to start and which routes to show."}
               </p>
             </div>
           </div>
 
-          {/* Start time selector */}
-          <div className="mb-3">
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="tf-map-label text-[var(--landing-faint)]">Start time</label>
-              {(() => {
-                const { label, nextDay } = formatEndWindow(startHour);
-                return (
-                  <span className="text-[10px] text-[var(--landing-faint)]">
-                    ends {label}{nextDay && <span className="ml-1 rounded-none bg-[color-mix(in_oklab,var(--landing-amber)_16%,transparent)] px-1 py-0.5 text-[9px] font-semibold text-[var(--landing-amber)]">+1 day</span>}
-                  </span>
-                );
-              })()}
-            </div>
-            {/* Preset chips */}
-            <div className="flex flex-wrap gap-1 mb-1.5">
-              {START_PRESETS.map((p) => (
-                <button
-                  key={p.hour}
-                  onClick={() => onStartHourChange(p.hour)}
-                  className={`rounded-none px-2 py-1 text-[11px] font-medium transition-colors ${
-                    startHour === p.hour
-                      ? "bg-[var(--landing-accent)] text-white"
-                      : "bg-[var(--landing-wash)] text-[var(--landing-muted)] hover:bg-[var(--landing-border-2)]"
-                  }`}
-                >
-                  {p.label}
-                </button>
+          <div className="mb-3 grid gap-2">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Start time presets">
+              {START_PRESETS.map(({ hour, label }) => (
+                <Button
+                  key={hour}
+                  label={label}
+                  aria-pressed={startHour === hour}
+                  variant={startHour === hour ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => onStartHourChange(hour)}
+                />
               ))}
             </div>
-            {/* Custom time input */}
-            <input
-              type="time"
-              value={hourToHHMM(startHour)}
-              onChange={(e) => onStartHourChange(hhmmToHour(e.target.value))}
-              className="w-full text-xs rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-2.5 py-1.5 text-[var(--landing-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/30"
-            />
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+              <TimeInput
+                label="Start time"
+                value={hourToHHMM(startHour)}
+                onChange={(value) => { if (value) onStartHourChange(hhmmToHour(value)); }}
+                size="sm"
+                width="100%"
+              />
+              <DateInput
+                label="Date"
+                value={date as ISODateString}
+                onChange={(value) => { if (value) onDateChange(value); }}
+                size="sm"
+                width="100%"
+              />
+            </div>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              Ends {endWindow.label}
+              {endWindow.nextDay && <Badge label="Next day" variant="warning" />}
+            </p>
           </div>
 
-          {/* Date selector */}
-          <div className="flex items-center gap-2 mb-3">
-            <label className="tf-map-label whitespace-nowrap text-[var(--landing-faint)]">Date</label>
-            <input
-              type="date"
-              value={date}
-              min="2026-01-06"
-              max="2026-04-24"
-              onChange={(e) => onDateChange(e.target.value)}
-              className="flex-1 text-xs rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-2.5 py-1.5 text-[var(--landing-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/30"
-            />
-          </div>
+          {error && <Banner title={error} status="error" className="mb-3" />}
 
-          {error && (
-            <p className="text-xs text-[var(--landing-red)] mb-3 bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] rounded-none px-3 py-2">{error}</p>
-          )}
-
-          <Sheet open={routePickerOpen} onOpenChange={setRoutePickerOpen}>
-            <SheetTrigger className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-3 py-2 text-sm font-medium text-[var(--landing-ink)] transition-colors hover:bg-[var(--landing-wash)]">
-              <Bus className="h-4 w-4 text-[var(--landing-muted)]" />
-              {selectedRoutes.length} selected route{selectedRoutes.length !== 1 ? "s" : ""}
-              <ChevronDown className="h-3.5 w-3.5 text-[var(--landing-faint)]" />
-            </SheetTrigger>
-            <SheetContent
-              side="bottom"
-              className="flex max-h-[min(72vh,640px)] flex-col gap-0 overflow-hidden rounded-none border-t border-[var(--landing-border-2)]/90 bg-[var(--landing-elevated)]/98 p-0 supports-backdrop-filter:backdrop-blur-md sm:!bottom-4 sm:!left-1/2 sm:!right-auto sm:!w-[min(480px,calc(100vw-20px))] sm:!-translate-x-1/2 sm:rounded-none sm:border sm:border-[var(--landing-border-2)]/80"
-            >
-              <SheetHeader className="shrink-0 border-b border-[var(--landing-border)] px-4 pb-3 pt-3 text-left">
-                <SheetTitle className="font-[family-name:var(--font-hanken)] text-base font-medium text-[var(--landing-ink)]">
-                  Simulation routes
-                </SheetTitle>
-                <SheetDescription className="text-xs leading-relaxed text-[var(--landing-muted)]">
-                  Pick train and bus lines, then apply to update the map.
-                </SheetDescription>
-              </SheetHeader>
+          <Button
+            variant="secondary"
+            ref={routePickerTrigger}
+            onClick={() => setRoutePickerOpen(true)}
+            label="Choose simulation routes"
+            aria-haspopup="dialog"
+            aria-expanded={routePickerOpen}
+            icon={<Bus aria-hidden />}
+            endContent={<ChevronDown aria-hidden />}
+            width="100%"
+            className="mb-2"
+          >
+            {selectedRoutes.length} selected route{selectedRoutes.length !== 1 ? "s" : ""}
+          </Button>
+          <BottomSheet
+            label="Simulation routes"
+            isOpen={routePickerOpen}
+            onOpenChange={setRoutePickerOpen}
+            finalFocusRef={routePickerTrigger}
+            padding={0}
+            height="min(72dvh, 640px)"
+            className="sm:max-w-lg"
+          >
+            <div className="flex min-h-0 flex-col">
+              <header className="shrink-0 border-b border-border px-4 pb-3 pt-1">
+                <h2 className="text-base font-medium">Simulation routes</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Pick train and bus lines, then apply to update the map.</p>
+              </header>
               <RoutePicker
                 selected={selectedRoutes}
                 customRoutes={customRoutes}
-                onChange={onRoutesChange}
                 onApply={(routes) => {
                   onRoutesChange(routes);
                   setRoutePickerOpen(false);
                 }}
               />
-            </SheetContent>
-          </Sheet>
+            </div>
+          </BottomSheet>
 
           <Button
-            className="w-full rounded-none bg-[var(--landing-accent)] hover:opacity-90 text-white h-10"
+            label="Start simulation"
+            variant="primary"
+            width="100%"
             onClick={() => onLoadSimulation({ startHour })}
-            disabled={selectedRoutes.length === 0}
-          >
-            <Play className="w-4 h-4 mr-2" /> Start simulation
-          </Button>
+            isDisabled={selectedRoutes.length === 0}
+            aria-describedby={dataSourceId}
+            icon={<Play className="size-4" aria-hidden />}
+          />
 
-          <p className="text-center text-xs text-[var(--landing-faint)] mt-2">
-            Showing estimated trips — real GTFS schedules coming soon
+          <p id={dataSourceId} className="mt-2 text-center text-xs text-[var(--landing-muted)]">
+            <strong className="font-semibold text-[var(--landing-ink)]">Schedule-based</strong>
+            <span> · Vehicle positions are simulated.</span>
+            <span className="mt-1 block">
+              {includesCustomRoutes
+                ? "Uses the timetables and settings for your selected routes."
+                : "Uses a typical GO timetable for the selected day of the week."}
+            </span>
           </p>
-        </div>
+        </Card>
       </div>
     );
   }
@@ -259,10 +263,10 @@ export default function SimulationHUD({
   if (loading) {
     return (
       <div className={baseShellClass}>
-        <div className="tf-map-panel flex items-center gap-2.5 px-4 py-2.5">
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--landing-accent)]" />
-          <span className="text-xs font-medium text-[var(--landing-muted)]">Loading trips…</span>
-        </div>
+        <Card padding={3} className="flex items-center gap-2.5 shadow-md">
+          <Spinner label="Loading trips" />
+          <span className="text-xs font-medium text-muted-foreground">Loading trips…</span>
+        </Card>
       </div>
     );
   }
@@ -270,39 +274,47 @@ export default function SimulationHUD({
   // ── Active playback HUD ───────────────────────────────────────────────────
   return (
     <div className={`${baseShellClass} w-[min(500px,calc(100vw-24px))] ${placement === "bottom-right" ? `w-auto ${cardWidthClass}` : ""}`}>
-      <div className="tf-map-panel px-3 py-2">
+      <Card padding={3} className="shadow-md">
         {/* Row 1: routes · clock · controls */}
-        <div className="flex items-center gap-2">
-          <Sheet open={routePickerOpen} onOpenChange={setRoutePickerOpen}>
-            <SheetTrigger className="inline-flex max-w-[40%] shrink-0 items-center gap-1 rounded-none border border-[var(--landing-border-2)]/90 bg-[var(--landing-wash)]/90 py-1 pl-2 pr-1.5 text-[11px] font-semibold text-[var(--landing-ink)] transition-colors hover:border-[var(--landing-border-2)] hover:bg-[var(--landing-wash)] sm:max-w-[46%]">
-              {selectedHasBus ? <Bus className="h-3.5 w-3.5 text-[var(--landing-muted)]" /> : <Train className="h-3.5 w-3.5 text-[var(--landing-muted)]" />}
-              <span className="truncate">{selectedRoutes.length} routes</span>
-              <ChevronDown className="h-3 w-3 shrink-0 text-[var(--landing-faint)]" />
-            </SheetTrigger>
-            <SheetContent
-              side="bottom"
-              className="flex max-h-[min(72vh,640px)] flex-col gap-0 overflow-hidden rounded-none border-t border-[var(--landing-border-2)]/90 bg-[var(--landing-elevated)]/98 p-0 supports-backdrop-filter:backdrop-blur-md sm:!bottom-4 sm:!left-1/2 sm:!right-auto sm:!w-[min(480px,calc(100vw-20px))] sm:!-translate-x-1/2 sm:rounded-none sm:border sm:border-[var(--landing-border-2)]/80"
-            >
-              <SheetHeader className="shrink-0 border-b border-[var(--landing-border)] px-4 pb-3 pt-3 text-left">
-                <SheetTitle className="font-[family-name:var(--font-hanken)] text-base font-medium text-[var(--landing-ink)]">
-                  Simulation routes
-                </SheetTitle>
-                <SheetDescription className="text-xs leading-relaxed text-[var(--landing-muted)]">
-                  Pick lines to show on the map. Apply reloads trips for your selection.
-                </SheetDescription>
-              </SheetHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            ref={routePickerTrigger}
+            onClick={() => setRoutePickerOpen(true)}
+            label="Choose simulation routes"
+            aria-haspopup="dialog"
+            aria-expanded={routePickerOpen}
+            icon={selectedHasBus ? <Bus aria-hidden /> : <Train aria-hidden />}
+            endContent={<ChevronDown aria-hidden />}
+          >
+            {selectedRoutes.length} routes
+          </Button>
+          <BottomSheet
+            label="Simulation routes"
+            isOpen={routePickerOpen}
+            onOpenChange={setRoutePickerOpen}
+            finalFocusRef={routePickerTrigger}
+            padding={0}
+            height="min(72dvh, 640px)"
+            className="sm:max-w-lg"
+          >
+            <div className="flex min-h-0 flex-col">
+              <header className="shrink-0 border-b border-border px-4 pb-3 pt-1">
+                <h2 className="text-base font-medium">Simulation routes</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Pick lines to show on the map. Apply reloads trips for your selection.</p>
+              </header>
               <RoutePicker
                 selected={selectedRoutes}
                 customRoutes={customRoutes}
-                onChange={onRoutesChange}
                 onApply={(routes) => {
                   onRoutesChange(routes);
                   onLoadSimulation({ routes });
                   setRoutePickerOpen(false);
                 }}
               />
-            </SheetContent>
-          </Sheet>
+            </div>
+          </BottomSheet>
 
           <div className="min-w-0 flex-1 text-center">
             <p className="font-[family-name:var(--landing-mono)] text-xl font-medium leading-none text-[var(--landing-ink)] tabular-nums">
@@ -310,42 +322,27 @@ export default function SimulationHUD({
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             {onTestRoute && testableRoute && (
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-none text-[var(--landing-faint)] transition-colors hover:bg-[var(--landing-wash)] hover:text-[var(--landing-accent)]"
+              <IconButton
+                label={`Test ${testableRoute.name || "custom route"} on a journey`}
+                icon={<RouteIcon aria-hidden />}
                 onClick={() => onTestRoute(testableRoute.id)}
-                title={`Test ${testableRoute.name || "custom route"} on a journey`}
-                aria-label={`Test ${testableRoute.name || "custom route"} on a journey`}
-              >
-                <RouteIcon className="h-4 w-4" />
-              </button>
+                variant="ghost"
+                size="sm"
+              />
             )}
-            <button
-              type="button"
-              className="rounded-none border border-[var(--landing-border-2)]/90 bg-[var(--landing-elevated)] px-2 py-1 text-[10px] font-semibold tabular-nums text-[var(--landing-muted)] transition-colors hover:border-[var(--landing-border-2)] hover:bg-[var(--landing-wash)]"
-              onClick={onCycleSpeed}
-              title="Playback speed"
-            >
+            <Button label={`Playback speed, ${speed} times`} tooltip="Change playback speed" variant="secondary" size="sm" onClick={onCycleSpeed}>
               {speed}×
-            </button>
-            <button
-              type="button"
-              className="flex h-9 w-9 items-center justify-center rounded-none bg-[var(--landing-accent)] text-white/25 transition-transform hover:opacity-90 active:scale-95"
+            </Button>
+            <IconButton
+              label={playing ? "Pause" : "Play"}
+              icon={playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+              variant="primary"
+              size="sm"
               onClick={onTogglePlay}
-              title={playing ? "Pause" : "Play"}
-            >
-              {playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
-            </button>
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-none text-[var(--landing-faint)] transition-colors hover:bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] hover:text-[var(--landing-red)]"
-              onClick={onClear}
-              title="Clear simulation"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            />
+            <IconButton label="Clear simulation" icon={<X aria-hidden />} variant="ghost" size="sm" onClick={onClear} />
           </div>
         </div>
 
@@ -355,20 +352,21 @@ export default function SimulationHUD({
             <span className="w-10 shrink-0 text-right text-[10px] font-semibold tabular-nums text-[var(--landing-faint)]">
               {formatSimTime(startTime)}
             </span>
-            <input
-              type="range"
+            <Slider
+              label="Simulation time"
+              isLabelHidden
               min={startTime}
               max={endTime}
               step={60}
               value={currentTime}
-              onChange={(e) => onScrub(Number(e.target.value))}
-              className="sim-hud-slider flex-1"
-              aria-label="Simulation time"
+              onChange={onScrub}
+              formatValue={formatSimTime}
+              width="100%"
             />
             <span className="flex w-12 shrink-0 items-center justify-end gap-0.5 text-[10px] font-semibold tabular-nums text-[var(--landing-faint)]">
               {formatSimTime(endTime)}
               {endTime > 86400 && (
-                <span className="rounded-none bg-[color-mix(in_oklab,var(--landing-amber)_16%,transparent)] px-0.5 text-[8px] font-semibold text-[var(--landing-amber)]">+1</span>
+                <span className="rounded-full bg-[color-mix(in_oklab,var(--landing-amber)_16%,transparent)] px-1 text-[8px] font-semibold text-[var(--landing-amber)]">+1</span>
               )}
             </span>
           </div>
@@ -376,35 +374,20 @@ export default function SimulationHUD({
           <div className="mt-1 flex items-center justify-center gap-2 text-[11px] text-[var(--landing-muted)]">
             <span>
               <span className="font-semibold text-[var(--landing-ink)] tabular-nums">{trips.length.toLocaleString()}</span>{" "}
-              trips
+              simulated trips
             </span>
             <span className="text-[var(--landing-faint)]">·</span>
-            {editingDate ? (
-              <input
-                autoFocus
-                type="date"
-                defaultValue={date}
-                min="2026-01-06"
-                max="2026-04-24"
-                onBlur={(e) => handleDateChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleDateChange((e.target as HTMLInputElement).value);
-                  if (e.key === "Escape") setEditingDate(false);
-                }}
-                className="rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--landing-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/25"
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => setEditingDate(true)}
-                className="rounded-none px-1 py-0.5 font-medium text-[var(--landing-muted)] underline decoration-[var(--landing-border-2)] underline-offset-2 transition-colors hover:bg-[var(--landing-wash)] hover:text-[var(--landing-ink)] hover:decoration-[var(--landing-faint)]"
-              >
-                {formatHudDate(date)}
-              </button>
-            )}
+            <DateInput
+              label="Simulation date"
+              isLabelHidden
+              value={date as ISODateString}
+              format={formatHudDate}
+              onChange={(value) => { if (value) handleDateChange(value); }}
+              size="sm"
+            />
           </div>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -413,12 +396,10 @@ export default function SimulationHUD({
 function RoutePicker({
   selected,
   customRoutes,
-  onChange,
   onApply,
 }: {
   selected: string[];
   customRoutes: CustomRoute[];
-  onChange: (r: string[]) => void;
   onApply: (r: string[]) => void;
 }) {
   const [local, setLocal] = useState<string[]>(selected);
@@ -476,7 +457,7 @@ function RoutePicker({
               onAction={() => toggleGroup(railCodes, allRailSelected)}
               disabled={railCodes.length === 0}
             >
-              <div className="divide-y divide-[var(--landing-border)] overflow-hidden rounded-none border border-[var(--landing-border-2)]/80 bg-[var(--landing-elevated)]">
+              <div className="grid divide-y divide-border px-2">
                 {railRoutes.map((route) => (
                   <RoutePickerRow
                     key={route.short_name}
@@ -497,7 +478,7 @@ function RoutePicker({
               onAction={() => toggleGroup(busCodes, allBusSelected)}
               disabled={busCodes.length === 0}
             >
-              <div className="max-h-[min(40vh,320px)] divide-y divide-[var(--landing-border)] overflow-y-auto overscroll-contain rounded-none border border-[var(--landing-border-2)]/80 bg-[var(--landing-elevated)]">
+              <div className="grid max-h-[min(40vh,320px)] divide-y divide-border overflow-y-auto overscroll-contain px-2">
                 {busRoutes.map((route) => (
                   <RoutePickerRow
                     key={route.short_name}
@@ -519,11 +500,11 @@ function RoutePicker({
               disabled={customCodes.length === 0}
             >
               {customRoutes.length === 0 ? (
-                <p className="rounded-none border border-dashed border-[var(--landing-border-2)] bg-[var(--landing-wash)]/60 px-3 py-2.5 text-center text-[11px] text-[var(--landing-faint)]">
+                <p className="px-3 py-2.5 text-center text-[11px] text-[var(--landing-faint)]">
                   Saved custom routes appear here.
                 </p>
               ) : (
-                <div className="divide-y divide-[var(--landing-border)] overflow-hidden rounded-none border border-[var(--landing-border-2)]/80 bg-[var(--landing-elevated)]">
+                <div className="grid divide-y divide-border px-2">
                   {customRoutes.map((route) => {
                     const code = customRouteSelectionId(route.id);
                     return (
@@ -546,12 +527,12 @@ function RoutePicker({
 
       <div className="shrink-0 border-t border-[var(--landing-border)] bg-[var(--landing-wash)]/95 px-3 py-2.5">
         <Button
-          className="h-9 w-full rounded-none bg-[var(--landing-accent)] text-sm font-semibold text-white hover:opacity-90"
+          label={`Apply · ${local.length} route${local.length !== 1 ? "s" : ""}`}
+          variant="primary"
+          width="100%"
           onClick={() => onApply(local)}
-          disabled={local.length === 0}
-        >
-          Apply · {local.length} route{local.length !== 1 ? "s" : ""}
-        </Button>
+          isDisabled={local.length === 0}
+        />
       </div>
     </div>
   );
@@ -579,14 +560,9 @@ function PickerSection({
           <Icon className="h-3 w-3 text-[var(--landing-faint)]" aria-hidden />
           {title}
         </h3>
-        <button
-          type="button"
-          className="rounded-none px-1.5 py-0.5 text-[11px] font-semibold text-[var(--landing-accent)] transition-colors hover:bg-[var(--landing-wash)] hover:underline disabled:pointer-events-none disabled:opacity-35"
-          onClick={onAction}
-          disabled={disabled}
-        >
+        <Button label={`${actionLabel === "All" ? "Select all" : "Clear"} ${title.toLowerCase()}`} variant="ghost" size="sm" onClick={onAction} isDisabled={disabled}>
           {actionLabel}
-        </button>
+        </Button>
       </div>
       {children}
     </section>
@@ -606,54 +582,33 @@ function RoutePickerRow({
   selected: boolean;
   onClick: () => void;
 }) {
-  const badgeText = code.length <= 4 ? code : code.slice(0, 3);
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors outline-none",
-        "focus-visible:bg-[var(--landing-wash)] focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]/25 focus-visible:ring-inset",
-        selected ? "bg-[var(--landing-wash)]/80" : "hover:bg-[var(--landing-wash)]/90 active:bg-[var(--landing-wash)]/80",
-      )}
-    >
-      <span
-        className="flex h-5 min-w-[1.5rem] max-w-[2.75rem] shrink-0 items-center justify-center rounded-none px-0.5 text-[10px] font-semibold leading-none text-white tabular-nums"
-        style={{ backgroundColor: color }}
-      >
-        <span className="truncate">{badgeText}</span>
-      </span>
-      <span className="min-w-0 flex-1 truncate text-[11px] font-medium leading-snug text-[var(--landing-ink)]">
-        {label}
-      </span>
-      <span
-        className={cn(
-          "flex h-4 w-4 shrink-0 items-center justify-center rounded-none border transition-colors",
-          selected
-            ? "border-[var(--landing-accent)] bg-[var(--landing-accent)] text-white"
-            : "border-[var(--landing-border-2)] bg-[var(--landing-elevated)]",
-        )}
-        aria-hidden
-      >
-        {selected ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : null}
-      </span>
-    </button>
+    <div className="py-1.5">
+      <CheckboxInput
+        label={label}
+        labelIcon={
+          <span
+            aria-hidden
+            className="grid h-5 min-w-6 place-items-center rounded-full px-1 text-[10px] font-semibold text-white"
+            style={{ backgroundColor: color }}
+          >
+            {code}
+          </span>
+        }
+        value={selected}
+        onChange={onClick}
+        size="sm"
+      />
+    </div>
   );
 }
 
 function RoutePickerSkeleton() {
   return (
-    <div className="space-y-3">
-      {[0, 1].map((block) => (
-        <div key={block} className="overflow-hidden rounded-none border border-[var(--landing-border)]">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-9 animate-pulse border-b border-[var(--landing-border)] bg-[var(--landing-wash)] last:border-b-0"
-            />
-          ))}
-        </div>
-      ))}
+    <div className="grid gap-2" aria-label="Loading routes">
+      <Skeleton height={36} />
+      <Skeleton height={36} />
+      <Skeleton height={36} />
     </div>
   );
 }

@@ -1,40 +1,15 @@
 import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
+import { Card } from "@astryxdesign/core/Card"
 
 import { cn } from "@/lib/utils"
 
-/**
- * Panel — the one content surface in the workspace.
- *
- * Depth is a 1px border plus a background token, never a stacked shadow. The
- * `sunken` variant is for inset regions (empty states, table wells) and the
- * `plain` variant for grouping without drawing a box, which is the default
- * choice: a border should mean "this content is separable", not "this is a
- * paragraph".
- */
-const panelVariants = cva("rounded-xl", {
-  variants: {
-    variant: {
-      default: "border border-border bg-surface-raised",
-      sunken: "border border-border bg-surface-sunken",
-      plain: "",
-    },
-  },
-  defaultVariants: { variant: "default" },
-})
-
 function Panel({
   className,
-  variant,
+  variant = "default",
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof panelVariants>) {
-  return (
-    <div
-      data-slot="panel"
-      className={cn(panelVariants({ variant }), className)}
-      {...props}
-    />
-  )
+}: React.ComponentProps<"div"> & { variant?: "default" | "sunken" | "plain" }) {
+  const cardVariant = { default: "default", sunken: "muted", plain: "transparent" } as const;
+  return <Card padding={0} variant={cardVariant[variant]} className={className} {...props} />;
 }
 
 function PanelHeader({ className, ...props }: React.ComponentProps<"div">) {
@@ -101,5 +76,4 @@ export {
   PanelFooter,
   PanelHeader,
   PanelTitle,
-  panelVariants,
 }

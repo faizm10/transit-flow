@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import mapboxgl from "mapbox-gl";
 import { Loader2, MapPinOff } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 import { MapHandle } from "@/components/Map";
@@ -14,6 +15,7 @@ import DesignPanel, { type DesignTab } from "@/components/panels/DesignPanel";
 import ScheduleModal from "@/components/panels/ScheduleModal";
 import TestRouteModal from "@/components/panels/TestRouteModal";
 import TestPanel from "@/components/panels/TestPanel";
+import MapCameraControls from "@/components/map/MapCameraControls";
 import MapNav, { MOBILE_NAV_OFFSET, type MapStep } from "@/components/map/MapNav";
 import NetworkImpactModal from "@/components/panels/NetworkImpactModal";
 import JourneyTestMapBar from "@/components/overlays/JourneyTestMapBar";
@@ -39,8 +41,10 @@ import type { NetworkGap } from "@/lib/networkGaps";
 import AddCityFeedModal from "@/components/panels/AddCityFeedModal";
 import type { CityFeedMeta } from "@/lib/cityGtfs";
 import { networkRouteFilters } from "@/lib/mapEntry";
-import { type CustomRoute, type CustomSchedule, type CustomStop, type EnrichedRoute, type RouteFilters } from "@/lib/gtfs";
+import { type CustomRoute, type CustomSchedule, type CustomStop, type EnrichedRoute, type RouteFilters, type StopSearchResult } from "@/lib/gtfs";
 import { customRouteSelectionId, formatSimDate } from "@/lib/simulation";
+import { fetchTrafficAwareRoad } from "@/lib/mapboxDirections";
+import { CUSTOM_ROUTE_COLORS } from "@/lib/routeColors";
 
 // Dynamically import Map to avoid SSR issues with mapbox-gl
 const Map = dynamic(() => import("@/components/Map"), { ssr: false });
@@ -126,10 +130,14 @@ function MapPageContent() {
   const searchParams = useSearchParams();
 
   const mapRef = useRef<MapHandle | null>(null);
+  const designPanelRef = useRef<HTMLDivElement>(null);
   /** After user turns off Explore/Design/etc., bare /map must not auto-reopen Explore. */
   const suppressBareMapExploreAutoRef = useRef(false);
   const [mode, setMode] = useState<Mode>(null);
-  const [mapLoaded, setMapLoaded] = useState(false);
+  const [selectedStation, setSelectedStation] = useState<StopSearchResult | null>(null);
+  const [timetableRoute, setTimetableRoute] = useState<EnrichedRoute | null>(null);
+  const [cameraMap, setCameraMap] = useState<mapboxgl.Map | null>(null);
+  const mapLoaded = cameraMap !== null;
   const [hoveredRoute, setHoveredRoute] = useState<{ shortName: string; variantId: string } | null>(null);
   const [clickedRoute, setClickedRoute] = useState<ClickedRoute | null>(null);
   const [shareTarget, setShareTarget] = useState<CustomRoute | null>(null);
@@ -139,7 +147,7 @@ function MapPageContent() {
   const [editingRoute, setEditingRoute] = useState<CustomRoute | undefined>();
   /** Endpoints handed to the builder from Gap Finder. */
   const [gapSeed, setGapSeed] = useState<
-    { stops: CustomStop[]; key: string; mode: "bus" | "train" } | null
+    { stops: CustomStop[]; key: string; mode: "bus" | "train"; geometry?: [number, number][] } | null
   >(null);
   const [designTab, setDesignTab] = useState<DesignTab>(() => {
     if (typeof window === "undefined") return "new";
@@ -509,38 +517,51 @@ function MapPageContent() {
   }, [mapLoaded, routeFilters]);
 
   // ── Map event handlers ──────────────────────────────────────────────────
-  const handleMapLoad = useCallback((_map: mapboxgl.Map) => {
-    setMapLoaded(true);
+  const handleMapLoad = useCallback((map: mapboxgl.Map) => {
+    setCameraMap(map);
   }, []);
 
   const handleMapDestroy = useCallback(() => {
-    setMapLoaded(false);
+    setCameraMap(null);
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!map || !mapLoaded || mode !== "browse" || !selectedStation) return;
+
+    const { lon, lat, stop_name: name } = selectedStation;
+    const point: [number, number] = [lon, lat];
+    const pin = new mapboxgl.Marker({ color: "#007A33" }).setLngLat(point).addTo(map);
+    pin.getElement().setAttribute("aria-label", name);
+    pin.getElement().title = name;
+    map.easeTo({
+      center: point,
+      zoom: Math.max(map.getZoom(), 13),
+      offset: window.matchMedia("(max-width: 767px)").matches ? [0, -map.getContainer().clientHeight * 0.23] : [130, 0],
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650,
+    });
+    return () => { pin.remove(); };
+  }, [mapLoaded, mode, selectedStation]);
 
   // Click works in ALL modes — always highlights + shows info card
   const handleRouteClick = useCallback(async (variantId: string, shortName: string) => {
     setSelectedVehicleTripId(null);
-    // Highlight just this variant
     mapRef.current?.setRouteHighlight([variantId]);
+    setSelectedStation(null);
+    const selection = { shortName, variantId };
+    setClickedRoute(selection);
 
-    // Look up enriched data from routes cache
     const cache = await getRoutesCache();
     const routeData = cache[shortName];
     const variant = routeData?.variants.find((v) => v.variant_id === variantId);
 
-    setClickedRoute({
-      shortName,
-      variantId,
+    setClickedRoute((current) => current === selection ? {
+      ...selection,
       variantLabel: variant?.label,
       fromStop: routeData?.fromStop,
       toStop: routeData?.toStop,
       tripCount: routeData?.totalTrips,
-    });
-
-    // If browse panel is open, keep it in sync
-    if (routeData?.variants) {
-      // Highlight all variants of this route in the browse panel selection
-    }
+    } : current);
   }, []);
 
   const handleCustomRouteClick = useCallback((route: {
@@ -585,7 +606,8 @@ function MapPageContent() {
   }, []);
 
   // ── Browse panel handlers ───────────────────────────────────────────────
-  const handleRouteSelect = useCallback((shortName: string, variantIds: string[]) => {
+  const handleRouteSelect = useCallback((_shortName: string, variantIds: string[]) => {
+    setSelectedStation(null);
     mapRef.current?.setRouteHighlight(variantIds);
     setClickedRoute(null);
   }, []);
@@ -634,9 +656,34 @@ function MapPageContent() {
     mapRef.current?.stopEdit();
   }, []);
 
-  const handlePreviewRoute = useCallback((coords: [number, number][], color: string) => {
+  const handlePreviewRoute = useCallback((coords: [number, number][], color: string, frameStops?: CustomStop[]) => {
+    const map = mapRef.current?.getMap();
+    if (!map || !mapLoaded) return false;
+
     mapRef.current?.showPreviewRoute(coords, color);
-  }, []);
+    const panel = designPanelRef.current?.getBoundingClientRect();
+    if (!frameStops?.length || !panel) return true;
+
+    const bounds = new mapboxgl.LngLatBounds();
+    for (const stop of frameStops) bounds.extend([stop.lon, stop.lat]);
+    const viewport = map.getContainer().getBoundingClientRect();
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    const padding = {
+      top: mobile ? 56 : 80,
+      bottom: mobile ? Math.ceil(viewport.bottom - panel.top + 16) : 48,
+      left: mobile ? 32 : Math.ceil(panel.right - viewport.left + 32),
+      right: 48,
+    };
+    if (viewport.width - padding.left - padding.right >= 32 && viewport.height - padding.top - padding.bottom >= 32) {
+      map.fitBounds(bounds, {
+        padding,
+        retainPadding: false,
+        maxZoom: 13,
+        duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600,
+      });
+    }
+    return true;
+  }, [mapLoaded]);
 
   const handleClearPreview = useCallback(() => {
     mapRef.current?.clearPreviewRoute();
@@ -754,6 +801,8 @@ function MapPageContent() {
 
   // ── Mode switcher (URL drives mode via patchSearch → useEffect) ─────────────
   function handleModeToggle(m: Mode) {
+    setTimetableRoute(null);
+    setSelectedStation(null);
     if (mode === m) {
       suppressBareMapExploreAutoRef.current = true;
       mapRef.current?.setRouteHighlight(null);
@@ -910,14 +959,34 @@ function MapPageContent() {
         lon: e.lon,
         sequence: seq,
       });
-      setGapSeed({
-        stops: [toStop(gap.from, 1), toStop(gap.to, 2)],
-        key: `gap-${gap.id}-${Date.now()}`,
-        mode: gap.mode,
-      });
-      setDesignTab("new");
-      patchSearch({ mode: "build", design: "new", entry: "fresh", goRoute: null });
-      toast.success(`${gap.headline}: endpoints added — draw the alignment and add stops between.`);
+      const stops = [toStop(gap.from, 1), toStop(gap.to, 2)];
+      const openDesigner = (geometry?: [number, number][]) => {
+        setGapSeed({
+          stops,
+          key: `gap-${gap.id}-${Date.now()}`,
+          mode: gap.mode,
+          geometry,
+        });
+        setDesignTab("new");
+        patchSearch({ mode: "build", design: "new", entry: "fresh", goRoute: null });
+      };
+
+      void (async () => {
+        const pending = toast.loading("Routing along current traffic…");
+        try {
+          const route = await fetchTrafficAwareRoad([
+            [gap.from.lon, gap.from.lat],
+            [gap.to.lon, gap.to.lat],
+          ]);
+          mapRef.current?.showPreviewRoute(route.geometry, CUSTOM_ROUTE_COLORS[0]);
+          openDesigner(route.geometry);
+          toast.success(`${gap.headline}: routed on the road network.`, { id: pending });
+        } catch (err) {
+          mapRef.current?.clearPreviewRoute();
+          openDesigner();
+          toast.error(err instanceof Error ? err.message : "Couldn't route this corridor on roads.", { id: pending });
+        }
+      })();
     },
     [patchSearch]
   );
@@ -929,11 +998,13 @@ function MapPageContent() {
     handleModeToggle(step === "explore" ? "browse" : step === "design" ? "build" : "test");
   };
 
-  // Simulate from the Test panel: add the route to the selection, then open the simulator.
   const simulateRoute = (routeId: string | null) => {
     if (routeId) {
+      sim.clearSimulation();
       const code = customRouteSelectionId(routeId);
       if (!sim.selectedRoutes.includes(code)) sim.setSelectedRoutes([...sim.selectedRoutes, code]);
+    } else {
+      sim.selectGoRoutes();
     }
     handleModeToggle("simulate");
   };
@@ -963,6 +1034,7 @@ function MapPageContent() {
           aria-hidden
           className="pointer-events-none absolute inset-0 hidden bg-[#0a1512]/35 dark:block"
         />
+        {cameraMap && <MapCameraControls map={cameraMap} />}
       </div>
 
       {/* ── Steps: Explore → Design → Test → Share ──────────────────────── */}
@@ -1032,25 +1104,30 @@ function MapPageContent() {
       {/* ── Left side panel ─────────────────────────────────────────────── */}
       {panelOpen && (
         <div
+          ref={mode === "build" ? designPanelRef : undefined}
           className={
-            `absolute z-20 max-md:inset-x-2 max-md:top-auto max-md:w-auto ${MOBILE_NAV_OFFSET} max-md:mb-2 ${
+            `absolute z-20 flex flex-col max-md:inset-x-2 max-md:top-auto max-md:w-auto ${MOBILE_NAV_OFFSET} max-md:mb-2 ${
               mode === "build"
                 ? "left-4 top-20 bottom-4 w-[25rem] max-w-[calc(100vw-2rem)] max-md:h-[62dvh]"
-                : "left-4 top-20 w-72 max-h-[calc(100dvh-5.5rem)] overflow-hidden max-md:max-h-[55dvh]"
+                : "left-4 top-20 w-[24rem] max-h-[calc(100dvh-5.5rem)] overflow-hidden max-md:max-h-[55dvh]"
             }`
           }
         >
-          <div
-            className={
-              mode === "build"
-                ? "tf-map-panel flex h-full min-h-0 flex-col overflow-hidden"
-                : "tf-map-panel flex min-h-0 flex-col overflow-hidden max-md:max-h-[55dvh]"
-            }
+          <Card
+            padding={0}
+            className={`flex min-h-0 flex-col overflow-hidden shadow-md ${mode === "build" ? "h-full" : "max-md:max-h-[55dvh]"}`}
           >
             {mode === "browse" && (
               <BrowsePanel
                 onRouteSelect={handleRouteSelect}
                 onRouteClear={handleRouteClear}
+                mapRoute={clickedRoute?.isCustom ? null : clickedRoute}
+                selectedStationId={selectedStation?.stop_id}
+                onClearStation={() => setSelectedStation(null)}
+                onStationSelect={(stop) => {
+                  handleRouteClear();
+                  setSelectedStation({ ...stop });
+                }}
                 customRoutes={customRoutes}
                 routeFilters={routeFilters}
                 onRouteFilterChange={handleRouteFilterChange}
@@ -1062,6 +1139,12 @@ function MapPageContent() {
                 onTestCustomRoute={openRouteTest}
                 onCheckNetworkImpact={setImpactRouteId}
                 onOpenTimetables={() => handleModeToggle("schedule")}
+                onOpenSimulation={() => simulateRoute(null)}
+                onOpenRouteTimetable={setTimetableRoute}
+                onExtendRoute={(shortName) => {
+                  setClickedRoute(null);
+                  patchSearch({ mode: "build", entry: "network", design: "extend", goRoute: shortName });
+                }}
                 cityFeeds={cityFeeds}
                 visibleCityFeedIds={visibleCityFeedIds}
                 loadingCityFeedIds={loadingCityFeedIds}
@@ -1086,6 +1169,7 @@ function MapPageContent() {
                   activeTab={designTab}
                   onActiveTabChange={handleDesignTabChange}
                   newSeedStops={gapSeed?.stops}
+                  newSeedGeometry={gapSeed?.geometry}
                   newWizardKey={gapSeed?.key}
                   newLockRouteType={gapSeed?.mode}
                   extendInitialRoute={extendSeedRoute}
@@ -1101,6 +1185,8 @@ function MapPageContent() {
                   }
                   onSaveRoute={handleSaveRoute}
                   onDrawRequest={startDrawing}
+                  onCancelDraw={cancelDrawing}
+                  isDrawing={isDrawing}
                   onEditRequest={handleEditRequest}
                   onEditDone={handleEditDone}
                   onPreviewRoute={handlePreviewRoute}
@@ -1116,16 +1202,18 @@ function MapPageContent() {
                   onDeleteStation={deleteStation}
                 />
               )}
-          </div>
+          </Card>
         </div>
       )}
 
       {/* ── Schedule modal ──────────────────────────────────────────────── */}
       <ScheduleModal
-        open={mode === "schedule"}
+        key={timetableRoute ? `go-${timetableRoute.short_name}` : "all-routes"}
+        open={mode === "schedule" || (mode === "browse" && timetableRoute !== null)}
+        initialGoRoute={timetableRoute}
         customRoutes={customRoutes}
         onSaveSchedule={handleSaveSchedule}
-        onClose={() => handleModeToggle("schedule")}
+        onClose={() => timetableRoute ? setTimetableRoute(null) : handleModeToggle("schedule")}
       />
 
       {/* ── "Test this route" journey comparison ───────────────────────── */}

@@ -14,12 +14,14 @@ interface DesignPanelProps {
   onActiveTabChange: (tab: DesignTab) => void;
   onSaveRoute: (route: CustomRoute) => void;
   onDrawRequest: () => void;
+  onCancelDraw: () => void;
+  isDrawing: boolean;
   onEditRequest: (
     coords: [number, number][],
     onChange: (coords: [number, number][]) => void
   ) => void;
   onEditDone: () => void;
-  onPreviewRoute: (coords: [number, number][], color: string) => void;
+  onPreviewRoute: (coords: [number, number][], color: string, frameStops?: CustomStop[]) => boolean;
   onClearPreview: () => void;
   onStartPinMode: (cb: (lat: number, lon: number) => void) => void;
   onStopPinMode: () => void;
@@ -39,6 +41,8 @@ interface DesignPanelProps {
   extendTabLoading?: boolean;
   /** Create tab: pre-fill the stop list (e.g. a Gap Finder corridor's endpoints). */
   newSeedStops?: CustomStop[];
+  /** Create tab: road line already routed between those stops. */
+  newSeedGeometry?: [number, number][];
   /** Create tab: remount the wizard when a new seed arrives. */
   newWizardKey?: string;
   /** Create tab: lock the route type and skip the type-picker step. */
@@ -50,6 +54,8 @@ export default function DesignPanel({
   onActiveTabChange,
   onSaveRoute,
   onDrawRequest,
+  onCancelDraw,
+  isDrawing,
   onEditRequest,
   onEditDone,
   onPreviewRoute,
@@ -67,6 +73,7 @@ export default function DesignPanel({
   extendWizardKey,
   extendTabLoading,
   newSeedStops,
+  newSeedGeometry,
   newWizardKey,
   newLockRouteType,
 }: DesignPanelProps) {
@@ -83,20 +90,15 @@ export default function DesignPanel({
       <div className="border-b border-[var(--landing-border)] px-3 pb-2 pt-3">
         <div className="flex flex-col gap-2">
           <TabsList
-            className={`grid h-9 min-w-0 rounded-none [&_[data-slot=tabs-trigger]]:rounded-none [&_[data-slot=tabs-trigger]]:font-[family-name:var(--landing-mono)] [&_[data-slot=tabs-trigger]]:text-[10px] [&_[data-slot=tabs-trigger]]:uppercase [&_[data-slot=tabs-trigger]]:tracking-[0.06em] ${
+            aria-label="Design tools"
+            className={`grid min-w-0 ${
               hasStations ? "grid-cols-3" : "grid-cols-2"
             }`}
           >
-            <TabsTrigger value="existing" className="text-xs gap-1">
-              <Train className="h-3.5 w-3.5 shrink-0" /> Extend
-            </TabsTrigger>
-            <TabsTrigger value="new" className="text-xs gap-1">
-              <Pencil className="h-3.5 w-3.5 shrink-0" /> Create
-            </TabsTrigger>
+            <TabsTrigger value="existing" label="Extend" icon={<Train className="h-3.5 w-3.5 shrink-0" />} className="text-xs gap-1" />
+            <TabsTrigger value="new" label="Create" icon={<Pencil className="h-3.5 w-3.5 shrink-0" />} className="text-xs gap-1" />
             {hasStations && (
-              <TabsTrigger value="stations" className="text-xs gap-1">
-                <MapPin className="h-3.5 w-3.5 shrink-0" /> Stations
-              </TabsTrigger>
+              <TabsTrigger value="stations" label="Stations" icon={<MapPin className="h-3.5 w-3.5 shrink-0" />} className="text-xs gap-1" />
             )}
           </TabsList>
           {stationsOpen && (
@@ -144,9 +146,12 @@ export default function DesignPanel({
           <BuilderWizard
             key={newWizardKey}
             seedStops={newSeedStops}
+            seedGeometry={newSeedGeometry}
             lockRouteType={newLockRouteType}
             onSave={onSaveRoute}
             onDrawRequest={onDrawRequest}
+            onCancelDraw={onCancelDraw}
+            isDrawing={isDrawing}
             onEditRequest={onEditRequest}
             onEditDone={onEditDone}
             onPreviewRoute={onPreviewRoute}

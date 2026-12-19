@@ -299,7 +299,7 @@ function SweepResults({
         <StatTile label="Best saving" value={summary.maxSavedSec ? `≈ ${fmtDuration(summary.maxSavedSec)}` : "—"} />
       </dl>
 
-      <figure className="rounded-lg border border-[var(--landing-border)] bg-[var(--landing-elevated)] p-3">
+      <figure>
         <figcaption className="flex items-baseline justify-between gap-2">
           <span className="text-xs font-medium text-[var(--landing-ink)]">Time saved by {name}, per departure</span>
           <span className="text-[10px] text-[var(--landing-faint)]">Click a column to see that journey</span>
@@ -359,7 +359,7 @@ function SweepResults({
         <p className="mt-1 flex items-center gap-1.5 text-[10px] text-[var(--landing-faint)]">
           <span
             aria-hidden
-            className="inline-block h-2.5 w-2.5 rounded-sm"
+            className="inline-block h-2.5 w-2.5 rounded-full"
             style={{ background: "repeating-linear-gradient(45deg, var(--landing-accent) 0 2px, color-mix(in oklab, var(--landing-accent) 35%, transparent) 2px 4px)" }}
           />
           Hatched: no journey on the existing network.
@@ -419,7 +419,7 @@ function sweepRowText(r: SweepRow): string {
 
 export function StatTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-[var(--landing-border)] bg-[var(--landing-elevated)] px-3 py-2">
+    <div className="px-1 py-1">
       <dt className="text-[9px] uppercase tracking-[0.06em] text-[var(--landing-faint)]">{label}</dt>
       <dd className="mt-0.5 text-sm font-semibold text-[var(--landing-ink)]">{value}</dd>
     </div>

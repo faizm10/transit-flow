@@ -1,16 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { GTFSStop, VariantStops } from "@/lib/gtfs";
+import type { StopSearchResult, VariantStops } from "@/lib/gtfs";
 
 const PUBLIC_DIR = join(process.cwd(), "public", "gotransit", "derived");
-
-interface StopSearchResult {
-  stop_id: string;
-  stop_name: string;
-  lat: number;
-  lon: number;
-}
 
 // Flatten and deduplicate stops across all variants
 let cachedStops: StopSearchResult[] | null = null;
@@ -55,8 +48,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ stops: all.slice(0, 20) });
     }
 
+    const rank = (name: string) => {
+      const normalized = name.toLowerCase();
+      if (normalized === q) return 0;
+      return normalized.startsWith(q) ? 1 : 2;
+    };
     const results = all
-      .filter((s) => s.stop_name.toLowerCase().includes(q))
+      .filter((stop) => stop.stop_name.toLowerCase().includes(q))
+      .sort((a, b) => rank(a.stop_name) - rank(b.stop_name) || a.stop_name.length - b.stop_name.length)
       .slice(0, 15);
 
     return NextResponse.json({ stops: results });
