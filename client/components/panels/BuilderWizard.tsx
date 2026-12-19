@@ -643,14 +643,12 @@ function bestInsertIndex(stops: CustomStop[], s: CustomStop): number {
 
 function StopList({
   stops,
-  color,
   noun,
   disabled,
   onReorder,
   onRemove,
 }: {
   stops: CustomStop[];
-  color: string;
   noun: "stops" | "stations";
   disabled?: boolean;
   onReorder: (id: string, to: number) => void;
@@ -678,11 +676,7 @@ function StopList({
           itemKey={stop.id}
           label={stop.name}
           startContent={
-            <span
-              aria-hidden
-              className="grid size-5 place-items-center rounded-sm bg-surface-sunken text-[10px] font-semibold"
-              style={{ boxShadow: `inset 2px 0 ${color}` }}
-            >
+            <span aria-hidden className="w-5 text-center text-[11px] tabular-nums text-[var(--landing-faint)]">
               {index + 1}
             </span>
           }
@@ -1910,7 +1904,6 @@ export default function BuilderWizard({
                 ) : (
                   <StopList
                     stops={stops}
-                    color={color}
                     noun="stops"
                     disabled={isEditing}
                     onReorder={reorderStops}
@@ -2045,7 +2038,6 @@ export default function BuilderWizard({
                 {stops.length > 0 && (
                   <StopList
                     stops={stops}
-                    color={color}
                     noun="stations"
                     onReorder={reorderStops}
                     onRemove={removeStop}
