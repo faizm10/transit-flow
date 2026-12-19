@@ -15,6 +15,16 @@ test("home page renders the main navigation", async ({ page }) => {
   await expect(page.locator('a[href="/map"]').first()).toBeVisible();
 });
 
+test("homepage actions open the right map workflow", async ({ page }) => {
+  await page.goto("/");
+  const explore = page.getByRole("link", { name: "Explore GO routes", exact: true }).first();
+  const design = page.getByRole("link", { name: "Design a route", exact: true }).first();
+  await expect(explore).toHaveAttribute("href", "/map?entry=network&mode=browse");
+  await design.click();
+  await expect(page.getByRole("heading", { name: "Design a route" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Create" })).toHaveAttribute("aria-selected", "true");
+});
+
 test("workspace shell renders", async ({ page }) => {
   await page.goto("/datasets");
 
