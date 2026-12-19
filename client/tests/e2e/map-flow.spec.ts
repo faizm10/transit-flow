@@ -77,7 +77,11 @@ test("Explore search finds a bus route and a station from the same field", async
 
 test("Explore opens the schedule-based simulator and its route picker", async ({ page }) => {
   await page.goto("/map?mode=browse");
-  await page.getByRole("button", { name: "Simulate GO service" }).click();
+  await page.getByRole("searchbox", { name: "Search routes or stations" }).fill("Union Station");
+  await expect(page.getByRole("region", { name: "Matching stations and stops" })).toBeVisible();
+  const simulate = page.getByRole("button", { name: "Simulate GO service" });
+  await expect(simulate).toBeInViewport();
+  await simulate.click();
   await expect(page.getByRole("heading", { name: "Simulate scheduled service" })).toBeVisible();
   await expect(page.getByText(/Vehicle positions are simulated/)).toBeVisible();
   await page.getByRole("button", { name: "Choose simulation routes" }).click();
