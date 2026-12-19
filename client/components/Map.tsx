@@ -580,7 +580,6 @@ const Map = forwardRef<MapHandle, MapProps>(function Map(
       return;
     }
 
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: true }), "bottom-right");
     map.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-left");
 
     map.on("load", () => {

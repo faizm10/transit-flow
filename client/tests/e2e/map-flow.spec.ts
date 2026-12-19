@@ -29,13 +29,16 @@ async function seedRoutes(page: Page, routes: unknown[]) {
 
 const steps = (page: Page) => page.getByRole("navigation", { name: "TransitFlow steps" }).filter({ visible: true });
 
-test("the steps read Explore, Design, Test, Share", async ({ page }) => {
+test("the steps read Explore, Design, Test, Share on desktop and mobile", async ({ page }) => {
   await page.goto("/map?mode=browse");
   const nav = steps(page);
-  for (const label of ["Explore", "Design", "Test", "Share"]) {
-    await expect(nav.getByRole("button", { name: new RegExp(label) })).toBeVisible();
+  for (const width of [960, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const label of ["Explore", "Design", "Test", "Share"]) {
+      await expect(nav.getByRole("button", { name: new RegExp(label) })).toBeVisible();
+    }
+    await expect(nav.getByRole("button", { name: /Explore/ })).toHaveAttribute("aria-current", "step");
   }
-  await expect(nav.getByRole("button", { name: /Explore/ })).toHaveAttribute("aria-current", "step");
 });
 
 test("Test step without routes points to Design", async ({ page }) => {
@@ -128,14 +131,29 @@ test("a new train line starts with stations and lets users refine the track afte
   await page.getByRole("button", { name: /Train line/ }).click();
   await expect(page.getByText(/Step 2 \/ 5 · Add stops/)).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Route name" })).toHaveCount(0);
+  const progress = page.getByRole("progressbar", { name: "Route design progress" });
+  await expect(progress).toHaveAttribute("aria-valuenow", "2");
+  await expect(progress).toHaveAttribute("aria-valuemax", "5");
   const refine = page.getByRole("button", { name: "Refine the track" });
   await expect(refine).toBeDisabled();
 
   const stations = page.getByRole("textbox", { name: "Search GO stations…" });
   await stations.fill("Alpha");
   await page.getByRole("button", { name: "Alpha GO", exact: true }).click();
+  await expect(page.getByRole("list", { name: "1 station" })).toBeVisible();
   await stations.fill("Bravo");
   await page.getByRole("button", { name: "Bravo GO", exact: true }).click();
+  const stationList = page.getByRole("list", { name: "2 stations" });
+  const reorderBravo = stationList.getByRole("button", { name: "Reorder Bravo GO" });
+  await reorderBravo.press("Space");
+  await reorderBravo.press("ArrowUp");
+  await reorderBravo.press("Escape");
+  await expect(stationList.getByRole("listitem").first()).toContainText("Bravo GO");
+
+  await stationList.getByRole("button", { name: "Remove Alpha GO" }).click();
+  await expect(refine).toBeDisabled();
+  await stations.fill("Alpha");
+  await page.getByRole("button", { name: "Alpha GO", exact: true }).click();
   await refine.click();
   await expect(page.getByRole("button", { name: "Snap to existing rail track" })).toBeVisible();
   await page.getByRole("button", { name: "Set service frequency" }).click();

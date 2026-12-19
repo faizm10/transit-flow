@@ -4,9 +4,16 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   Train, Bus, Pencil, ArrowRight, ArrowLeft, Check,
-  Plus, X, GripVertical, MapPin, Clock, Repeat, Move,
+  Plus, X, MapPin, Clock, Repeat, Move,
   Loader2, RotateCcw, Navigation, Crosshair, GitMerge,
 } from "lucide-react";
+import { createReorderable } from "@astryxdesign/core";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,16 +93,12 @@ const ROUTE_TYPE_OPTIONS = [
     icon: Bus,
     label: "Bus route",
     description: "Snaps to the road network",
-    color: "border-[var(--landing-border-2)] bg-[var(--landing-wash)]",
-    iconColor: "text-[var(--landing-accent)]",
   },
   {
     type: "train" as const,
     icon: Train,
     label: "Train line",
     description: "Add stations and choose the track they follow",
-    color: "border-[var(--landing-border-2)] bg-[var(--landing-wash)]",
-    iconColor: "text-[var(--landing-accent)]",
   },
 ];
 
@@ -715,11 +718,6 @@ function bestInsertIndex(stops: CustomStop[], s: CustomStop): number {
   return best;
 }
 
-/**
- * Draggable stop list. Uses native HTML5 drag, so a plain click never starts a
- * reorder — you have to press and move. Reordering while hovering; commits on
- * drop.
- */
 function StopList({
   stops,
   color,
@@ -732,88 +730,80 @@ function StopList({
   color: string;
   noun: "stops" | "stations";
   disabled?: boolean;
-  onReorder: (from: number, to: number) => void;
+  onReorder: (id: string, to: number) => void;
   onRemove: (id: string) => void;
 }) {
-  const dragIndexRef = useRef<number | null>(null);
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [overIndex, setOverIndex] = useState<number | null>(null);
-
-  const clearDrag = () => {
-    dragIndexRef.current = null;
-    setDragIndex(null);
-    setOverIndex(null);
-  };
-
-  if (stops.length === 0) return null;
+  const reorderable = !disabled && stops.length > 1
+    ? createReorderable<string>({
+        handle: { placement: "start" },
+        onReorder: ({ key, to }) => onReorder(key, to),
+      })
+    : undefined;
+  const count = `${stops.length} ${stops.length === 1 ? noun.slice(0, -1) : noun}`;
 
   return (
-    <div className="flex flex-col gap-0.5">
-      <p className="text-xs font-medium text-[var(--landing-muted)] mb-0.5">
-        {stops.length} {noun}
-        {stops.length > 2 && (
-          <span className="ml-1.5 font-normal text-[var(--landing-faint)]">· drag to reorder</span>
-        )}
-      </p>
-      {stops.map((s, i) => (
-        <div
-          key={s.id}
-          draggable={!disabled}
-          onDragStart={(e) => {
-            if ((e.target as HTMLElement).closest("button")) {
-              e.preventDefault();
-              return;
-            }
-            dragIndexRef.current = i;
-            setDragIndex(i);
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", s.id); // Firefox needs a payload
-          }}
-          onDragEnter={() => {
-            const from = dragIndexRef.current;
-            if (from !== null && from !== i) setOverIndex(i);
-          }}
-          onDragOver={(e) => {
-            if (dragIndexRef.current !== null) e.preventDefault();
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            const from = dragIndexRef.current;
-            if (from !== null && from !== i) onReorder(from, i);
-            clearDrag();
-          }}
-          onDragEnd={clearDrag}
-          className={`flex items-center gap-2 rounded-none px-2 py-2 transition-colors ${
-            dragIndex === i
-              ? "opacity-40"
-              : overIndex === i
-                ? "bg-[var(--landing-wash)] ring-1 ring-[var(--landing-accent)]/30"
-                : "hover:bg-[var(--landing-wash)]"
-          }`}
-        >
-          <GripVertical
-            className={`h-4 w-4 shrink-0 text-[var(--landing-faint)] ${
-              disabled ? "" : "cursor-grab active:cursor-grabbing"
-            }`}
-          />
-          <div
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-none text-[10px] font-semibold text-white"
-            style={{ backgroundColor: color }}
-          >
-            {i + 1}
-          </div>
-          <span className="flex-1 truncate text-sm text-[var(--landing-ink)]">{s.name}</span>
-          <button
-            type="button"
-            onClick={() => onRemove(s.id)}
-            disabled={disabled}
-            className="text-[var(--landing-faint)] transition-colors hover:text-[var(--landing-red)] disabled:opacity-40"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
+    <List
+      aria-label={`Route ${noun}`}
+      header={<p className="text-xs font-medium text-[var(--landing-muted)]">{count}</p>}
+      density="compact"
+      reorderable={reorderable}
+      hasDividers
+    >
+      {stops.map((stop, index) => (
+        <ListItem
+          key={stop.id}
+          itemKey={stop.id}
+          label={stop.name}
+          startContent={
+            <span
+              aria-hidden
+              className="grid size-5 place-items-center rounded-sm bg-surface-sunken text-[10px] font-semibold"
+              style={{ boxShadow: `inset 2px 0 ${color}` }}
+            >
+              {index + 1}
+            </span>
+          }
+          endContent={
+            <IconButton
+              label={`Remove ${stop.name}`}
+              icon={<X aria-hidden />}
+              onClick={() => onRemove(stop.id)}
+              isDisabled={disabled}
+              variant="ghost"
+              size="sm"
+            />
+          }
+        />
       ))}
-    </div>
+    </List>
+  );
+}
+
+function StopSearchResults({
+  stops,
+  onSelect,
+}: {
+  stops: CustomStop[];
+  onSelect: (stop: CustomStop) => void;
+}) {
+  return (
+    <Card padding={0}>
+      <List aria-label="Matching stops" density="compact" hasDividers>
+        {stops.map((stop) => {
+          const isSaved = stop.id.startsWith("station:");
+          return (
+            <ListItem
+              key={stop.id}
+              label={stop.name}
+              description={isSaved ? "Saved station" : undefined}
+              onClick={() => onSelect(stop)}
+              startContent={<MapPin className="size-4" aria-hidden />}
+              endContent={<Plus className="size-4" aria-hidden />}
+            />
+          );
+        })}
+      </List>
+    </Card>
   );
 }
 
@@ -1598,8 +1588,10 @@ export default function BuilderWizard({
     lastBusStopDirectionsKeyRef.current = "";
   }
 
-  function reorderStops(from: number, to: number) {
+  function reorderStops(id: string, to: number) {
     setStops((prev) => {
+      const from = prev.findIndex((stop) => stop.id === id);
+      if (from < 0 || from === to) return prev;
       const next = [...prev];
       const [moved] = next.splice(from, 1);
       next.splice(to, 0, moved);
@@ -1781,26 +1773,20 @@ export default function BuilderWizard({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {onOpenSavedStations && (
-            <button
-              type="button"
-              onClick={onOpenSavedStations}
-              className="text-xs font-medium text-[var(--landing-muted)] underline-offset-2 hover:text-[var(--landing-ink)] hover:underline"
-            >
-              Saved stations
-            </button>
+            <AstryxButton label="Saved stations" onClick={onOpenSavedStations} variant="ghost" size="sm" />
           )}
-          <button type="button" aria-label="Close route design" onClick={handleCancel} className="text-[var(--landing-faint)] hover:text-[var(--landing-ink)] transition-colors">
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton
+            label="Close route design"
+            onClick={handleCancel}
+            icon={<X aria-hidden />}
+            variant="ghost"
+            size="sm"
+          />
         </div>
       </div>
 
-      {/* Progress bar */}
-      <div className="h-1 bg-[var(--landing-wash)]">
-        <div
-          className="h-full bg-[var(--landing-accent)] transition-all duration-300"
-          style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }}
-        />
+      <div className="px-4 pt-3">
+        <ProgressBar value={stepIndex + 1} max={steps.length} label="Route design progress" isLabelHidden />
       </div>
 
       {/* Step content */}
@@ -1810,29 +1796,23 @@ export default function BuilderWizard({
         {step === "type" && (
           <div className="flex flex-col gap-3">
             <p className="font-[family-name:var(--landing-mono)] text-[0.6875rem] font-medium uppercase tracking-[0.1em] text-[var(--landing-faint)] mb-1">Route type</p>
-            {ROUTE_TYPE_OPTIONS.map(({ type, icon: Icon, label, description: desc, color: c, iconColor }) => (
-              <button
-                key={type}
-                className={`w-full flex items-center gap-3 rounded-none border p-4 text-left transition-all ${
-                  routeType === type
-                    ? `${c} border-current`
-                    : "border-[var(--landing-border)] bg-[var(--landing-elevated)] hover:border-[var(--landing-border-2)]"
-                }`}
-                onClick={() => {
-                  setRouteType(type);
-                  setStep("stops");
-                }}
-              >
-                <div className={`w-10 h-10 rounded-none ${c} flex items-center justify-center`}>
-                  <Icon className={`w-5 h-5 ${iconColor}`} />
-                </div>
-                <div>
-                  <p className="font-[family-name:var(--font-hanken)] font-medium text-[var(--landing-ink)]">{label}</p>
-                  <p className="text-[13px] text-[var(--landing-muted)] mt-0.5">{desc}</p>
-                </div>
-                <ArrowRight className="ml-auto w-4 h-4 text-[var(--landing-faint)]" />
-              </button>
-            ))}
+            <Card padding={0}>
+              <List aria-label="Route types" density="spacious" hasDividers>
+                {ROUTE_TYPE_OPTIONS.map(({ type, icon: Icon, label, description }) => (
+                  <ListItem
+                    key={type}
+                    label={label}
+                    description={description}
+                    startContent={<Icon className="size-5 text-brand" aria-hidden />}
+                    endContent={<ArrowRight className="size-4" aria-hidden />}
+                    onClick={() => {
+                      setRouteType(type);
+                      setStep("stops");
+                    }}
+                  />
+                ))}
+              </List>
+            </Card>
           </div>
         )}
 
@@ -1856,14 +1836,12 @@ export default function BuilderWizard({
             </div>
 
             {!routeGeometry && !isDrawing && (
-              <button
-                className="flex items-center gap-2 text-sm text-[var(--landing-accent)] font-medium py-3 px-4 rounded-none border border-dashed border-[var(--landing-border-2)] bg-[var(--landing-wash)] hover:bg-[var(--landing-wash)] transition-colors"
+              <AstryxButton
+                label="Draw on map"
+                variant="secondary"
+                icon={<Pencil aria-hidden />}
                 onClick={onDrawRequest}
-              >
-                <Pencil className="w-4 h-4" />
-                Draw on map
-                
-              </button>
+              />
             )}
 
             {routeGeometry && !isDrawing && (
@@ -1885,47 +1863,35 @@ export default function BuilderWizard({
                   <div className="flex items-center gap-2 bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--landing-amber)_28%,transparent)] rounded-none px-3 py-2.5">
                     <Move className="w-3.5 h-3.5 text-[var(--landing-amber)] flex-shrink-0" />
                     <span className="text-xs text-[var(--landing-amber)] font-medium flex-1">Drag points to adjust the line</span>
-                    <button
-                      onClick={handleEditDone}
-                      className="text-xs font-semibold text-[var(--landing-accent)] hover:underline whitespace-nowrap"
-                    >
-                      Done ✓
-                    </button>
+                    <AstryxButton label="Done" variant="ghost" size="sm" onClick={handleEditDone} />
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
                     <div className="flex gap-2">
-                      <button
-                        className="flex-1 flex items-center justify-center gap-1.5 text-sm font-medium py-2 px-3 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] hover:bg-[var(--landing-wash)] transition-colors"
+                      <AstryxButton
+                        label="Edit shape"
+                        variant="secondary"
+                        className="flex-1"
+                        icon={<Move aria-hidden />}
                         onClick={handleEditRequest}
-                      >
-                        <Move className="w-3.5 h-3.5 text-[var(--landing-faint)]" />
-                        Edit shape
-                      </button>
-                      <button
-                        className="flex items-center justify-center gap-1.5 text-sm text-[var(--landing-muted)] py-2 px-3 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] hover:bg-[var(--landing-wash)] transition-colors"
+                      />
+                      <AstryxButton
+                        label="Draw track"
+                        variant="secondary"
+                        className="flex-1"
+                        icon={<RotateCcw aria-hidden />}
                         onClick={() => { setSnapRailError(null); onDrawRequest(); }}
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        Draw track
-                      </button>
+                      />
                     </div>
 
-                    {/* ── Snap to rail ─────────────────────────────────────── */}
-                    <button
-                      className="flex items-center justify-center gap-2 text-sm font-medium py-2 px-3 rounded-none border border-dashed border-[color-mix(in_oklab,var(--landing-accent)_45%,transparent)] bg-[var(--landing-wash)] hover:bg-[var(--landing-wash)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      disabled={isSnappingToRail}
-                      onClick={() => routeGeometry && snapGeometryToRail(routeGeometry)}
-                    >
-                      {isSnappingToRail ? (
-                        <Loader2 className="w-3.5 h-3.5 text-[var(--landing-accent)] animate-spin" />
-                      ) : (
-                        <Train className="w-3.5 h-3.5 text-[var(--landing-accent)]" />
-                      )}
-                      <span className="text-[var(--landing-accent)]">
-                        {isSnappingToRail ? "Snapping to rail…" : "Snap to existing rail track"}
-                      </span>
-                    </button>
+                    <AstryxButton
+                      label={isSnappingToRail ? "Snapping to rail…" : "Snap to existing rail track"}
+                      variant="secondary"
+                      icon={<Train aria-hidden />}
+                      isLoading={isSnappingToRail}
+                      isDisabled={isSnappingToRail}
+                      onClick={() => snapGeometryToRail(routeGeometry)}
+                    />
 
                     {snapRailError && (
                       <p className="text-xs text-[var(--landing-red)] bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] border border-[color-mix(in_oklab,var(--landing-red)_24%,transparent)] rounded-none px-3 py-2">
@@ -1961,7 +1927,7 @@ export default function BuilderWizard({
                           setStopQuery(e.target.value);
                           searchStops(e.target.value);
                         }}
-                        className="rounded-none h-10 pr-8"
+                        className="h-10 pr-8"
                         disabled={isEditing || !!pendingBusStop || placingBusStop}
                       />
                       {searching && (
@@ -1969,18 +1935,14 @@ export default function BuilderWizard({
                       )}
                     </div>
                     {onStartPinMode && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-10 shrink-0 rounded-none gap-1.5 px-3 border-[var(--landing-border-2)]"
+                      <AstryxButton
+                        label="Place on map"
+                        className="h-10 shrink-0"
+                        variant="secondary"
+                        icon={<Crosshair aria-hidden />}
                         onClick={startPlaceBusStopOnMap}
-                        disabled={isEditing || !!pendingBusStop || placingBusStop}
-                        title="Place a new stop on the map"
-                      >
-                        <Crosshair className="w-4 h-4" />
-                        <span className="hidden sm:inline text-xs font-medium">Place on map</span>
-                      </Button>
+                        isDisabled={isEditing || !!pendingBusStop || placingBusStop}
+                      />
                     )}
                   </div>
 
@@ -2012,15 +1974,11 @@ export default function BuilderWizard({
                         autoFocus
                       />
                       {onSaveStation && (
-                        <label className="flex items-center gap-2 text-xs text-[var(--landing-muted)] cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            className="rounded-none border-[var(--landing-border-2)]"
-                            checked={savePlacedStopToLibrary}
-                            onChange={(e) => setSavePlacedStopToLibrary(e.target.checked)}
-                          />
-                          Also save to Stations (reuse later)
-                        </label>
+                        <CheckboxInput
+                          label="Save to my station library for reuse"
+                          value={savePlacedStopToLibrary}
+                          onChange={setSavePlacedStopToLibrary}
+                        />
                       )}
                       <div className="flex gap-2 pt-0.5">
                         <Button
@@ -2045,21 +2003,8 @@ export default function BuilderWizard({
                   )}
                 </div>
 
-                {/* Search results */}
                 {stopResults.length > 0 && (
-                  <div className="rounded-none border border-[var(--landing-border)] bg-[var(--landing-elevated)] overflow-hidden">
-                    {stopResults.map((s) => (
-                      <button
-                        key={s.id}
-                        className="w-full flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-[var(--landing-wash)] text-left border-b border-[var(--landing-border)] last:border-0"
-                        onClick={() => addStop(s)}
-                      >
-                        <MapPin className="w-4 h-4 text-[var(--landing-faint)] flex-shrink-0" />
-                        {s.name}
-                        <Plus className="ml-auto w-4 h-4 text-[var(--landing-faint)]" />
-                      </button>
-                    ))}
-                  </div>
+                  <StopSearchResults stops={stopResults} onSelect={addStop} />
                 )}
 
                 {/* Stop list */}
@@ -2110,22 +2055,15 @@ export default function BuilderWizard({
                             <span className="text-xs text-[var(--landing-amber)] font-medium flex-1">
                               Drag points to adjust the route
                             </span>
-                            <button
-                              onClick={handleEditDone}
-                              className="text-xs font-semibold text-[var(--landing-accent)] hover:underline whitespace-nowrap"
-                            >
-                              Done ✓
-                            </button>
+                            <AstryxButton label="Done" variant="ghost" size="sm" onClick={handleEditDone} />
                           </div>
                         ) : (
-                          <button
-                            className="flex items-center gap-2 text-sm text-[var(--landing-ink)] font-medium py-2 px-3 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] hover:bg-[var(--landing-wash)] transition-colors"
+                          <AstryxButton
+                            label="Adjust route on map"
+                            variant="secondary"
+                            icon={<Move aria-hidden />}
                             onClick={handleEditRequest}
-                          >
-                            <Move className="w-4 h-4 text-[var(--landing-faint)]" />
-                            Adjust route on map
-                            <span className="ml-auto text-xs text-[var(--landing-faint)]">few control points</span>
-                          </button>
+                          />
                         )}
                       </>
                     ) : null}
@@ -2152,7 +2090,7 @@ export default function BuilderWizard({
                           setStopQuery(e.target.value);
                           searchStops(e.target.value);
                         }}
-                        className="rounded-none h-10 pr-8"
+                        className="h-10 pr-8"
                         disabled={isEditing || placingTrainStation}
                       />
                       {searching && (
@@ -2160,19 +2098,14 @@ export default function BuilderWizard({
                       )}
                     </div>
                     {onStartPinMode && (
-                      <button
+                      <AstryxButton
+                        label={placingTrainStation ? "Cancel placement" : "Place on map"}
+                        className="h-10 shrink-0"
+                        variant="secondary"
+                        icon={placingTrainStation ? <X aria-hidden /> : <MapPin aria-hidden />}
                         onClick={placingTrainStation ? cancelPlaceTrainStationOnMap : startPlaceTrainStationOnMap}
-                        disabled={isEditing}
-                        title={placingTrainStation ? "Cancel placement" : "Place new station on map"}
-                        className={`flex-shrink-0 flex items-center gap-1.5 rounded-none px-3 text-xs font-medium border transition-colors ${
-                          placingTrainStation
-                            ? "bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] border-[color-mix(in_oklab,var(--landing-amber)_28%,transparent)] text-[var(--landing-amber)]"
-                            : "bg-[var(--landing-elevated)] border-[var(--landing-border-2)] text-[var(--landing-muted)] hover:border-[var(--landing-ink)] hover:text-[var(--landing-ink)]"
-                        }`}
-                      >
-                        <MapPin className="w-3.5 h-3.5" />
-                        {placingTrainStation ? "Cancel" : "Place on map"}
-                      </button>
+                        isDisabled={isEditing}
+                      />
                     )}
                   </div>
                 )}
@@ -2192,65 +2125,30 @@ export default function BuilderWizard({
                       <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
                       {pendingTrainStation.lat.toFixed(4)}, {pendingTrainStation.lon.toFixed(4)}
                     </p>
-                    <input
+                    <Input
                       autoFocus
-                      type="text"
+                      aria-label="Station name"
                       placeholder="Station name (e.g. Guelph Central)"
                       value={pendingTrainStationName}
                       onChange={(e) => setPendingTrainStationName(e.target.value)}
                       onKeyDown={(e) => { if (e.key === "Enter") confirmPendingTrainStation(); }}
-                      className="w-full rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-2.5 py-2 text-sm text-[var(--landing-ink)] outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/30"
                     />
-                    <label className="flex items-center gap-2 text-xs text-[var(--landing-muted)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={saveTrainStationToLibrary}
-                        onChange={(e) => setSaveTrainStationToLibrary(e.target.checked)}
-                        className="rounded-none"
+                    {onSaveStation && (
+                      <CheckboxInput
+                        label="Save to my station library for reuse"
+                        value={saveTrainStationToLibrary}
+                        onChange={setSaveTrainStationToLibrary}
                       />
-                      Save to my station library for reuse
-                    </label>
-                    <div className="flex gap-2 pt-0.5">
-                      <button
-                        onClick={cancelPlaceTrainStationOnMap}
-                        className="flex-1 rounded-none border border-[var(--landing-border-2)] py-1.5 text-xs font-medium text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={confirmPendingTrainStation}
-                        className="flex-1 rounded-none bg-[var(--landing-accent)] py-1.5 text-xs font-medium text-white hover:opacity-90"
-                      >
-                        Add to route
-                      </button>
+                    )}
+                    <div className="flex justify-end gap-2 pt-0.5">
+                      <AstryxButton label="Cancel" variant="secondary" size="sm" onClick={cancelPlaceTrainStationOnMap} />
+                      <AstryxButton label="Add to route" variant="primary" size="sm" onClick={confirmPendingTrainStation} />
                     </div>
                   </div>
                 )}
 
-                {/* Search results — custom stations first, then GO stops */}
                 {stopResults.length > 0 && !pendingTrainStation && (
-                  <div className="rounded-none border border-[var(--landing-border)] bg-[var(--landing-elevated)] overflow-hidden">
-                    {stopResults.map((s) => {
-                      const isCustom = s.id.startsWith("station:");
-                      return (
-                        <button
-                          key={s.id}
-                          className="w-full flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-[var(--landing-wash)] text-left border-b border-[var(--landing-border)] last:border-0"
-                          onClick={() => addStop(s)}
-                        >
-                          {isCustom
-                            ? <Train className="w-4 h-4 text-[var(--landing-accent)] flex-shrink-0" />
-                            : <MapPin className="w-4 h-4 text-[var(--landing-faint)] flex-shrink-0" />
-                          }
-                          <span className="flex-1 truncate">{s.name}</span>
-                          {isCustom && (
-                            <span className="text-[10px] text-[var(--landing-accent)] bg-[var(--landing-wash)] rounded-none px-1.5 py-0.5 font-medium">saved</span>
-                          )}
-                          <Plus className="w-4 h-4 text-[var(--landing-faint)] flex-shrink-0" />
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <StopSearchResults stops={stopResults} onSelect={addStop} />
                 )}
 
                 {stops.length > 0 && (
@@ -3076,7 +2974,7 @@ export default function BuilderWizard({
           {stepIndex > 0 && (
             <Button
               variant="outline"
-              className="rounded-none px-3"
+              className="px-3"
               icon={<ArrowLeft className="size-4" aria-hidden />}
               onClick={() => {
                 if (isDrawing) onCancelDraw();
@@ -3092,7 +2990,7 @@ export default function BuilderWizard({
 
           {step !== "review" ? (
             <Button
-              className="rounded-none flex-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
+              className="min-w-0 flex-1"
               endContent={<ArrowRight className="size-4" aria-hidden />}
               disabled={
                 (step === "draw" && (!routeGeometry || isDrawing || isSnappingToRail))
@@ -3109,7 +3007,7 @@ export default function BuilderWizard({
             </Button>
           ) : (
             <Button
-              className="rounded-none flex-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
+              className="min-w-0 flex-1"
               onClick={handleSave}
               icon={<Check className="size-4" aria-hidden />}
             >

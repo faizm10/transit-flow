@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import mapboxgl from "mapbox-gl";
 import { Loader2, MapPinOff } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 import { MapHandle } from "@/components/Map";
@@ -14,6 +15,7 @@ import DesignPanel, { type DesignTab } from "@/components/panels/DesignPanel";
 import ScheduleModal from "@/components/panels/ScheduleModal";
 import TestRouteModal from "@/components/panels/TestRouteModal";
 import TestPanel from "@/components/panels/TestPanel";
+import MapCameraControls from "@/components/map/MapCameraControls";
 import MapNav, { MOBILE_NAV_OFFSET, type MapStep } from "@/components/map/MapNav";
 import NetworkImpactModal from "@/components/panels/NetworkImpactModal";
 import JourneyTestMapBar from "@/components/overlays/JourneyTestMapBar";
@@ -132,7 +134,8 @@ function MapPageContent() {
   const [mode, setMode] = useState<Mode>(null);
   const [selectedStation, setSelectedStation] = useState<StopSearchResult | null>(null);
   const [timetableRoute, setTimetableRoute] = useState<EnrichedRoute | null>(null);
-  const [mapLoaded, setMapLoaded] = useState(false);
+  const [cameraMap, setCameraMap] = useState<mapboxgl.Map | null>(null);
+  const mapLoaded = cameraMap !== null;
   const [hoveredRoute, setHoveredRoute] = useState<{ shortName: string; variantId: string } | null>(null);
   const [clickedRoute, setClickedRoute] = useState<ClickedRoute | null>(null);
   const [shareTarget, setShareTarget] = useState<CustomRoute | null>(null);
@@ -512,12 +515,12 @@ function MapPageContent() {
   }, [mapLoaded, routeFilters]);
 
   // ── Map event handlers ──────────────────────────────────────────────────
-  const handleMapLoad = useCallback((_map: mapboxgl.Map) => {
-    setMapLoaded(true);
+  const handleMapLoad = useCallback((map: mapboxgl.Map) => {
+    setCameraMap(map);
   }, []);
 
   const handleMapDestroy = useCallback(() => {
-    setMapLoaded(false);
+    setCameraMap(null);
   }, []);
 
   useEffect(() => {
@@ -1009,6 +1012,7 @@ function MapPageContent() {
           aria-hidden
           className="pointer-events-none absolute inset-0 hidden bg-[#0a1512]/35 dark:block"
         />
+        {cameraMap && <MapCameraControls map={cameraMap} />}
       </div>
 
       {/* ── Steps: Explore → Design → Test → Share ──────────────────────── */}
@@ -1087,12 +1091,9 @@ function MapPageContent() {
             }`
           }
         >
-          <div
-            className={
-              mode === "build"
-                ? "tf-map-panel flex h-full min-h-0 flex-col overflow-hidden"
-                : "tf-map-panel flex min-h-0 flex-col overflow-hidden max-md:max-h-[55dvh]"
-            }
+          <Card
+            padding={0}
+            className={`flex min-h-0 flex-col overflow-hidden shadow-md ${mode === "build" ? "h-full" : "max-md:max-h-[55dvh]"}`}
           >
             {mode === "browse" && (
               <BrowsePanel
@@ -1178,7 +1179,7 @@ function MapPageContent() {
                   onDeleteStation={deleteStation}
                 />
               )}
-          </div>
+          </Card>
         </div>
       )}
 
