@@ -2,16 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { UserCircle } from "lucide-react";
-import { CornerButton } from "@/components/marketing/spec";
-
-const MAP = "/map";
 
 interface SessionUser {
   name?: string | null;
-  image?: string | null;
 }
+
+const link =
+  "text-sm text-[var(--landing-muted)] outline-offset-2 transition-colors hover:text-[var(--landing-ink)] focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]";
 
 /**
  * Client component — fetches /api/auth/session after hydration so the header
@@ -31,45 +28,25 @@ export default function HeaderUserSection() {
       .catch(() => setReady(true));
   }, []);
 
-  // Invisible placeholder prevents layout shift while loading
   if (!ready) {
-    return <div style={{ width: 132, height: 38 }} aria-hidden />;
+    return <span className="inline-block h-5 w-12" aria-hidden />;
   }
 
   if (user) {
     return (
-      <div className="flex items-center gap-2">
-        <CornerButton href={MAP} solid>
-          Open map →
-        </CornerButton>
-        <Link
-          href="/account"
-          aria-label={`Account — ${user.name ?? "signed in"}`}
-          className="flex items-center gap-2 border border-[var(--landing-border)] px-2.5 py-[0.55rem] font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--landing-fg)] transition-colors hover:border-[var(--landing-border-2)]"
-        >
-          {user.image ? (
-            <Image
-              src={user.image}
-              alt=""
-              width={20}
-              height={20}
-              className="h-5 w-5 object-cover"
-            />
-          ) : (
-            <UserCircle className="h-4 w-4 text-[var(--landing-faint)]" />
-          )}
-          <span className="hidden max-w-[110px] truncate sm:inline">{user.name}</span>
-        </Link>
-      </div>
+      <Link
+        href="/account"
+        aria-label={`Account — ${user.name ?? "signed in"}`}
+        className={`${link} max-w-[9rem] truncate`}
+      >
+        {user.name ?? "Account"}
+      </Link>
     );
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <CornerButton href="/auth/signin">Sign in</CornerButton>
-      <CornerButton href={MAP} solid>
-        Open map →
-      </CornerButton>
-    </div>
+    <Link href="/auth/signin" className={link}>
+      Sign in
+    </Link>
   );
 }
