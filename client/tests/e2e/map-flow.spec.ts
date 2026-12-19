@@ -80,7 +80,7 @@ test("Explore opens the schedule-based simulator and its route picker", async ({
   await page.getByRole("button", { name: "Simulate GO service" }).click();
   await expect(page.getByRole("heading", { name: "Simulate scheduled service" })).toBeVisible();
   await expect(page.getByText(/Vehicle positions are simulated/)).toBeVisible();
-  await page.getByRole("button", { name: /selected routes/ }).click();
+  await page.getByRole("button", { name: "Choose simulation routes" }).click();
   await expect(page.getByRole("dialog", { name: "Simulation routes" })).toBeVisible();
 });
 
