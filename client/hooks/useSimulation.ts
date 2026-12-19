@@ -52,6 +52,7 @@ export function useSimulation(customRoutes: CustomRoute[] = []) {
   const hasEverLoadedRef = useRef<boolean>(false);
 
   const rafRef = useRef<number | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
   const lastTimestampRef = useRef<number | null>(null);
 
   // ── Animation loop ─────────────────────────────────────────────────────────
@@ -82,7 +83,10 @@ export function useSimulation(customRoutes: CustomRoute[] = []) {
   }, [state.playing, tick]);
 
   useEffect(() => {
-    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      requestRef.current?.abort();
+    };
   }, []);
 
   // ── Controls ───────────────────────────────────────────────────────────────
@@ -91,6 +95,7 @@ export function useSimulation(customRoutes: CustomRoute[] = []) {
   }, []);
 
   const clearSimulation = useCallback(() => {
+    requestRef.current?.abort();
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     shapeCachesRef.current.clear();
     hasEverLoadedRef.current = false;
@@ -115,6 +120,9 @@ export function useSimulation(customRoutes: CustomRoute[] = []) {
   // ── Load simulation ────────────────────────────────────────────────────────
   const loadSimulation = useCallback(
     async (params?: { routes?: string[]; startHour?: number; date?: string }) => {
+      requestRef.current?.abort();
+      const controller = new AbortController();
+      requestRef.current = controller;
       const routes = params?.routes ?? selectedRoutes;
       const hour  = params?.startHour ?? startHour;
       const start = startHourToHHMM(hour);
@@ -139,10 +147,11 @@ export function useSimulation(customRoutes: CustomRoute[] = []) {
 
         if (goRoutes.length > 0) {
           const url = buildSimulationUrl({ routes: goRoutes, start, date: d });
-          const res = await fetch(url);
+          const res = await fetch(url, { signal: controller.signal });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           data = await res.json();
         }
+        if (controller.signal.aborted) return;
         const trips = [...data.trips, ...customTrips];
 
         // Pre-compute shape caches for all trips (done once, not per frame)
@@ -163,6 +172,7 @@ export function useSimulation(customRoutes: CustomRoute[] = []) {
           loading: false,
         }));
       } catch (err) {
+        if (controller.signal.aborted) return;
         setState((prev) => ({
           ...prev,
           loading: false,
@@ -172,6 +182,14 @@ export function useSimulation(customRoutes: CustomRoute[] = []) {
     },
     [selectedRoutes, startHour, date, customRoutes]
   );
+
+  function selectGoRoutes() {
+    clearSimulation();
+    setSelectedRoutes((previous) => {
+      const goRoutes = previous.filter((route) => getCustomRouteIdFromSelection(route) === null);
+      return goRoutes.length ? goRoutes : DEFAULT_ROUTES;
+    });
+  }
 
   // ── Computed (called every render during animation) ────────────────────────
   const activeVehicles: ActiveVehicle[] = getActiveVehicles(
@@ -196,6 +214,7 @@ export function useSimulation(customRoutes: CustomRoute[] = []) {
     hasEverLoaded: hasEverLoadedRef.current,
     activeVehicles,
     setSelectedRoutes,
+    selectGoRoutes,
     setDate,
     setStartHour,
     setCurrentTime,

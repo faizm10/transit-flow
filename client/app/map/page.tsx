@@ -947,11 +947,13 @@ function MapPageContent() {
     handleModeToggle(step === "explore" ? "browse" : step === "design" ? "build" : "test");
   };
 
-  // Simulate from the Test panel: add the route to the selection, then open the simulator.
   const simulateRoute = (routeId: string | null) => {
     if (routeId) {
+      sim.clearSimulation();
       const code = customRouteSelectionId(routeId);
       if (!sim.selectedRoutes.includes(code)) sim.setSelectedRoutes([...sim.selectedRoutes, code]);
+    } else {
+      sim.selectGoRoutes();
     }
     handleModeToggle("simulate");
   };
@@ -1051,7 +1053,7 @@ function MapPageContent() {
       {panelOpen && (
         <div
           className={
-            `absolute z-20 max-md:inset-x-2 max-md:top-auto max-md:w-auto ${MOBILE_NAV_OFFSET} max-md:mb-2 ${
+            `absolute z-20 flex flex-col max-md:inset-x-2 max-md:top-auto max-md:w-auto ${MOBILE_NAV_OFFSET} max-md:mb-2 ${
               mode === "build"
                 ? "left-4 top-20 bottom-4 w-[25rem] max-w-[calc(100vw-2rem)] max-md:h-[62dvh]"
                 : "left-4 top-20 w-72 max-h-[calc(100dvh-5.5rem)] overflow-hidden max-md:max-h-[55dvh]"
@@ -1087,6 +1089,7 @@ function MapPageContent() {
                 onTestCustomRoute={openRouteTest}
                 onCheckNetworkImpact={setImpactRouteId}
                 onOpenTimetables={() => handleModeToggle("schedule")}
+                onOpenSimulation={() => simulateRoute(null)}
                 onOpenRouteTimetable={setTimetableRoute}
                 onExtendRoute={(shortName) => {
                   setClickedRoute(null);
