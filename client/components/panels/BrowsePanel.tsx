@@ -464,9 +464,9 @@ export default function BrowsePanel({
         </TabsContent>
       </Tabs>
       )}
-      <footer className="grid shrink-0 grid-cols-2 gap-1 border-t border-[var(--landing-border)] px-2 py-1.5">
-        <Button label="Timetables" variant="ghost" size="sm" icon={<CalendarClock aria-hidden />} className="min-w-0 px-1" onClick={onOpenTimetables} />
-        <Button label="Simulate GO service" variant="ghost" size="sm" icon={<Play aria-hidden />} className="min-w-0 whitespace-normal px-1" onClick={onOpenSimulation} />
+      <footer className="grid shrink-0 grid-cols-2 gap-2 border-t border-[var(--landing-border)] px-2 py-2">
+        <Button label="Timetables" variant="ghost" size="sm" icon={<CalendarClock aria-hidden />} className="h-9 justify-center gap-2 px-3" onClick={onOpenTimetables} />
+        <Button label="Simulate GO service" variant="ghost" size="sm" icon={<Play aria-hidden />} className="h-9 justify-center gap-2 px-3" onClick={onOpenSimulation} />
       </footer>
     </div>
   );
