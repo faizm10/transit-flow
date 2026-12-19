@@ -20,7 +20,6 @@ export const metadata: Metadata = {
 
 import { Check, Minus, X } from "lucide-react";
 import {
-  MAP,
   METRICS,
   FEATURES,
   STEPS,
@@ -30,6 +29,7 @@ import {
   COMPARISON_DATA,
   type CellVal,
 } from "@/constants";
+import { MAP_LINKS } from "@/lib/mapLinks";
 import MarketingShell from "@/components/marketing/MarketingShell";
 import MarketingHeader from "@/components/marketing/MarketingHeader";
 import MarketingFooter from "@/components/marketing/MarketingFooter";
@@ -116,7 +116,7 @@ export default function LandingPage() {
       <section className="border-b border-[var(--landing-border)] px-5 pb-16 pt-20 lg:px-8 lg:pb-20 lg:pt-28">
         <div className="mx-auto max-w-3xl">
           <FadeUp>
-            <Eyebrow>Live GTFS · GO Transit</Eyebrow>
+            <Eyebrow>GO Transit planning workspace</Eyebrow>
           </FadeUp>
 
           <FadeUp delay={0.08}>
@@ -130,18 +130,17 @@ export default function LandingPage() {
 
           <FadeUp delay={0.16}>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-[var(--landing-muted)]">
-              Explore GO Transit routes, compare schedules, sketch service
-              changes, and simulate network flow, all in one browser-based
-              workspace.
+              Find GO routes, stations, and departure times. Sketch your own
+              transit line and see how it could run alongside existing service.
             </p>
           </FadeUp>
 
           <FadeUp delay={0.24}>
             <div className="mt-9 flex flex-wrap items-center gap-3">
-              <CornerButton href={MAP} solid>
-                Open the map →
+              <CornerButton href={MAP_LINKS.exploreNetwork} solid>
+                Explore GO routes
               </CornerButton>
-              <CornerButton href="/blog">Read the blog</CornerButton>
+              <CornerButton href={MAP_LINKS.designFresh}>Design a route</CornerButton>
             </div>
           </FadeUp>
         </div>
@@ -269,7 +268,7 @@ export default function LandingPage() {
                 Everything a planner needs. Nothing they don&apos;t.
               </h2>
             </div>
-            <CornerButton href={MAP}>Explore the workspace →</CornerButton>
+            <CornerButton href={MAP_LINKS.exploreNetwork}>Explore the workspace →</CornerButton>
           </div>
 
           <div className="grid border-t border-l border-[var(--landing-border)] sm:grid-cols-2 lg:grid-cols-3">
@@ -402,26 +401,20 @@ export default function LandingPage() {
         <div className="mx-auto max-w-2xl">
           <Eyebrow>Get started</Eyebrow>
           <h2 className={`mt-4 ${sectionHeading}`}>
-            Start exploring the future of transit planning.
+            Open the GO network.
           </h2>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--landing-muted)]">
-            The full GO Transit network, free in your browser: live GTFS, a
-            drawing canvas, schedule analysis, and a simulation engine.
+            Browse an existing line or sketch your own route. You can start without an account.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <CornerButton href={MAP} solid>
-              Open the map →
+            <CornerButton href={MAP_LINKS.exploreNetwork} solid>
+              Explore GO routes
             </CornerButton>
-            <CornerButton
-              href="https://github.com/faizm10/transit-flow"
-              target="_blank"
-            >
-              View on GitHub
-            </CornerButton>
+            <CornerButton href={MAP_LINKS.designFresh}>Design a route</CornerButton>
           </div>
           <SpecMeta
             className="mt-8 block"
-            items={["Open source", "No account required", "MIT licensed"]}
+            items={["Open source", "MIT licensed"]}
           />
         </div>
       </section>

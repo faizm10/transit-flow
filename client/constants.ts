@@ -40,7 +40,7 @@ export const FEATURES = [
   },
   {
     icon: PlayCircle,
-    title: "Simulation HUD",
+    title: "Service simulation",
     body: "Animate the entire network or a single custom route. Scrub through any hour of the day.",
   },
 ] as const;
@@ -48,23 +48,23 @@ export const FEATURES = [
 export const STEPS = [
   {
     n: "01",
-    title: "Connect GTFS data",
-    body: "The full GO Transit network loads instantly: stops, trips, shapes, and frequencies, all derived from the live GTFS feed.",
+    title: "Find a route or station",
+    body: "Search by name or route number, or select a line on the map.",
   },
   {
     n: "02",
-    title: "Explore routes visually",
-    body: "Browse any of the 45+ routes on an interactive map. Click a line to inspect its stops, trip count, and corridor.",
+    title: "Check stops and timetables",
+    body: "Open a selected line’s stops, departure times, or service patterns.",
   },
   {
     n: "03",
-    title: "Compare service patterns",
-    body: "Switch to Schedules mode to compare headways across lines or examine departure times at any stop.",
+    title: "Design a change",
+    body: "Extend a GO line or sketch a new bus or train route and set how often it runs.",
   },
   {
     n: "04",
-    title: "Simulate network changes",
-    body: "Draw a new route, set its schedule, then watch it run alongside the live GO network in the simulation engine.",
+    title: "Simulate scheduled service",
+    body: "Choose a date and start time to watch how GO service and your own routes could run.",
   },
 ] as const;
 
