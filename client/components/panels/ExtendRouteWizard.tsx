@@ -327,11 +327,16 @@ export default function ExtendRouteWizard({
       setBaseStopsLoading(false);
       return;
     }
+    const controller = new AbortController();
     setBaseStopsLoading(true);
-    fetch(`/api/variant-stops?variant_id=${encodeURIComponent(selectedVariantId)}`)
-      .then((r) => r.json())
-      .then((d) => {
-        const stops: GTFSStop[] = d.stops ?? [];
+    fetch(`/api/variant-stops?variant_id=${encodeURIComponent(selectedVariantId)}`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not load base stops");
+        return response.json();
+      })
+      .then((data: { stops?: GTFSStop[] }) => {
+        if (controller.signal.aborted) return;
+        const stops = data.stops ?? [];
         setBaseStops(stops);
         setBranchStopIndex(stops.length > 0 ? stops.length - 1 : null);
         setExcludedBaseStopKeys([]);
@@ -340,6 +345,7 @@ export default function ExtendRouteWizard({
         setBaseStopsLoading(false);
       })
       .catch(() => {
+        if (controller.signal.aborted) return;
         setBaseStops([]);
         setBranchStopIndex(null);
         setExcludedBaseStopKeys([]);
@@ -347,6 +353,7 @@ export default function ExtendRouteWizard({
         setRangeEndIndex(null);
         setBaseStopsLoading(false);
       });
+    return () => controller.abort();
   }, [selectedVariantId]);
 
   // ── Pre-fill name when route/suffix/extensionStops changes ────────────────

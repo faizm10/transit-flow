@@ -216,7 +216,7 @@ test("Extend preserves route selection and restores a skipped base stop", async 
   await page.getByRole("button", { name: /Kitchener/ }).first().click();
   await expect(page.getByRole("progressbar", { name: "Route extension progress" })).toHaveAttribute("aria-valuenow", "2");
   await expect(page.getByRole("combobox", { name: "Base branch" })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Start extension from stop" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /^Start extension from stop/ })).toBeEnabled();
   const baseStops = page.getByRole("list", { name: "Base stops" });
   const firstSkip = baseStops.getByRole("button", { name: /^Skip / }).first();
   await firstSkip.click();
