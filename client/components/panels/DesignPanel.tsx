@@ -21,7 +21,7 @@ interface DesignPanelProps {
     onChange: (coords: [number, number][]) => void
   ) => void;
   onEditDone: () => void;
-  onPreviewRoute: (coords: [number, number][], color: string) => void;
+  onPreviewRoute: (coords: [number, number][], color: string, frameStops?: CustomStop[]) => boolean;
   onClearPreview: () => void;
   onStartPinMode: (cb: (lat: number, lon: number) => void) => void;
   onStopPinMode: () => void;

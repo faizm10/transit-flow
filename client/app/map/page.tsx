@@ -126,6 +126,7 @@ function MapPageContent() {
   const searchParams = useSearchParams();
 
   const mapRef = useRef<MapHandle | null>(null);
+  const designPanelRef = useRef<HTMLDivElement>(null);
   /** After user turns off Explore/Design/etc., bare /map must not auto-reopen Explore. */
   const suppressBareMapExploreAutoRef = useRef(false);
   const [mode, setMode] = useState<Mode>(null);
@@ -650,9 +651,34 @@ function MapPageContent() {
     mapRef.current?.stopEdit();
   }, []);
 
-  const handlePreviewRoute = useCallback((coords: [number, number][], color: string) => {
+  const handlePreviewRoute = useCallback((coords: [number, number][], color: string, frameStops?: CustomStop[]) => {
+    const map = mapRef.current?.getMap();
+    if (!map || !mapLoaded) return false;
+
     mapRef.current?.showPreviewRoute(coords, color);
-  }, []);
+    const panel = designPanelRef.current?.getBoundingClientRect();
+    if (!frameStops?.length || !panel) return true;
+
+    const bounds = new mapboxgl.LngLatBounds();
+    for (const stop of frameStops) bounds.extend([stop.lon, stop.lat]);
+    const viewport = map.getContainer().getBoundingClientRect();
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    const padding = {
+      top: mobile ? 56 : 80,
+      bottom: mobile ? Math.ceil(viewport.bottom - panel.top + 16) : 48,
+      left: mobile ? 32 : Math.ceil(panel.right - viewport.left + 32),
+      right: 48,
+    };
+    if (viewport.width - padding.left - padding.right >= 32 && viewport.height - padding.top - padding.bottom >= 32) {
+      map.fitBounds(bounds, {
+        padding,
+        retainPadding: false,
+        maxZoom: 13,
+        duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600,
+      });
+    }
+    return true;
+  }, [mapLoaded]);
 
   const handleClearPreview = useCallback(() => {
     mapRef.current?.clearPreviewRoute();
@@ -1052,6 +1078,7 @@ function MapPageContent() {
       {/* ── Left side panel ─────────────────────────────────────────────── */}
       {panelOpen && (
         <div
+          ref={mode === "build" ? designPanelRef : undefined}
           className={
             `absolute z-20 flex flex-col max-md:inset-x-2 max-md:top-auto max-md:w-auto ${MOBILE_NAV_OFFSET} max-md:mb-2 ${
               mode === "build"

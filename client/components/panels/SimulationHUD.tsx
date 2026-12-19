@@ -249,8 +249,9 @@ export default function SimulationHUD({
             onClick={() => onLoadSimulation({ startHour })}
             disabled={selectedRoutes.length === 0}
             aria-describedby={dataSourceId}
+            icon={<Play className="size-4" aria-hidden />}
           >
-            <Play className="w-4 h-4 mr-2" /> Start simulation
+            Start simulation
           </Button>
 
           <p id={dataSourceId} className="mt-2 text-center text-xs text-[var(--landing-muted)]">
