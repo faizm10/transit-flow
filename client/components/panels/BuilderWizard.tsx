@@ -57,7 +57,7 @@ interface BuilderWizardProps {
   /** Called when the wizard exits drag-edit mode. */
   onEditDone: () => void;
   /** Show a live preview of the route on the map. */
-  onPreviewRoute: (coords: [number, number][], color: string) => void;
+  onPreviewRoute: (coords: [number, number][], color: string, frameStops?: CustomStop[]) => boolean;
   /** Remove the map preview. */
   onClearPreview: () => void;
   onCancel: () => void;
@@ -997,6 +997,7 @@ export default function BuilderWizard({
   const [routeError, setRouteError] = useState<string | null>(null);
   const [routeWarnings, setRouteWarnings] = useState<string[]>([]);
   const [isEditing, setIsEditing] = useState(false);
+  const framedStopsRef = useRef<string | null>(null);
 
   /** Rail + misc; bus stop-based fetch uses `lastBusStopDirectionsKeyRef` so edited geometry does not retrigger it. */
   const lastFetchKeyRef = useRef<string>("");
@@ -1278,12 +1279,17 @@ export default function BuilderWizard({
 
   // ── Sync route geometry to map preview ───────────────────────────────────
   useEffect(() => {
-    if (routeGeometry && routeGeometry.length >= 2 && !isEditing) {
-      onPreviewRoute(routeGeometry, color);
+    if (routeGeometry && routeGeometry.length >= 2 && !isEditing && !isDrawing) {
+      const stopsKey = stops.map(({ lon, lat }) => `${lon},${lat}`).join("|");
+      const frameStops = stops.length >= 2 && stopsKey !== framedStopsRef.current ? stops : undefined;
+      if (onPreviewRoute(routeGeometry, color, frameStops) && frameStops) {
+        framedStopsRef.current = stopsKey;
+      }
     } else if (!routeGeometry) {
+      framedStopsRef.current = null;
       onClearPreview();
     }
-  }, [routeGeometry, color, isEditing, onPreviewRoute, onClearPreview]);
+  }, [routeGeometry, color, isEditing, isDrawing, stops, onPreviewRoute, onClearPreview]);
 
   // ── Clear preview on unmount ──────────────────────────────────────────────
   useEffect(() => {
@@ -2262,8 +2268,9 @@ export default function BuilderWizard({
                     variant="outline"
                     onClick={() => { setStep("draw"); onDrawRequest(); }}
                     className="self-start"
+                    icon={<Pencil className="size-4" aria-hidden />}
                   >
-                    <Pencil className="size-4" aria-hidden /> Draw track first
+                    Draw track first
                   </Button>
                 )}
               </>
@@ -3069,7 +3076,8 @@ export default function BuilderWizard({
           {stepIndex > 0 && (
             <Button
               variant="outline"
-              className="rounded-none flex-1"
+              className="rounded-none px-3"
+              icon={<ArrowLeft className="size-4" aria-hidden />}
               onClick={() => {
                 if (isDrawing) onCancelDraw();
                 if (isEditing) handleEditDone();
@@ -3078,13 +3086,14 @@ export default function BuilderWizard({
                 setStep(steps[stepIndex - 1]);
               }}
             >
-              <ArrowLeft className="w-4 h-4 mr-1" /> Back
+              Back
             </Button>
           )}
 
           {step !== "review" ? (
             <Button
               className="rounded-none flex-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
+              endContent={<ArrowRight className="size-4" aria-hidden />}
               disabled={
                 (step === "draw" && (!routeGeometry || isDrawing || isSnappingToRail))
                 || (step === "stops" && (stops.length < 2 || Boolean(placingStop)))
@@ -3097,14 +3106,14 @@ export default function BuilderWizard({
               }}
             >
               {STEP_TITLES[nextStep]}
-              <ArrowRight className="w-4 h-4 ml-1" aria-hidden />
             </Button>
           ) : (
             <Button
               className="rounded-none flex-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
               onClick={handleSave}
+              icon={<Check className="size-4" aria-hidden />}
             >
-              <Check className="w-4 h-4 mr-1" /> Save route
+              Save route
             </Button>
           )}
         </div>

@@ -31,8 +31,11 @@ type SharedButtonProps = {
 
 function Button({
   children, className, variant = "default", size = "default", disabled,
-  "aria-label": ariaLabel, title, type = "button", ...props
-}: Omit<ComponentProps<"button">, keyof SharedButtonProps | "value"> & SharedButtonProps) {
+  "aria-label": ariaLabel, title, type = "button", icon, endContent, ...props
+}: Omit<ComponentProps<"button">, keyof SharedButtonProps | "value"> & SharedButtonProps & {
+  icon?: ReactNode;
+  endContent?: ReactNode;
+}) {
   const iconOnly = size.startsWith("icon");
   return (
     <AstryxButton
@@ -45,7 +48,8 @@ function Button({
       className={cn(!iconOnly && "shrink-0", variant === "default" && "bg-brand text-brand-foreground hover:brightness-95", className)}
       isDisabled={disabled}
       isIconOnly={iconOnly}
-      icon={iconOnly ? children : undefined}
+      icon={iconOnly ? children : icon}
+      endContent={endContent}
     >
       {iconOnly ? undefined : children}
     </AstryxButton>
