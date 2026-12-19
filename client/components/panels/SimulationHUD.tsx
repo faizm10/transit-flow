@@ -212,7 +212,7 @@ export default function SimulationHUD({
             <p className="text-xs text-[var(--landing-red)] mb-3 bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] rounded-none px-3 py-2">{error}</p>
           )}
 
-          <Button variant="outline" ref={routePickerTrigger} onClick={() => setRoutePickerOpen(true)} aria-haspopup="dialog" aria-expanded={routePickerOpen} className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-3 py-2 text-sm font-medium text-[var(--landing-ink)] transition-colors hover:bg-[var(--landing-wash)]">
+          <Button variant="outline" ref={routePickerTrigger} onClick={() => setRoutePickerOpen(true)} aria-label="Choose simulation routes" aria-haspopup="dialog" aria-expanded={routePickerOpen} className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-3 py-2 text-sm font-medium text-[var(--landing-ink)] transition-colors hover:bg-[var(--landing-wash)]">
               <Bus className="h-4 w-4 text-[var(--landing-muted)]" />
               {selectedRoutes.length} selected route{selectedRoutes.length !== 1 ? "s" : ""}
               <ChevronDown className="h-3.5 w-3.5 text-[var(--landing-faint)]" />
@@ -279,7 +279,7 @@ export default function SimulationHUD({
       <div className="tf-map-panel px-3 py-2">
         {/* Row 1: routes · clock · controls */}
         <div className="flex items-center gap-2">
-          <Button variant="outline" ref={routePickerTrigger} onClick={() => setRoutePickerOpen(true)} aria-haspopup="dialog" aria-expanded={routePickerOpen} className="inline-flex max-w-[40%] shrink-0 items-center gap-1 rounded-none border border-[var(--landing-border-2)]/90 bg-[var(--landing-wash)]/90 py-1 pl-2 pr-1.5 text-[11px] font-semibold text-[var(--landing-ink)] transition-colors hover:border-[var(--landing-border-2)] hover:bg-[var(--landing-wash)] sm:max-w-[46%]">
+          <Button variant="outline" ref={routePickerTrigger} onClick={() => setRoutePickerOpen(true)} aria-label="Choose simulation routes" aria-haspopup="dialog" aria-expanded={routePickerOpen} className="inline-flex max-w-[40%] shrink-0 items-center gap-1 rounded-none border border-[var(--landing-border-2)]/90 bg-[var(--landing-wash)]/90 py-1 pl-2 pr-1.5 text-[11px] font-semibold text-[var(--landing-ink)] transition-colors hover:border-[var(--landing-border-2)] hover:bg-[var(--landing-wash)] sm:max-w-[46%]">
               {selectedHasBus ? <Bus className="h-3.5 w-3.5 text-[var(--landing-muted)]" /> : <Train className="h-3.5 w-3.5 text-[var(--landing-muted)]" />}
               <span className="truncate">{selectedRoutes.length} routes</span>
               <ChevronDown className="h-3 w-3 shrink-0 text-[var(--landing-faint)]" />
