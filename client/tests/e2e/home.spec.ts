@@ -22,7 +22,7 @@ test("workspace shell renders", async ({ page }) => {
   // guards a real regression: the shell is a Server Component and the nav is a
   // Client Component, and passing icon components across that boundary made
   // every request 500 while the build still passed.
-  await expect(page.getByRole("heading", { name: "Datasets" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Datasets", level: 1 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Workspace" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Map" })).toHaveAttribute(
     "href",
