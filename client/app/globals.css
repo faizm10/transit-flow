@@ -594,47 +594,7 @@ html { color-scheme: light; }
   color: #005c26;
 }
 
-/* Simulation HUD — compact scrubber (used by SimulationHUD.tsx) */
-.sim-hud-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 5px;
-  background: transparent;
-  cursor: pointer;
-}
-.sim-hud-slider::-webkit-slider-runnable-track {
-  height: 5px;
-  border-radius: 9999px;
-  background: rgb(226 232 240);
-}
-.sim-hud-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 13px;
-  height: 13px;
-  margin-top: -4px;
-  border-radius: 9999px;
-  background: #007a33;
-  border: 2px solid white;
-  box-shadow: 0 1px 4px rgb(15 23 42 / 0.2);
-}
-.sim-hud-slider::-moz-range-track {
-  height: 5px;
-  border-radius: 9999px;
-  background: rgb(226 232 240);
-}
-.sim-hud-slider::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
-  border: 2px solid white;
-  border-radius: 9999px;
-  background: #007a33;
-  box-shadow: 0 1px 4px rgb(15 23 42 / 0.2);
-  cursor: pointer;
-}
-
-/* ── Dark mode: Mapbox controls + popups + HUD slider ───────────────────────
+/* ── Dark mode: Mapbox controls and popups ───────────────────────
    Mapbox renders its own DOM (zoom buttons, attribution) with baked-in light
    styles, and the popup CSS above hard-codes white. Re-skin under `.dark`. */
 .dark .mapboxgl-ctrl-group {
@@ -678,16 +638,6 @@ html { color-scheme: light; }
 .dark .vhp-timing,
 .dark .vhp-row {
   color: var(--landing-muted);
-}
-
-.dark .sim-hud-slider::-webkit-slider-runnable-track,
-.dark .sim-hud-slider::-moz-range-track {
-  background: var(--landing-border-2);
-}
-.dark .sim-hud-slider::-webkit-slider-thumb,
-.dark .sim-hud-slider::-moz-range-thumb {
-  background: var(--landing-accent);
-  border-color: var(--landing-elevated);
 }
 
 @layer base {

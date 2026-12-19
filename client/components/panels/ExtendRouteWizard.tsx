@@ -2,12 +2,20 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
-  ArrowLeft, ArrowRight, Check, Plus, X, MapPin, ChevronUp, ChevronDown, Loader2, Train, Bus,
+  ArrowLeft, ArrowRight, Check, Plus, X, MapPin, ChevronUp, ChevronDown, Loader2,
   Pencil, Move, RotateCcw,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import {
   EnrichedRoute, CustomRoute, CustomStop, CustomSchedule, GTFSStop, ExtensionMeta, CustomStation,
   CustomTimetableTrip, StopTimeEntry,
@@ -319,11 +327,16 @@ export default function ExtendRouteWizard({
       setBaseStopsLoading(false);
       return;
     }
+    const controller = new AbortController();
     setBaseStopsLoading(true);
-    fetch(`/api/variant-stops?variant_id=${encodeURIComponent(selectedVariantId)}`)
-      .then((r) => r.json())
-      .then((d) => {
-        const stops: GTFSStop[] = d.stops ?? [];
+    fetch(`/api/variant-stops?variant_id=${encodeURIComponent(selectedVariantId)}`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not load base stops");
+        return response.json();
+      })
+      .then((data: { stops?: GTFSStop[] }) => {
+        if (controller.signal.aborted) return;
+        const stops = data.stops ?? [];
         setBaseStops(stops);
         setBranchStopIndex(stops.length > 0 ? stops.length - 1 : null);
         setExcludedBaseStopKeys([]);
@@ -332,6 +345,7 @@ export default function ExtendRouteWizard({
         setBaseStopsLoading(false);
       })
       .catch(() => {
+        if (controller.signal.aborted) return;
         setBaseStops([]);
         setBranchStopIndex(null);
         setExcludedBaseStopKeys([]);
@@ -339,6 +353,7 @@ export default function ExtendRouteWizard({
         setRangeEndIndex(null);
         setBaseStopsLoading(false);
       });
+    return () => controller.abort();
   }, [selectedVariantId]);
 
   // ── Pre-fill name when route/suffix/extensionStops changes ────────────────
@@ -754,625 +769,349 @@ export default function ExtendRouteWizard({
   // Render
   // ─────────────────────────────────────────────────────────────────────────
 
+  const rangeOptions = removableBaseStopItems.map(({ stop, index }) => ({
+    value: String(index),
+    label: `${index + 1}. ${stop.stop_name}`,
+  }));
+  const stepLabel = ["Pick a base route", "Branch and add stops", "Name and schedule"][step - 1];
+
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="px-4 pt-4 pb-3 border-b border-[var(--landing-border)]">
+    <div className="flex h-full flex-col">
+      <header className="shrink-0 border-b border-border px-4 pb-3 pt-4">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <button
-              onClick={onCancel}
-              className="p-1 rounded-none hover:bg-[var(--landing-wash)] transition-colors text-[var(--landing-faint)] hover:text-[var(--landing-ink)]"
-              aria-label="Cancel"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <h2 className="truncate font-[family-name:var(--font-hanken)] font-medium text-[var(--landing-ink)] text-base">Extend a GO route</h2>
+          <div>
+            <h2 className="text-base font-medium">Extend a GO route</h2>
+            <p className="text-xs text-muted-foreground">Step {step} / 3 · {stepLabel}</p>
           </div>
-          {onOpenSavedStations && (
-            <button
-              type="button"
-              onClick={onOpenSavedStations}
-              className="shrink-0 text-xs font-medium text-[var(--landing-muted)] underline-offset-2 hover:text-[var(--landing-ink)] hover:underline"
-            >
-              Saved stations
-            </button>
-          )}
+          <div className="flex shrink-0 items-center gap-1">
+            {onOpenSavedStations && (
+              <Button label="Saved stations" variant="ghost" size="sm" onClick={onOpenSavedStations} />
+            )}
+            <IconButton label="Close route extension" icon={<X aria-hidden />} variant="ghost" size="sm" onClick={onCancel} />
+          </div>
         </div>
-        {/* Step indicator */}
-        <div className="flex items-center gap-1.5">
-          {([1, 2, 3] as const).map((s) => (
-            <div
-              key={s}
-              className={`h-1.5 flex-1 rounded-none transition-colors ${
-                s < step ? "bg-[var(--landing-accent)]" : s === step ? "bg-[var(--landing-accent)]" : "bg-[var(--landing-border-2)]"
-              }`}
-            />
-          ))}
-        </div>
-        <p className="font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.08em] text-[var(--landing-faint)] mt-1.5">
-          {step === 1 && "Pick a base route"}
-          {step === 2 && "Branch & add stops"}
-          {step === 3 && "Name & schedule"}
-        </p>
-      </div>
+        <ProgressBar value={step} max={3} label="Route extension progress" isLabelHidden />
+      </header>
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-3">
-
-        {/* ── Step 1: Pick a route ── */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
         {step === 1 && (
           <>
-            <Input
-              placeholder="Search routes..."
-              value={routeQuery}
-              onChange={(e) => setRouteQuery(e.target.value)}
-              className="h-9 text-sm"
-            />
+            <TextInput label="Search base routes" placeholder="Search routes…" isLabelHidden value={routeQuery} onChange={setRouteQuery} width="100%" />
             {routesLoading ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="w-5 h-5 animate-spin text-[var(--landing-faint)]" />
-              </div>
-            ) : (
-              <div className="flex flex-col gap-1.5">
+              <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" aria-hidden /> Loading routes…
+              </p>
+            ) : filteredRoutes.length > 0 ? (
+              <List aria-label="Base routes" density="compact" hasDividers>
                 {filteredRoutes.map((route) => (
-                  <button
+                  <ListItem
                     key={route.route_id}
+                    label={route.long_name || route.short_name}
+                    description={`${route.from_stop} → ${route.to_stop}`}
+                    startContent={<RouteCode color={route.color} code={route.short_name} />}
+                    endContent={<Badge label={`${route.weekly_trips.toLocaleString()}/wk`} />}
                     onClick={() => handleSelectRoute(route)}
-                    className="w-full flex items-center gap-3 p-2.5 rounded-none border border-transparent hover:border-[var(--landing-border-2)] hover:bg-[var(--landing-wash)] text-left transition-colors"
-                  >
-                    <div
-                      className="w-9 h-9 rounded-none flex items-center justify-center text-white font-semibold text-xs flex-shrink-0"
-                      style={{ backgroundColor: route.color }}
-                    >
-                      {route.short_name}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-[var(--landing-ink)] truncate">{route.long_name || route.short_name}</p>
-                      <p className="text-xs text-[var(--landing-faint)] truncate">{route.from_stop} → {route.to_stop}</p>
-                    </div>
-                    <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                        {route.weekly_trips.toLocaleString()}/wk
-                      </Badge>
-                      {route.is_rail ? <Train className="w-3 h-3 text-[var(--landing-faint)]" /> : <Bus className="w-3 h-3 text-[var(--landing-faint)]" />}
-                    </div>
-                  </button>
+                  />
                 ))}
-                {filteredRoutes.length === 0 && !routesLoading && (
-                  <p className="text-sm text-[var(--landing-faint)] text-center py-6">No routes found</p>
-                )}
-              </div>
+              </List>
+            ) : (
+              <p role="status" className="py-4 text-sm text-muted-foreground">No routes found</p>
             )}
           </>
         )}
 
-        {/* ── Step 2: Add extension stops ── */}
         {step === 2 && selectedRoute && (
           <>
-            {/* Base route badge */}
-            <div className="flex items-center gap-2 p-2.5 rounded-none bg-[var(--landing-wash)] border border-[var(--landing-border)]">
-              <div
-                className="w-8 h-8 rounded-none flex items-center justify-center text-white font-semibold text-xs flex-shrink-0"
-                style={{ backgroundColor: selectedRoute.color }}
-              >
-                {selectedRoute.short_name}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-[var(--landing-ink)] truncate">{selectedRoute.long_name}</p>
-                <p className="text-xs text-[var(--landing-faint)]">
-                  Extending from <span className="font-medium">{branchStop?.stop_name ?? "selected stop"}</span>
+            <Card padding={3} variant="muted" className="flex items-center gap-2">
+              <RouteCode color={selectedRoute.color} code={selectedRoute.short_name} />
+              <div className="min-w-0">
+                <p className="text-sm font-medium">{selectedRoute.long_name}</p>
+                <p className="text-xs text-muted-foreground">
+                  Extending from {branchStop?.stop_name ?? "the selected stop"}
                 </p>
               </div>
-            </div>
+            </Card>
 
-            {/* Base branch + branch stop controls */}
-            <div className="flex flex-col gap-2 rounded-none border border-[var(--landing-border)] bg-[var(--landing-elevated)] p-2.5">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--landing-muted)]">Base branch</label>
-                <select
-                  value={selectedVariant?.variant_id ?? ""}
-                  onChange={(e) => {
-                    setSelectedVariantId(e.target.value);
-                    setBaseStops([]);
-                    setBranchStopIndex(null);
-                    setExcludedBaseStopKeys([]);
-                    setRangeStartIndex(null);
-                    setRangeEndIndex(null);
-                    setDirectionInfo(null);
-                    setExtensionGeometry(null);
-                    setIsEditingGeometry(false);
-                    ignoredDrawGeometryRef.current = drawGeometry ?? null;
-                    onEditDone();
-                    onClearPreview();
-                  }}
-                  disabled={selectedRoute.variants.length === 0}
-                  className="h-9 w-full rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-2 text-xs text-[var(--landing-ink)] outline-none focus:border-[var(--landing-accent)]"
-                >
-                  {selectedRoute.variants.map((variant) => (
-                    <option key={variant.variant_id} value={variant.variant_id}>
-                      {variant.label || variant.route_variant || variant.variant_id}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--landing-muted)]">Start extension from stop</label>
-                <select
-                  value={branchStopIndex ?? ""}
-                  onChange={(e) => {
-                    setBranchStopIndex(Number(e.target.value));
-                    setExcludedBaseStopKeys([]);
-                    setRangeStartIndex(null);
-                    setRangeEndIndex(null);
-                    setDirectionInfo(null);
-                    setExtensionGeometry(null);
-                    setIsEditingGeometry(false);
-                    ignoredDrawGeometryRef.current = drawGeometry ?? null;
-                    onEditDone();
-                    onClearPreview();
-                  }}
-                  disabled={baseStopsLoading || baseStops.length === 0}
-                  className="h-9 w-full rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-2 text-xs text-[var(--landing-ink)] outline-none focus:border-[var(--landing-accent)] disabled:bg-[var(--landing-wash)] disabled:text-[var(--landing-faint)]"
-                >
-                  {baseStops.map((stop, index) => (
-                    <option key={`${stop.stop_id}-${index}`} value={index}>
-                      {index + 1}. {stop.stop_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Base stop count note */}
-            {baseStopsLoading ? (
-              <p className="text-xs text-[var(--landing-faint)] flex items-center gap-1">
-                <Loader2 className="w-3 h-3 animate-spin" /> Loading base stops…
-              </p>
-            ) : (
-              <p className="text-xs text-[var(--landing-muted)]">
-                Keeps <span className="font-medium">{includedBaseStops.length} of {baseStopsThroughBranch.length} base stops</span>{" "}
-                through <span className="font-medium">{branchStop?.stop_name ?? "the selected stop"}</span>.
+            <Selector
+              label="Base branch"
+              value={selectedVariant?.variant_id ?? ""}
+              onChange={(id) => {
+                setSelectedVariantId(id);
+                setBaseStops([]);
+                setBranchStopIndex(null);
+                setExcludedBaseStopKeys([]);
+                setRangeStartIndex(null);
+                setRangeEndIndex(null);
+                setDirectionInfo(null);
+                setExtensionGeometry(null);
+                setIsEditingGeometry(false);
+                ignoredDrawGeometryRef.current = drawGeometry ?? null;
+                onEditDone();
+                onClearPreview();
+              }}
+              options={selectedRoute.variants.map((variant) => ({
+                value: variant.variant_id,
+                label: variant.label || variant.route_variant || variant.variant_id,
+              }))}
+              isDisabled={selectedRoute.variants.length === 0}
+              width="100%"
+              size="sm"
+            />
+            <Selector
+              label="Start extension from stop"
+              value={branchStopIndex === null ? "" : String(branchStopIndex)}
+              onChange={(value) => {
+                setBranchStopIndex(Number(value));
+                setExcludedBaseStopKeys([]);
+                setRangeStartIndex(null);
+                setRangeEndIndex(null);
+                setDirectionInfo(null);
+                setExtensionGeometry(null);
+                setIsEditingGeometry(false);
+                ignoredDrawGeometryRef.current = drawGeometry ?? null;
+                onEditDone();
+                onClearPreview();
+              }}
+              options={baseStops.map((stop, index) => ({ value: String(index), label: `${index + 1}. ${stop.stop_name}` }))}
+              isLoading={baseStopsLoading}
+              isDisabled={baseStopsLoading || baseStops.length === 0}
+              width="100%"
+              size="sm"
+              hasSearch
+            />
+            {!baseStopsLoading && (
+              <p className="text-xs text-muted-foreground">
+                Keeps {includedBaseStops.length} of {baseStopsThroughBranch.length} base stops through {branchStop?.stop_name ?? "the selected stop"}.
               </p>
             )}
 
             {isRailExtension && (
-              <div className="flex flex-col gap-2 rounded-none border border-[var(--landing-border)] bg-[var(--landing-elevated)] p-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-[var(--landing-ink)]">Rail alignment</p>
-                    <p className="text-[11px] text-[var(--landing-faint)]">
-                      Draw from the branch stop outward (click points, then finish). The preview follows your line; edit
-                      vertices if needed.
-                    </p>
-                  </div>
-                  {extensionGeometry && extensionGeometry.length >= 2 && !isEditingGeometry && (
-                    <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-[10px]">
-                      {extensionGeometry.length} pts
-                    </Badge>
-                  )}
-                </div>
-
+              <Card padding={3} className="flex flex-col gap-2">
+                <h3 className="text-sm font-medium">Rail alignment</h3>
+                <p className="text-xs text-muted-foreground">Draw from the branch stop outward. You can edit the line after drawing.</p>
                 {isEditingGeometry ? (
-                  <div className="flex items-center gap-2 rounded-none border border-[color-mix(in_oklab,var(--landing-amber)_28%,transparent)] bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] px-3 py-2">
-                    <Move className="h-3.5 w-3.5 shrink-0 text-[var(--landing-amber)]" />
-                    <span className="min-w-0 flex-1 text-xs font-medium text-[var(--landing-amber)]">
-                      Drag the highlighted points to reshape the extension.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleEditGeometryDone}
-                      className="text-xs font-semibold text-[var(--landing-accent)] hover:underline"
-                    >
-                      Done
-                    </button>
-                  </div>
+                  <Banner
+                    status="info"
+                    title="Drag the highlighted points to reshape the extension"
+                    endContent={<Button label="Done" variant="ghost" size="sm" onClick={handleEditGeometryDone} />}
+                  />
                 ) : extensionGeometry && extensionGeometry.length >= 2 ? (
                   <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={handleEditExtensionGeometry}
-                      className="flex items-center justify-center gap-2 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-3 py-2 text-xs font-medium text-[var(--landing-ink)] hover:bg-[var(--landing-wash)]"
-                    >
-                      <Move className="h-3.5 w-3.5 text-[var(--landing-faint)]" />
-                      Edit shape
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleRedrawExtension}
-                      className="flex items-center justify-center gap-2 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-3 py-2 text-xs font-medium text-[var(--landing-muted)] hover:bg-[var(--landing-wash)]"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5 text-[var(--landing-faint)]" />
-                      Redraw
-                    </button>
+                    <Button label="Edit shape" variant="secondary" size="sm" icon={<Move aria-hidden />} onClick={handleEditExtensionGeometry} />
+                    <Button label="Redraw" variant="secondary" size="sm" icon={<RotateCcw aria-hidden />} onClick={handleRedrawExtension} />
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={handleDrawExtension}
-                    className="flex items-center gap-2 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-3 py-2 text-xs font-medium text-[var(--landing-accent)] hover:bg-[var(--landing-wash)]"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Draw extension on map
-                    <span className="ml-auto text-[11px] text-[var(--landing-accent)]/70">click points, then finish</span>
-                  </button>
+                  <Button label="Draw extension on map" variant="secondary" size="sm" icon={<Pencil aria-hidden />} onClick={handleDrawExtension} />
                 )}
-              </div>
+              </Card>
             )}
 
-            {/* Base stop editor */}
             {!baseStopsLoading && baseStopItems.length > 0 && (
-              <div className="rounded-none border border-[var(--landing-border)] bg-[var(--landing-elevated)] p-2.5">
+              <Card padding={3}>
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-xs font-medium text-[var(--landing-ink)]">Base stops</p>
-                    <p className="text-[11px] text-[var(--landing-faint)]">
-                      Skip stops to make this branch express.
-                    </p>
+                    <h3 className="text-sm font-medium">Base stops</h3>
+                    <p className="text-xs text-muted-foreground">Skip stops to make this branch express.</p>
                   </div>
                   {skippedBaseStopCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setExcludedBaseStopKeys([])}
-                      className="rounded-none px-2 py-1 text-[11px] font-medium text-[var(--landing-accent)] hover:bg-[var(--landing-wash)]"
-                    >
-                      Restore all
-                    </button>
+                    <Button label="Restore all" variant="ghost" size="sm" onClick={() => setExcludedBaseStopKeys([])} />
                   )}
                 </div>
 
-                {removableBaseStopItems.length > 0 && (
-                  <div className="mb-2 grid grid-cols-[1fr_1fr_auto] gap-1.5">
-                    <select
-                      value={rangeStart}
-                      onChange={(e) => setRangeStartIndex(Number(e.target.value))}
-                      className="h-8 min-w-0 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-1.5 text-[11px] text-[var(--landing-ink)] outline-none focus:border-[var(--landing-accent)]"
-                    >
-                      {removableBaseStopItems.map((item) => (
-                        <option key={`from-${item.key}`} value={item.index}>
-                          {item.index + 1}. {item.stop.stop_name}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={rangeEnd}
-                      onChange={(e) => setRangeEndIndex(Number(e.target.value))}
-                      className="h-8 min-w-0 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-1.5 text-[11px] text-[var(--landing-ink)] outline-none focus:border-[var(--landing-accent)]"
-                    >
-                      {removableBaseStopItems.map((item) => (
-                        <option key={`to-${item.key}`} value={item.index}>
-                          {item.index + 1}. {item.stop.stop_name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={handleRemoveBaseStopRange}
-                      className="rounded-none bg-[var(--landing-accent)] px-2 text-[11px] font-medium text-white hover:opacity-90"
-                    >
-                      Skip
-                    </button>
+                {rangeOptions.length > 0 && (
+                  <div className="mb-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+                    <Selector label="First stop to skip" value={String(rangeStart)} onChange={(value) => setRangeStartIndex(Number(value))} options={rangeOptions} size="sm" width="100%" />
+                    <Selector label="Last stop to skip" value={String(rangeEnd)} onChange={(value) => setRangeEndIndex(Number(value))} options={rangeOptions} size="sm" width="100%" />
+                    <Button label="Skip range" variant="secondary" size="sm" onClick={handleRemoveBaseStopRange}>Skip</Button>
                   </div>
                 )}
 
-                <div className="max-h-44 overflow-y-auto rounded-none border border-[var(--landing-border)]">
-                  {baseStopItems.map((item) => (
-                    <div
-                      key={item.key}
-                      className={`flex items-center gap-2 border-b border-[var(--landing-border)] px-2 py-1.5 last:border-b-0 ${
-                        item.included ? "bg-[var(--landing-elevated)]" : "bg-[var(--landing-wash)] text-[var(--landing-faint)]"
-                      }`}
-                    >
-                      <span className="w-5 flex-shrink-0 text-[10px] tabular-nums text-[var(--landing-faint)]">
-                        {item.index + 1}
-                      </span>
-                      <span className={`min-w-0 flex-1 truncate text-xs ${item.included ? "text-[var(--landing-ink)]" : "line-through"}`}>
-                        {item.stop.stop_name}
-                      </span>
-                      {item.required ? (
-                        <Badge variant="secondary" className="px-1 py-0 text-[10px]">
-                          keep
-                        </Badge>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleBaseStop(item.key, item.included)}
-                          className={`rounded-none px-2 py-1 text-[11px] font-medium transition-colors ${
-                            item.included
-                              ? "text-[var(--landing-muted)] hover:bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] hover:text-[var(--landing-red)]"
-                              : "text-[var(--landing-accent)] hover:bg-[var(--landing-wash)]"
-                          }`}
-                        >
-                          {item.included ? "Skip" : "Keep"}
-                        </button>
-                      )}
+                <div className="max-h-48 overflow-y-auto">
+                  <List aria-label="Base stops" density="compact" hasDividers>
+                    {baseStopItems.map((item) => (
+                      <ListItem
+                        key={item.key}
+                        label={item.stop.stop_name}
+                        description={item.included ? undefined : "Skipped"}
+                        startContent={<span aria-hidden className="text-xs tabular-nums">{item.index + 1}</span>}
+                        endContent={item.required ? <Badge label="Required" /> : (
+                          <Button
+                            label={`${item.included ? "Skip" : "Keep"} ${item.stop.stop_name}`}
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleToggleBaseStop(item.key, item.included)}
+                          >
+                            {item.included ? "Skip" : "Keep"}
+                          </Button>
+                        )}
+                      />
+                    ))}
+                  </List>
+                </div>
+              </Card>
+            )}
+
+            <List aria-label="Added stops" density="compact" hasDividers>
+              <ListItem label={branchStop?.stop_name ?? "Select a branch stop"} startContent={<MapPin className="size-4" aria-hidden />} endContent={<Badge label="Branch point" />} />
+              {extensionStops.map((stop, index) => (
+                <ListItem
+                  key={stop.id}
+                  label={stop.name}
+                  startContent={<MapPin className="size-4" aria-hidden />}
+                  endContent={
+                    <div className="flex items-center gap-0.5">
+                      <IconButton label={`Move ${stop.name} up`} icon={<ChevronUp aria-hidden />} variant="ghost" size="sm" isDisabled={index === 0} onClick={() => handleMoveStop(index, -1)} />
+                      <IconButton label={`Move ${stop.name} down`} icon={<ChevronDown aria-hidden />} variant="ghost" size="sm" isDisabled={index === extensionStops.length - 1} onClick={() => handleMoveStop(index, 1)} />
+                      <IconButton label={`Remove ${stop.name}`} icon={<X aria-hidden />} variant="ghost" size="sm" onClick={() => handleRemoveStop(stop.id)} />
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Branch point (locked) */}
-            <div>
-              <p className="text-xs font-medium text-[var(--landing-muted)] mb-1.5">Added stops</p>
-              <div className="flex items-center gap-2 p-2 rounded-none bg-[var(--landing-wash)] mb-1">
-                <MapPin className="w-3.5 h-3.5 text-[var(--landing-accent)] flex-shrink-0" />
-                <span className="text-xs text-[var(--landing-muted)] truncate">{branchStop?.stop_name ?? "Select a branch stop"}</span>
-                <Badge variant="secondary" className="text-[10px] px-1 py-0 ml-auto">branch point</Badge>
-              </div>
-
-              {/* Extension stop list */}
-              {extensionStops.map((stop, idx) => (
-                <div key={stop.id} className="flex items-center gap-2 p-2 rounded-none hover:bg-[var(--landing-wash)] group mb-1">
-                  <MapPin className="w-3.5 h-3.5 text-[var(--landing-faint)] flex-shrink-0" />
-                  <span className="text-xs text-[var(--landing-ink)] flex-1 truncate">{stop.name}</span>
-                  <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={() => handleMoveStop(idx, -1)}
-                      disabled={idx === 0}
-                      className="p-0.5 rounded-none hover:bg-[var(--landing-border-2)] disabled:opacity-30"
-                      aria-label="Move up"
-                    >
-                      <ChevronUp className="w-3 h-3 text-[var(--landing-muted)]" />
-                    </button>
-                    <button
-                      onClick={() => handleMoveStop(idx, 1)}
-                      disabled={idx === extensionStops.length - 1}
-                      className="p-0.5 rounded-none hover:bg-[var(--landing-border-2)] disabled:opacity-30"
-                      aria-label="Move down"
-                    >
-                      <ChevronDown className="w-3 h-3 text-[var(--landing-muted)]" />
-                    </button>
-                    <button
-                      onClick={() => handleRemoveStop(stop.id)}
-                      className="p-0.5 rounded-none hover:bg-[color-mix(in_oklab,var(--landing-red)_16%,transparent)] text-[var(--landing-faint)] hover:text-[var(--landing-red)]"
-                      aria-label="Remove stop"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
+                  }
+                />
               ))}
-            </div>
+            </List>
 
-            {/* Stop search */}
-            <div className="relative">
-              <Input
-                placeholder={isRailExtension ? "Search for a station to add..." : "Search for a stop to add..."}
-                value={stopQuery}
-                onChange={(e) => setStopQuery(e.target.value)}
-                className="h-9 text-sm pr-8"
-              />
-              {stopSearching && (
-                <Loader2 className="absolute right-2.5 top-2.5 w-4 h-4 animate-spin text-[var(--landing-faint)]" />
-              )}
-              {stopResults.length > 0 && (
-                <div className="absolute top-full mt-1 left-0 right-0 bg-[var(--landing-elevated)] border border-[var(--landing-border-2)] rounded-none z-10 overflow-hidden">
-                  {stopResults.map((s) => (
-                    <button
-                      key={s.stop_id}
-                      onClick={() => handleAddStop(s)}
-                      className="w-full flex items-center gap-2 px-3 py-2 hover:bg-[var(--landing-wash)] text-left text-xs text-[var(--landing-ink)] border-b border-[var(--landing-border)] last:border-0"
-                    >
-                      <Plus className="w-3 h-3 text-[var(--landing-faint)] flex-shrink-0" />
-                      {s.stop_name}
-                    </button>
+            <TextInput
+              label={isRailExtension ? "Search for a station to add" : "Search for a stop to add"}
+              placeholder={isRailExtension ? "Search stations…" : "Search stops…"}
+              value={stopQuery}
+              onChange={setStopQuery}
+              width="100%"
+            />
+            {stopSearching && <p role="status" className="text-xs text-muted-foreground">Searching stops…</p>}
+            {stopResults.length > 0 && (
+              <Card padding={0}>
+                <List aria-label="Matching stops" density="compact" hasDividers>
+                  {stopResults.map((stop) => (
+                    <ListItem key={stop.stop_id} label={stop.stop_name} onClick={() => handleAddStop(stop)} endContent={<Plus className="size-4" aria-hidden />} />
                   ))}
-                </div>
-              )}
-            </div>
+                </List>
+              </Card>
+            )}
 
-            {/* Pin on map button */}
-            <button
+            <Button
+              label={pinActive ? "Finish pinning stops" : isRailExtension ? "Pin station on map" : "Pin stop on map"}
+              variant={pinActive ? "primary" : "secondary"}
+              size="sm"
+              icon={<MapPin aria-hidden />}
               onClick={togglePinMode}
-              className={`flex items-center gap-2 px-3 py-2 rounded-none border text-xs font-medium transition-colors ${
-                pinActive
-                  ? "bg-[var(--landing-accent)] text-white border-[var(--landing-accent)]"
-                  : "bg-[var(--landing-elevated)] text-[var(--landing-ink)] border-[var(--landing-border-2)] hover:border-[var(--landing-accent)] hover:text-[var(--landing-accent)]"
-              }`}
-            >
-              <MapPin className="w-3.5 h-3.5" />
-              {pinActive
-                ? "Pinning active — tap Done to stop"
-                : isRailExtension
-                  ? "Pin station on map"
-                  : "Pin stop on map"}
-            </button>
-
-            {/* Pin mode banner */}
-            {pinActive && (
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-none bg-[var(--landing-accent)]/10 border border-[var(--landing-accent)]/20 text-xs text-[var(--landing-accent)]">
-                <span className="font-medium">Click the map to pin a stop</span>
-                <button
-                  onClick={togglePinMode}
-                  className="font-semibold hover:text-[var(--landing-accent)] transition-colors"
-                >
-                  Done
-                </button>
-              </div>
-            )}
-
-            {/* Direction info */}
-            {directionLoading && (
-              <p className="text-xs text-[var(--landing-faint)] flex items-center gap-1">
-                <Loader2 className="w-3 h-3 animate-spin" /> Calculating route…
-              </p>
-            )}
+            />
+            {pinActive && <Banner status="info" title="Click the map to pin a stop" />}
+            {directionLoading && <p role="status" className="text-xs text-muted-foreground">Calculating route…</p>}
             {directionInfo && !directionLoading && (
-              <div className="p-2.5 rounded-none bg-[var(--landing-wash)] border border-[var(--landing-border)] text-xs text-[var(--landing-accent)]">
-                {isRailExtension ? "Custom path" : "Mapbox route"}: ~{Math.round(directionInfo.durationSecs / 60)} min · {(directionInfo.distanceM / 1000).toFixed(1)} km
-              </div>
+              <Card padding={2} variant="muted" className="text-xs">
+                {isRailExtension ? "Custom path" : "Mapbox route"} · ~{Math.round(directionInfo.durationSecs / 60)} min · {(directionInfo.distanceM / 1000).toFixed(1)} km
+              </Card>
             )}
           </>
         )}
 
-        {/* ── Step 3: Name, options & schedule ── */}
         {step === 3 && selectedRoute && (
           <>
-            <div>
-              <label className="text-xs font-medium text-[var(--landing-ink)] mb-1.5 block">Route name</label>
-              <Input
-                value={routeName}
-                onChange={(e) => setRouteName(e.target.value)}
-                className="h-9 text-sm"
-                placeholder="e.g. 30R — Richmond Hill"
+            <TextInput label="Route name" value={routeName} onChange={setRouteName} width="100%" />
+            <TextInput
+              label="Branch suffix"
+              value={branchSuffix}
+              onChange={(value) => setBranchSuffix(value.slice(0, 2).toUpperCase())}
+              description={`Displayed as ${selectedRoute.short_name}${branchSuffix || "R"}`}
+              width="100%"
+            />
+
+            <fieldset className="flex flex-wrap gap-1">
+              <legend className="mb-1 text-sm font-medium">Route colour</legend>
+              {CUSTOM_ROUTE_COLORS.map((option) => (
+                <IconButton
+                  key={option}
+                  label={`Select colour ${option}`}
+                  aria-pressed={color === option}
+                  variant={color === option ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setColor(option)}
+                  icon={
+                    <span className="grid size-4 place-items-center rounded-sm" style={{ backgroundColor: option }} aria-hidden>
+                      {color === option && <Check className="size-3 text-white" />}
+                    </span>
+                  }
+                />
+              ))}
+            </fieldset>
+
+            <Switch label={`Keep Route ${selectedRoute.short_name} running too`} value={keepOriginal} onChange={setKeepOriginal} />
+            <Card padding={3} className="grid gap-3">
+              <div>
+                <h3 className="text-sm font-medium">Schedule</h3>
+                <p className="text-xs text-muted-foreground">Selected branch runs about {parentWeeklyTrips.toLocaleString()} trips per week.</p>
+              </div>
+              <Selector
+                label="Frequency vs parent"
+                value={freqChip}
+                options={[
+                  { value: "quarter", label: "¼×" },
+                  { value: "half", label: "½×" },
+                  { value: "same", label: "Same" },
+                  { value: "custom", label: "Custom" },
+                ]}
+                onChange={(value) => setFreqChip(value as FreqChip)}
+                width="100%"
               />
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-[var(--landing-ink)] mb-1.5 block">Branch suffix</label>
-              <Input
-                value={branchSuffix}
-                onChange={(e) => setBranchSuffix(e.target.value.slice(0, 2).toUpperCase())}
-                className="h-9 text-sm w-20"
-                placeholder="R"
-                maxLength={2}
-              />
-              <p className="text-xs text-[var(--landing-faint)] mt-1">Displayed as {selectedRoute.short_name}{branchSuffix || "R"}</p>
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-[var(--landing-ink)] mb-1.5 block">Route colour</label>
-              <div className="flex gap-2 flex-wrap">
-                {CUSTOM_ROUTE_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => setColor(c)}
-                    className={`w-7 h-7 rounded-none border transition-all ${
-                      color === c ? "border-[var(--landing-ink)] scale-110" : "border-transparent hover:scale-105"
-                    }`}
-                    style={{ backgroundColor: c }}
-                    aria-label={`Select colour ${c}`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <button
-              onClick={() => setKeepOriginal((v) => !v)}
-              className={`flex items-center gap-2.5 p-3 rounded-none border text-sm transition-colors ${
-                keepOriginal
-                  ? "border-[var(--landing-accent)] bg-[var(--landing-accent)]/5 text-[var(--landing-accent)]"
-                  : "border-[var(--landing-border-2)] bg-[var(--landing-elevated)] text-[var(--landing-muted)]"
-              }`}
-            >
-              <div className={`w-4 h-4 rounded-none border flex items-center justify-center flex-shrink-0 ${
-                keepOriginal ? "border-[var(--landing-accent)] bg-[var(--landing-accent)]" : "border-[var(--landing-border-2)]"
-              }`}>
-                {keepOriginal && <Check className="w-2.5 h-2.5 text-white" />}
-              </div>
-              <span>Keep Route {selectedRoute.short_name} running too</span>
-            </button>
-
-            <div className="my-2 border-t border-[var(--landing-border)] pt-3">
-              <p className="text-xs font-medium text-[var(--landing-muted)] mb-2">Schedule</p>
-              <div className="p-3 rounded-none bg-[var(--landing-wash)] border border-[var(--landing-border)] text-xs text-[var(--landing-muted)]">
-                Selected branch runs ~
-                <span className="font-semibold"> {parentWeeklyTrips.toLocaleString()}</span> trips/week
-              </div>
-
-              <div className="mt-3">
-                <label className="text-xs font-medium text-[var(--landing-ink)] mb-1.5 block">Frequency vs parent</label>
-                <div className="flex gap-2">
-                  {(["quarter", "half", "same", "custom"] as FreqChip[]).map((chip) => (
-                    <button
-                      key={chip}
-                      onClick={() => setFreqChip(chip)}
-                      className={`flex-1 py-1.5 rounded-none border text-xs font-medium transition-colors ${
-                        freqChip === chip
-                          ? "bg-[var(--landing-accent)] text-white border-[var(--landing-accent)]"
-                          : "bg-[var(--landing-elevated)] text-[var(--landing-muted)] border-[var(--landing-border-2)] hover:border-[var(--landing-ink)]"
-                      }`}
-                    >
-                      {chip === "quarter" ? "¼×" : chip === "half" ? "½×" : chip === "same" ? "Same" : "Custom"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {freqChip === "custom" && (
-                <div className="mt-3">
-                  <label className="text-xs font-medium text-[var(--landing-ink)] mb-1.5 block">Headway (minutes)</label>
-                  <Input
-                    type="number"
-                    min={5}
-                    max={120}
-                    value={customHeadway}
-                    onChange={(e) => setCustomHeadway(e.target.value)}
-                    className="h-9 text-sm w-28"
-                    placeholder="e.g. 20"
-                  />
-                </div>
+                <NumberInput
+                  label="Headway (minutes)"
+                  min={5}
+                  max={120}
+                  value={customHeadway ? Number(customHeadway) : undefined}
+                  onChange={(value) => setCustomHeadway(value == null ? "" : String(value))}
+                />
               )}
-
-              <div className="mt-3">
-                <label className="text-xs font-medium text-[var(--landing-ink)] mb-1.5 block">Direction</label>
-                <div className="flex gap-2">
-                  {(["one-way", "two-way"] as const).map((d) => (
-                    <button
-                      key={d}
-                      onClick={() => setDirection(d)}
-                      className={`flex-1 py-1.5 rounded-none border text-xs font-medium transition-colors ${
-                        direction === d
-                          ? "bg-[var(--landing-accent)] text-white border-[var(--landing-accent)]"
-                          : "bg-[var(--landing-elevated)] text-[var(--landing-muted)] border-[var(--landing-border-2)] hover:border-[var(--landing-ink)]"
-                      }`}
-                    >
-                      {d === "one-way" ? "One-way" : "Two-way"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-3 rounded-none bg-[var(--landing-wash)] border border-[var(--landing-border)] text-xs text-[var(--landing-accent)] mt-3">
-                <span className="font-semibold">{selectedRoute.short_name}{branchSuffix}</span> will run ~
-                <span className="font-semibold"> {estimatedWeeklyTrips.toLocaleString()}</span> trips/week
-              </div>
-            </div>
+              <Selector
+                label="Direction"
+                value={direction}
+                options={[{ value: "one-way", label: "One-way" }, { value: "two-way", label: "Two-way" }]}
+                onChange={(value) => setDirection(value === "one-way" ? "one-way" : "two-way")}
+                width="100%"
+              />
+              <p className="text-xs text-muted-foreground">
+                {selectedRoute.short_name}{branchSuffix} will run about {estimatedWeeklyTrips.toLocaleString()} trips per week.
+              </p>
+            </Card>
           </>
         )}
       </div>
 
-      {/* Footer nav */}
-      <div className="px-4 pb-4 pt-2 border-t border-[var(--landing-border)] flex gap-2">
-        {step > 1 && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1"
-            onClick={() => setStep((s) => (s - 1) as Step)}
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back
-          </Button>
-        )}
-
-        {step < 3 && step !== 1 && (
-          <Button
-            size="sm"
-            className="flex-1 gap-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
-            disabled={step === 2 && !canContinueFromStops}
-            onClick={() => {
-              if (pinActive) { onStopPinMode(); setPinActive(false); }
-              setStep((s) => (s + 1) as Step);
-            }}
-          >
-            Next <ArrowRight className="w-3.5 h-3.5" />
-          </Button>
-        )}
-
-        {step === 3 && (
-          <Button
-            size="sm"
-            className="flex-1 gap-1 bg-[var(--landing-accent)] hover:opacity-90 text-white"
-            disabled={saving || !routeName.trim()}
-            onClick={handleSave}
-          >
-            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-            Save route
-          </Button>
-        )}
-      </div>
+      {step > 1 && (
+        <footer className="flex shrink-0 gap-2 border-t border-border px-4 pb-4 pt-2">
+          <Button label="Back" variant="secondary" icon={<ArrowLeft aria-hidden />} onClick={() => setStep((s) => (s - 1) as Step)} />
+          {step === 2 ? (
+            <Button
+              label="Name and schedule"
+              variant="primary"
+              className="min-w-0 flex-1"
+              endContent={<ArrowRight aria-hidden />}
+              isDisabled={!canContinueFromStops}
+              onClick={() => {
+                if (pinActive) { onStopPinMode(); setPinActive(false); }
+                setStep(3);
+              }}
+            />
+          ) : (
+            <Button
+              label="Save route"
+              variant="primary"
+              className="min-w-0 flex-1"
+              icon={<Check aria-hidden />}
+              isLoading={saving}
+              isDisabled={saving || !routeName.trim()}
+              onClick={handleSave}
+            />
+          )}
+        </footer>
+      )}
     </div>
+  );
+}
+
+function RouteCode({ color, code }: { color: string; code: string }) {
+  return (
+    <span className="grid size-8 shrink-0 place-items-center rounded-sm px-1 text-xs font-semibold text-white" style={{ backgroundColor: color }}>
+      {code}
+    </span>
   );
 }
