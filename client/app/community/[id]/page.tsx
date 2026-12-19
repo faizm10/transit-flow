@@ -175,7 +175,7 @@ export default async function CommunityPostPage({ params }: PageProps) {
         </div>
 
         {/* Route map */}
-        <div className="mb-6 overflow-hidden rounded-2xl border border-[var(--landing-border)]">
+        <div className="mb-6 overflow-hidden">
           <CommunityMapPreviewWrapper route={route} />
         </div>
 

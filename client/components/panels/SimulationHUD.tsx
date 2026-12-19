@@ -146,9 +146,7 @@ export default function SimulationHUD({
       <div className={`${baseShellClass} w-[min(480px,calc(100vw-32px))] ${placement === "bottom-right" ? "w-auto sm:w-[min(480px,calc(100vw-32px))]" : ""}`}>
         <Card padding={4} className="max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-md">
           <div className="flex items-center gap-3 mb-3">
-            <div className={`w-10 h-10 rounded-none flex items-center justify-center ${noServiceOnDate ? "bg-[color-mix(in_oklab,var(--landing-amber)_16%,transparent)]" : "bg-[var(--landing-wash)]"}`}>
-              <Train className={`w-5 h-5 ${noServiceOnDate ? "text-[var(--landing-amber)]" : "text-[var(--landing-accent)]"}`} />
-            </div>
+            <Train className={`size-5 shrink-0 ${noServiceOnDate ? "text-[var(--landing-amber)]" : "text-[var(--landing-accent)]"}`} />
             <div>
               <h2 className="font-[family-name:var(--font-hanken)] font-medium text-[var(--landing-ink)] text-sm">
                 {noServiceOnDate ? "No trips in this time window" : "Simulate scheduled service"}
@@ -368,7 +366,7 @@ export default function SimulationHUD({
             <span className="flex w-12 shrink-0 items-center justify-end gap-0.5 text-[10px] font-semibold tabular-nums text-[var(--landing-faint)]">
               {formatSimTime(endTime)}
               {endTime > 86400 && (
-                <span className="rounded-none bg-[color-mix(in_oklab,var(--landing-amber)_16%,transparent)] px-0.5 text-[8px] font-semibold text-[var(--landing-amber)]">+1</span>
+                <span className="rounded-full bg-[color-mix(in_oklab,var(--landing-amber)_16%,transparent)] px-1 text-[8px] font-semibold text-[var(--landing-amber)]">+1</span>
               )}
             </span>
           </div>
@@ -502,7 +500,7 @@ function RoutePicker({
               disabled={customCodes.length === 0}
             >
               {customRoutes.length === 0 ? (
-                <p className="rounded-none border border-dashed border-[var(--landing-border-2)] bg-[var(--landing-wash)]/60 px-3 py-2.5 text-center text-[11px] text-[var(--landing-faint)]">
+                <p className="px-3 py-2.5 text-center text-[11px] text-[var(--landing-faint)]">
                   Saved custom routes appear here.
                 </p>
               ) : (
@@ -591,7 +589,7 @@ function RoutePickerRow({
         labelIcon={
           <span
             aria-hidden
-            className="grid h-5 min-w-6 place-items-center rounded-sm px-1 text-[10px] font-semibold text-white"
+            className="grid h-5 min-w-6 place-items-center rounded-full px-1 text-[10px] font-semibold text-white"
             style={{ backgroundColor: color }}
           >
             {code}

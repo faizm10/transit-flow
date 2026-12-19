@@ -126,8 +126,8 @@ export default function LandingPage() {
           </div>
 
           <FadeUp delay={0.32} className="mt-14">
-            <figure className="overflow-hidden border border-[var(--landing-border)] bg-[var(--landing-elevated)] shadow-[0_30px_80px_-36px_rgba(0,0,0,0.55)]">
-              <figcaption className="flex items-center justify-between gap-4 border-b border-[var(--landing-border)] px-4 py-2.5">
+            <figure className="overflow-hidden">
+              <figcaption className="flex items-center justify-between gap-4 px-1 py-2.5">
                 <span className="font-[family-name:var(--font-hanken)] text-sm text-[var(--landing-ink)]">
                   Workspace
                 </span>

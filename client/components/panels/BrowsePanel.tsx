@@ -208,7 +208,7 @@ export default function BrowsePanel({
                     size="sm"
                     className="h-auto min-h-9 min-w-0 flex-1 justify-start px-1.5 text-left"
                     icon={
-                      <span className="grid size-6 place-items-center rounded-sm text-[10px] font-semibold text-white" style={{ backgroundColor: lineInfo?.color ?? route.color }}>
+                      <span className="inline-grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ backgroundColor: lineInfo?.color ?? route.color }}>
                         {route.short_name}
                       </span>
                     }
@@ -270,7 +270,7 @@ export default function BrowsePanel({
                   size="sm"
                   className="h-auto min-h-9 min-w-0 flex-1 justify-start px-1.5 text-left"
                   icon={
-                    <span className="grid size-6 place-items-center rounded-sm text-[10px] font-semibold text-white" style={{ backgroundColor: route.color }}>
+                    <span className="inline-grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ backgroundColor: route.color }}>
                       {route.type === "train" ? "R" : "B"}
                     </span>
                   }
@@ -392,7 +392,7 @@ export default function BrowsePanel({
 
         <TabsContent value="mine" className="mt-0 px-3 pb-2">
           {customRoutes.length ? renderCustomRoutes(customRoutes) : (
-            <p className="mt-2 rounded-lg border border-dashed border-[var(--landing-border-2)] px-3 py-3 text-center text-xs text-[var(--landing-muted)]">
+            <p className="mt-2 px-3 py-3 text-center text-xs text-[var(--landing-muted)]">
               Custom routes from Design appear here.
             </p>
           )}
@@ -419,7 +419,7 @@ export default function BrowsePanel({
                       size="sm"
                       className="h-auto min-h-9 min-w-0 flex-1 justify-start px-1.5 text-left"
                       icon={
-                        <span className={`grid size-6 place-items-center rounded-sm ${feed.builtin ? "text-black" : "text-white"}`} style={{ backgroundColor: feed.color }}>
+                        <span className={`inline-grid size-4 shrink-0 place-items-center rounded-full ${feed.builtin ? "text-black" : "text-white"}`} style={{ backgroundColor: feed.color }}>
                           {loading ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Icon className="size-3" aria-hidden />}
                         </span>
                       }

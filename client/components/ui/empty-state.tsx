@@ -17,7 +17,7 @@ export function EmptyState({ icon: Icon, title, description, action, variant, cl
       description={description}
       icon={Icon && <Icon className={isError ? "size-5 text-danger" : "size-5 text-muted-foreground"} />}
       actions={action}
-      className={cn("rounded-lg border border-dashed py-12", isError ? "border-danger/30 bg-danger-subtle" : "border-border bg-surface-sunken", className)}
+      className={cn("py-12", isError ? "text-danger" : "", className)}
     />
   );
 }

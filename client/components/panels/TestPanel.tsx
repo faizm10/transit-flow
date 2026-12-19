@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { CalendarClock, ChevronRight, FlaskConical, Network, Pencil, PlayCircle, Route as RouteIcon } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
@@ -88,7 +87,7 @@ export default function TestPanel({
                   label={route.name || "Custom route"}
                   description={`${route.stops.length} stops`}
                   startContent={
-                    <span aria-hidden className="grid size-6 place-items-center rounded-sm text-[10px] font-semibold text-white" style={{ backgroundColor: route.color }}>
+                    <span aria-hidden className="inline-grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ backgroundColor: route.color }}>
                       {route.type === "train" ? "R" : "B"}
                     </span>
                   }
@@ -98,8 +97,7 @@ export default function TestPanel({
           )}
 
           {selected && (
-            <Card padding={0}>
-              <List aria-label="Test actions" density="compact" hasDividers>
+            <List aria-label="Test actions" density="compact">
                 <ActionRow
                   icon={RouteIcon}
                   title="Try a journey"
@@ -118,8 +116,7 @@ export default function TestPanel({
                   detail="Watch its vehicles run alongside GO on the map."
                   onClick={() => onSimulate(selected.id)}
                 />
-              </List>
-            </Card>
+            </List>
           )}
 
           <Collapsible trigger="More options" defaultIsOpen={false}>

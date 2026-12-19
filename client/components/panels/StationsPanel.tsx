@@ -4,7 +4,6 @@ import { useState } from "react";
 import { MapPin, Train, Bus, ArrowLeftRight, Plus, Pencil, Trash2, X } from "lucide-react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { List, ListItem } from "@astryxdesign/core/List";
@@ -232,8 +231,7 @@ function StationForm({
   onCancel: () => void;
 }) {
   return (
-    <Card padding={3}>
-      <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); onSave(); }}>
+    <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); onSave(); }}>
         {coordinates && <p className="text-xs text-muted-foreground">{coordinates}</p>}
         <TextInput label="Station name" value={name} onChange={onNameChange} width="100%" hasAutoFocus />
         <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-2">
@@ -255,7 +253,6 @@ function StationForm({
           <Button label="Cancel" variant="ghost" size="sm" onClick={onCancel} />
           <Button label={saveLabel} type="submit" variant="primary" size="sm" isDisabled={!name.trim()} />
         </div>
-      </form>
-    </Card>
+    </form>
   );
 }

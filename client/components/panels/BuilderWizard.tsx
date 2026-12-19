@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { createReorderable } from "@astryxdesign/core";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { NumberInput } from "@astryxdesign/core/NumberInput";
@@ -464,8 +463,7 @@ function TimetablePreview({
   const last = outRows[outRows.length - 1]?.time;
 
   return (
-    <Card padding={0}>
-      <List aria-label="Timetable preview" density="compact">
+    <List aria-label="Timetable preview" density="compact">
         <ListItem
           label="Weekday timetable"
           description={
@@ -480,8 +478,7 @@ function TimetablePreview({
           endContent={<ArrowRight className="size-4" aria-hidden />}
           onClick={onOpen}
         />
-      </List>
-    </Card>
+    </List>
   );
 }
 
@@ -712,8 +709,7 @@ function StopSearchResults({
   onSelect: (stop: CustomStop) => void;
 }) {
   return (
-    <Card padding={0}>
-      <List aria-label="Matching stops" density="compact" hasDividers>
+    <List aria-label="Matching stops" density="compact">
         {stops.map((stop) => {
           const isSaved = stop.id.startsWith("station:");
           return (
@@ -727,8 +723,7 @@ function StopSearchResults({
             />
           );
         })}
-      </List>
-    </Card>
+    </List>
   );
 }
 
@@ -1689,8 +1684,7 @@ export default function BuilderWizard({
         {step === "type" && (
           <div className="flex flex-col gap-3">
             <p className="font-[family-name:var(--landing-mono)] text-[0.6875rem] font-medium uppercase tracking-[0.1em] text-[var(--landing-faint)] mb-1">Route type</p>
-            <Card padding={0}>
-              <List aria-label="Route types" density="spacious" hasDividers>
+            <List aria-label="Route types" density="spacious">
                 {ROUTE_TYPE_OPTIONS.map(({ type, icon: Icon, label, description }) => (
                   <ListItem
                     key={type}
@@ -1704,18 +1698,15 @@ export default function BuilderWizard({
                     }}
                   />
                 ))}
-              </List>
-            </Card>
+            </List>
           </div>
         )}
 
         {/* Refine the alignment for a train line. */}
         {step === "draw" && (
           <div className="flex flex-col gap-4">
-            <div className="rounded-none border border-[var(--landing-border)] bg-[var(--landing-wash)] px-4 py-3.5 flex items-start gap-3">
-              <div className="w-8 h-8 rounded-none bg-[var(--landing-wash)] flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Train className="w-4 h-4 text-[var(--landing-accent)]" />
-              </div>
+            <div className="flex items-start gap-3">
+              <Train className="mt-0.5 size-4 shrink-0 text-[var(--landing-accent)]" />
               <div>
                 <p className="font-[family-name:var(--font-hanken)] text-sm font-medium text-[var(--landing-ink)]">
                   {stops.length >= 2 ? "Review the track" : "Draw your line"}
@@ -1739,7 +1730,7 @@ export default function BuilderWizard({
 
             {routeGeometry && !isDrawing && (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-xs text-[var(--landing-accent)] bg-[var(--landing-wash)] rounded-none px-3 py-2.5">
+                <div className="flex items-center gap-2 text-xs text-[var(--landing-accent)] ">
                   <Check className="w-3.5 h-3.5 flex-shrink-0" />
                   {routeDurationSecs
                     ? `Your line · ~${Math.round(routeDurationSecs / 60)} min${routeDistanceKm ? ` · ${routeDistanceKm} km` : ""}`
@@ -1747,13 +1738,13 @@ export default function BuilderWizard({
                 </div>
 
                 {routeWarnings.length > 0 && (
-                  <div className="text-xs text-[var(--landing-amber)] bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--landing-amber)_22%,transparent)] rounded-none px-3 py-2.5">
+                  <p className="text-xs text-[var(--landing-amber)]">
                     {routeWarnings[0]}
-                  </div>
+                  </p>
                 )}
 
                 {isEditing ? (
-                  <div className="flex items-center gap-2 bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--landing-amber)_28%,transparent)] rounded-none px-3 py-2.5">
+                  <div className="flex items-center gap-2 ">
                     <Move className="w-3.5 h-3.5 text-[var(--landing-amber)] flex-shrink-0" />
                     <span className="text-xs text-[var(--landing-amber)] font-medium flex-1">Drag points to adjust the line</span>
                     <AstryxButton label="Done" variant="ghost" size="sm" onClick={handleEditDone} />
@@ -1787,7 +1778,7 @@ export default function BuilderWizard({
                     />
 
                     {snapRailError && (
-                      <p className="text-xs text-[var(--landing-red)] bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] border border-[color-mix(in_oklab,var(--landing-red)_24%,transparent)] rounded-none px-3 py-2">
+                      <p className="text-xs text-[var(--landing-red)]">
                         {snapRailError}
                       </p>
                     )}
@@ -1824,7 +1815,7 @@ export default function BuilderWizard({
                         disabled={isEditing || !!pendingBusStop || placingBusStop}
                       />
                       {searching && (
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 border-2 border-[var(--landing-border-2)] border-t-transparent rounded-none animate-spin" />
+                        <div className="absolute right-3 top-1/2 size-3 -translate-y-1/2 animate-spin rounded-full border-2 border-[var(--landing-border-2)] border-t-transparent" />
                       )}
                     </div>
                     {onStartPinMode && (
@@ -1840,7 +1831,7 @@ export default function BuilderWizard({
                   </div>
 
                   {placingBusStop && (
-                    <div className="flex items-center justify-between gap-2 rounded-none border border-[color-mix(in_oklab,var(--landing-amber)_28%,transparent)] bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)]/90 px-3 py-2 text-xs text-[var(--landing-amber)]">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--landing-amber)]">
                       <span>Click the map to place this stop.</span>
                       <Button
                         type="button"
@@ -1855,7 +1846,7 @@ export default function BuilderWizard({
                   )}
 
                   {pendingBusStop && (
-                    <div className="rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)]/80 p-3 flex flex-col gap-2">
+                    <div className="flex flex-col gap-2">
                       <p className="text-xs font-medium text-[var(--landing-ink)]">
                         New stop · {pendingBusStop.lat.toFixed(5)}, {pendingBusStop.lon.toFixed(5)}
                       </p>
@@ -1863,7 +1854,7 @@ export default function BuilderWizard({
                         placeholder="Stop name"
                         value={pendingBusStopName}
                         onChange={(e) => setPendingBusStopName(e.target.value)}
-                        className="rounded-none h-9 bg-[var(--landing-elevated)]"
+                        className="h-9 bg-[var(--landing-elevated)]"
                         autoFocus
                       />
                       {onSaveStation && (
@@ -1877,7 +1868,7 @@ export default function BuilderWizard({
                         <Button
                           type="button"
                           size="sm"
-                          className="rounded-none h-8 bg-[var(--landing-accent)] hover:opacity-90 text-white"
+                          className="h-8 bg-[var(--landing-accent)] hover:opacity-90 text-white"
                           onClick={confirmPendingBusStop}
                         >
                           Add to route
@@ -1886,7 +1877,7 @@ export default function BuilderWizard({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="rounded-none h-8"
+                          className="h-8"
                           onClick={cancelPlaceBusStopOnMap}
                         >
                           Discard
@@ -1923,18 +1914,18 @@ export default function BuilderWizard({
                 {stops.length >= 2 && (
                   <div className="flex flex-col gap-2 pt-1">
                     {fetchingRoute ? (
-                      <div className="flex items-center gap-2 text-xs text-[var(--landing-muted)] bg-[var(--landing-wash)] rounded-none px-3 py-2.5">
+                      <div className="flex items-center gap-2 text-xs text-[var(--landing-muted)] ">
                         <Loader2 className="w-3.5 h-3.5 animate-spin flex-shrink-0" />
                         Calculating route along roads…
                       </div>
                     ) : routeError ? (
-                      <div className="flex items-center gap-2 text-xs text-[var(--landing-red)] bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] rounded-none px-3 py-2.5">
+                      <div className="flex items-center gap-2 text-xs text-[var(--landing-red)]">
                         <X className="w-3.5 h-3.5 flex-shrink-0" />
                         {routeError}
                       </div>
                     ) : routeGeometry ? (
                       <>
-                        <div className="flex items-center gap-2 text-xs text-[var(--landing-accent)] bg-[var(--landing-wash)] rounded-none px-3 py-2.5">
+                        <div className="flex items-center gap-2 text-xs text-[var(--landing-accent)] ">
                           <Navigation className="w-3.5 h-3.5 flex-shrink-0" />
                           Route calculated
                           {routeDistanceKm ? ` · ${routeDistanceKm} km` : ""}
@@ -1943,7 +1934,7 @@ export default function BuilderWizard({
 
                         {isEditing ? (
                           /* Active editing banner */
-                          <div className="flex items-center gap-2 bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] border border-[color-mix(in_oklab,var(--landing-amber)_28%,transparent)] rounded-none px-3 py-2.5">
+                          <div className="flex items-center gap-2 ">
                             <Move className="w-3.5 h-3.5 text-[var(--landing-amber)] flex-shrink-0" />
                             <span className="text-xs text-[var(--landing-amber)] font-medium flex-1">
                               Drag points to adjust the route
@@ -1987,7 +1978,7 @@ export default function BuilderWizard({
                         disabled={isEditing || placingTrainStation}
                       />
                       {searching && (
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 border-2 border-[var(--landing-border-2)] border-t-transparent rounded-none animate-spin" />
+                        <div className="absolute right-3 top-1/2 size-3 -translate-y-1/2 animate-spin rounded-full border-2 border-[var(--landing-border-2)] border-t-transparent" />
                       )}
                     </div>
                     {onStartPinMode && (
@@ -2005,7 +1996,7 @@ export default function BuilderWizard({
 
                 {/* Pin instruction banner */}
                 {placingTrainStation && !pendingTrainStation && (
-                  <div className="rounded-none border border-[color-mix(in_oklab,var(--landing-amber)_28%,transparent)] bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)] px-3 py-2.5 text-xs text-[var(--landing-amber)]">
+                  <div className="text-xs text-[var(--landing-amber)]">
                     <p className="font-medium">Click anywhere on the map to place the station</p>
                     <p className="text-[var(--landing-amber)] mt-0.5">You can name it and save it to your station library</p>
                   </div>
@@ -2013,7 +2004,7 @@ export default function BuilderWizard({
 
                 {/* Pending train station form */}
                 {pendingTrainStation && (
-                  <div className="rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] p-3 flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-2.5">
                     <p className="text-xs font-semibold text-[var(--landing-accent)] flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
                       {pendingTrainStation.lat.toFixed(4)}, {pendingTrainStation.lon.toFixed(4)}
@@ -2114,7 +2105,7 @@ export default function BuilderWizard({
                   outbound={{ start: serviceStart, end: serviceEnd, offPeakInterval: frequencyInterval, peakEnabled, peakInterval }}
                   ret={{ start: returnStart, end: returnEnd, offPeakInterval: returnInterval, peakEnabled: returnPeakEnabled, peakInterval: returnPeakInterval }}
                 />
-                <Card padding={3} className="grid gap-3">
+                <div className="grid gap-3">
                   <Switch label="Runs both directions" value={twoWay} onChange={setTwoWay} />
                   {twoWay && (
                     <FrequencyControls
@@ -2132,7 +2123,7 @@ export default function BuilderWizard({
                       onCopy={copyOutboundToReturn}
                     />
                   )}
-                </Card>
+                </div>
               </div>
             )}
 
@@ -2150,7 +2141,7 @@ export default function BuilderWizard({
                   }}
                   onRemove={(value) => setFixedDepartures((previous) => previous.filter((item) => item !== value))}
                 />
-                <Card padding={3} className="grid gap-3">
+                <div className="grid gap-3">
                   <Switch
                     label="Return direction times"
                     value={returnEnabled}
@@ -2176,7 +2167,7 @@ export default function BuilderWizard({
                       />
                     </>
                   )}
-                </Card>
+                </div>
               </div>
             )}
 
@@ -2203,13 +2194,10 @@ export default function BuilderWizard({
                     Connect to
                   </Label>
                   {connFeeder ? (
-                    <div className="flex items-center gap-2 rounded-none border border-[var(--landing-border)] bg-[var(--landing-wash)] p-2">
-                      <div
-                        className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-none text-[11px] font-semibold text-white"
-                        style={{ backgroundColor: connFeeder.color }}
-                      >
+                    <div className="flex items-center gap-2 py-1">
+                      <span className="text-xs font-semibold" style={{ color: connFeeder.color }}>
                         {connFeeder.short_name}
-                      </div>
+                      </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-medium text-[var(--landing-ink)]">
                           {connFeeder.long_name || connFeeder.short_name}
@@ -2234,7 +2222,7 @@ export default function BuilderWizard({
                         placeholder="Search GO routes…"
                         value={connQuery}
                         onChange={(e) => setConnQuery(e.target.value)}
-                        className="rounded-none h-9 text-sm"
+                        className="h-9 text-sm"
                       />
                       {connRoutesLoading ? (
                         <div className="flex justify-center py-4">
@@ -2259,7 +2247,7 @@ export default function BuilderWizard({
                                   setConnError(null);
                                 }}
                                 startContent={
-                                  <span className="grid size-7 place-items-center rounded-sm text-[10px] font-semibold text-white" style={{ backgroundColor: r.color }}>
+                                  <span className="grid size-7 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ backgroundColor: r.color }}>
                                     {r.short_name}
                                   </span>
                                 }
@@ -2296,7 +2284,7 @@ export default function BuilderWizard({
                 )}
 
                 {connFeeder && (
-                  <Card padding={3}>
+                  <div className="grid gap-3">
                     <Switch label="Return trip" value={connReturnEnabled} onChange={setConnReturnEnabled} />
                     {connReturnEnabled ? (
                       <NumberInput
@@ -2314,12 +2302,12 @@ export default function BuilderWizard({
                         {routeDurationSecs == null && " Draw the route first for accurate timing."}
                       </p>
                     )}
-                  </Card>
+                  </div>
                 )}
 
                 {/* Status / preview */}
                 {connFeeder && (
-                  <div className="rounded-none border border-[var(--landing-border)] p-3">
+                  <div>
                     {connResolving ? (
                       <p className="flex items-center gap-2 text-xs text-[var(--landing-muted)]">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading the {connFeeder.short_name} schedule…
@@ -2392,7 +2380,7 @@ export default function BuilderWizard({
                   placeholder={routeType === "train" ? "Train Route" : "Bus Route"}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="rounded-none h-11"
+                  className="h-11"
                 />
               </div>
 
@@ -2408,7 +2396,7 @@ export default function BuilderWizard({
                       aria-pressed={color === c}
                       variant={color === c ? "secondary" : "ghost"}
                       icon={
-                        <span className="grid size-5 place-items-center rounded-sm" style={{ backgroundColor: c }} aria-hidden>
+                        <span className="grid size-5 place-items-center rounded-full" style={{ backgroundColor: c }} aria-hidden>
                           {color === c && <Check className="size-3 text-white" />}
                         </span>
                       }
@@ -2427,7 +2415,7 @@ export default function BuilderWizard({
                   placeholder="e.g. Connects downtown to the waterfront"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="rounded-none h-11"
+                  className="h-11"
                 />
               </div>
             </div>

@@ -8,7 +8,6 @@ import {
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { NumberInput } from "@astryxdesign/core/NumberInput";
@@ -822,7 +821,7 @@ export default function ExtendRouteWizard({
 
         {step === 2 && selectedRoute && (
           <>
-            <Card padding={3} variant="muted" className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <RouteCode color={selectedRoute.color} code={selectedRoute.short_name} />
               <div className="min-w-0">
                 <p className="text-sm font-medium">{selectedRoute.long_name}</p>
@@ -830,7 +829,7 @@ export default function ExtendRouteWizard({
                   Extending from {branchStop?.stop_name ?? "the selected stop"}
                 </p>
               </div>
-            </Card>
+            </div>
 
             <Selector
               label="Base branch"
@@ -886,7 +885,7 @@ export default function ExtendRouteWizard({
             )}
 
             {isRailExtension && (
-              <Card padding={3} className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2">
                 <h3 className="text-sm font-medium">Rail alignment</h3>
                 <p className="text-xs text-muted-foreground">Draw from the branch stop outward. You can edit the line after drawing.</p>
                 {isEditingGeometry ? (
@@ -903,11 +902,11 @@ export default function ExtendRouteWizard({
                 ) : (
                   <Button label="Draw extension on map" variant="secondary" size="sm" icon={<Pencil aria-hidden />} onClick={handleDrawExtension} />
                 )}
-              </Card>
+              </div>
             )}
 
             {!baseStopsLoading && baseStopItems.length > 0 && (
-              <Card padding={3}>
+              <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-medium">Base stops</h3>
@@ -948,7 +947,7 @@ export default function ExtendRouteWizard({
                     ))}
                   </List>
                 </div>
-              </Card>
+              </div>
             )}
 
             <List aria-label="Added stops" density="compact" hasDividers>
@@ -978,13 +977,11 @@ export default function ExtendRouteWizard({
             />
             {stopSearching && <p role="status" className="text-xs text-muted-foreground">Searching stops…</p>}
             {stopResults.length > 0 && (
-              <Card padding={0}>
-                <List aria-label="Matching stops" density="compact" hasDividers>
+              <List aria-label="Matching stops" density="compact">
                   {stopResults.map((stop) => (
                     <ListItem key={stop.stop_id} label={stop.stop_name} onClick={() => handleAddStop(stop)} endContent={<Plus className="size-4" aria-hidden />} />
                   ))}
-                </List>
-              </Card>
+              </List>
             )}
 
             <Button
@@ -997,9 +994,9 @@ export default function ExtendRouteWizard({
             {pinActive && <Banner status="info" title="Click the map to pin a stop" />}
             {directionLoading && <p role="status" className="text-xs text-muted-foreground">Calculating route…</p>}
             {directionInfo && !directionLoading && (
-              <Card padding={2} variant="muted" className="text-xs">
+              <p className="text-xs text-muted-foreground">
                 {isRailExtension ? "Custom path" : "Mapbox route"} · ~{Math.round(directionInfo.durationSecs / 60)} min · {(directionInfo.distanceM / 1000).toFixed(1)} km
-              </Card>
+              </p>
             )}
           </>
         )}
@@ -1026,7 +1023,7 @@ export default function ExtendRouteWizard({
                   size="sm"
                   onClick={() => setColor(option)}
                   icon={
-                    <span className="grid size-4 place-items-center rounded-sm" style={{ backgroundColor: option }} aria-hidden>
+                    <span className="grid size-4 place-items-center rounded-full" style={{ backgroundColor: option }} aria-hidden>
                       {color === option && <Check className="size-3 text-white" />}
                     </span>
                   }
@@ -1035,7 +1032,7 @@ export default function ExtendRouteWizard({
             </fieldset>
 
             <Switch label={`Keep Route ${selectedRoute.short_name} running too`} value={keepOriginal} onChange={setKeepOriginal} />
-            <Card padding={3} className="grid gap-3">
+            <div className="grid gap-3">
               <div>
                 <h3 className="text-sm font-medium">Schedule</h3>
                 <p className="text-xs text-muted-foreground">Selected branch runs about {parentWeeklyTrips.toLocaleString()} trips per week.</p>
@@ -1071,7 +1068,7 @@ export default function ExtendRouteWizard({
               <p className="text-xs text-muted-foreground">
                 {selectedRoute.short_name}{branchSuffix} will run about {estimatedWeeklyTrips.toLocaleString()} trips per week.
               </p>
-            </Card>
+            </div>
           </>
         )}
       </div>
@@ -1110,7 +1107,7 @@ export default function ExtendRouteWizard({
 
 function RouteCode({ color, code }: { color: string; code: string }) {
   return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-sm px-1 text-xs font-semibold text-white" style={{ backgroundColor: color }}>
+    <span className="grid size-8 shrink-0 place-items-center rounded-full px-1 text-xs font-semibold text-white" style={{ backgroundColor: color }}>
       {code}
     </span>
   );

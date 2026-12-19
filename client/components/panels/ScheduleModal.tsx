@@ -9,7 +9,6 @@ import {
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
 import { Drawer } from "@astryxdesign/core/Drawer";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { IconButton } from "@astryxdesign/core/IconButton";
@@ -1304,7 +1303,7 @@ function RouteListItem({
       isSelected={isSelected}
       onClick={onClick}
       startContent={
-        <span className="grid size-7 place-items-center rounded-sm text-[10px] font-semibold text-white" style={{ backgroundColor: color }}>
+        <span className="grid size-7 place-items-center rounded-full text-[10px] font-semibold text-white" style={{ backgroundColor: color }}>
           {shortName ?? (icon === "train" ? <Train className="size-4" aria-hidden /> : <Bus className="size-4" aria-hidden />)}
         </span>
       }
@@ -1331,7 +1330,7 @@ function GoEditorHeader({
       <div className="flex flex-wrap items-start justify-between gap-3 pb-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className="w-9 h-9 rounded-none flex-shrink-0 flex items-center justify-center text-white font-semibold text-xs"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
             style={{ backgroundColor: color }}
           >
             {selected.route.short_name}
@@ -1403,7 +1402,7 @@ function CustomEditorHeader({ route }: { route: CustomRoute }) {
   return (
     <div className="px-4 pt-3 pb-3 border-b border-[var(--landing-border)] flex items-center gap-2.5">
       <div
-        className="w-9 h-9 rounded-none flex-shrink-0 flex items-center justify-center text-white font-semibold text-xs"
+        className="flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
         style={{ backgroundColor: route.color }}
       >
         {route.type === "train" ? "TR" : "BU"}
@@ -1481,7 +1480,7 @@ function DepartureSelector({
 
         {originStop && summaryDestination && (
           <div
-            className="flex items-center gap-1 bg-[var(--landing-elevated)] border border-[var(--landing-border-2)] rounded-none px-2 py-1 max-w-full min-w-0"
+            className="flex min-w-0 max-w-full items-center gap-1 px-1 py-1"
             title={
               selectedDestination != null
                 ? `${originStop} → ${selectedDestination}`
@@ -1756,7 +1755,7 @@ function DepartureCard({
   destinationTitle?: string;
 }) {
   return (
-    <Card padding={2} className="text-center">
+    <div className="text-center">
       <div title={destinationTitle}>
         <p className="text-xs font-semibold text-[var(--landing-ink)] tabular-nums font-mono leading-none">
           {toDisplayTime(time)}
@@ -1772,7 +1771,7 @@ function DepartureCard({
           </p>
         )}
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -2009,7 +2008,7 @@ function EditorFooter({
       <div className="text-[11px] text-[var(--landing-faint)] flex items-center gap-2 flex-wrap min-w-0">
         {editor?.isDirty && (
           <span className="text-[var(--landing-amber)] font-medium flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-none bg-[color-mix(in_oklab,var(--landing-amber)_10%,transparent)]0 inline-block shrink-0" /> Unsaved changes
+            <span className="inline-block size-1.5 shrink-0 rounded-full bg-[var(--landing-amber)]" /> Unsaved changes
           </span>
         )}
         {!editor?.isDirty && hasTimetable && (
