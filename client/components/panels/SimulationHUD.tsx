@@ -5,7 +5,7 @@ import { Play, Pause, Loader2, Train, Bus, ChevronDown, Pencil, X, Check, Route 
 import { Button } from "@/components/ui/button";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { cn } from "@/lib/utils";
-import { customRouteSelectionId, formatSimTime } from "@/lib/simulation";
+import { customRouteSelectionId, formatSimTime, getCustomRouteIdFromSelection } from "@/lib/simulation";
 import { GO_RAIL_LINES } from "@/lib/routeColors";
 import { type CustomRoute, type EnrichedRoute } from "@/lib/gtfs";
 
@@ -106,6 +106,7 @@ export default function SimulationHUD({
   const routePickerTrigger = useRef<HTMLButtonElement>(null);
   const [editingDate, setEditingDate] = useState(false);
   const hasTrips = trips.length > 0;
+  const includesCustomRoutes = selectedRoutes.some((route) => getCustomRouteIdFromSelection(route) !== null);
   const testableRoute = customRoutes.find((route) => selectedRoutes.includes(customRouteSelectionId(route.id)));
   const selectedHasBus = selectedRoutes.some((route) => /^\d/.test(route))
     || customRoutes.some((route) => route.type === "bus" && selectedRoutes.includes(customRouteSelectionId(route.id)));
@@ -124,9 +125,10 @@ export default function SimulationHUD({
     : "";
 
   function handleDateChange(newDate: string) {
+    setEditingDate(false);
+    if (!newDate || newDate === date) return;
     onDateChange(newDate);
     onLoadSimulation({ date: newDate, startHour });
-    setEditingDate(false);
   }
 
   // ── Onboarding / empty state ──────────────────────────────────────────────
@@ -144,13 +146,13 @@ export default function SimulationHUD({
               <Train className={`w-5 h-5 ${noServiceOnDate ? "text-[var(--landing-amber)]" : "text-[var(--landing-accent)]"}`} />
             </div>
             <div>
-              <p className="font-[family-name:var(--font-hanken)] font-medium text-[var(--landing-ink)] text-sm">
-                {noServiceOnDate ? "No service on this date" : "Watch GO service in real time"}
-              </p>
+              <h2 className="font-[family-name:var(--font-hanken)] font-medium text-[var(--landing-ink)] text-sm">
+                {noServiceOnDate ? "No trips in this time window" : "Simulate scheduled service"}
+              </h2>
               <p className="text-xs text-[var(--landing-faint)]">
                 {noServiceOnDate
-                  ? "Try a weekday — some lines only run Mon–Fri"
-                  : "Real GTFS schedule · trains and buses"}
+                  ? "Try another time, day, or set of routes."
+                  : "Choose when to start and which routes to show."}
               </p>
             </div>
           </div>
@@ -158,7 +160,7 @@ export default function SimulationHUD({
           {/* Start time selector */}
           <div className="mb-3">
             <div className="flex items-center justify-between mb-1.5">
-              <label className="tf-map-label text-[var(--landing-faint)]">Start time</label>
+              <label htmlFor="simulation-start" className="tf-map-label text-[var(--landing-faint)]">Start time</label>
               {(() => {
                 const { label, nextDay } = formatEndWindow(startHour);
                 return (
@@ -186,22 +188,22 @@ export default function SimulationHUD({
             </div>
             {/* Custom time input */}
             <input
+              id="simulation-start"
               type="time"
               value={hourToHHMM(startHour)}
-              onChange={(e) => onStartHourChange(hhmmToHour(e.target.value))}
+              onChange={(e) => { if (e.target.value) onStartHourChange(hhmmToHour(e.target.value)); }}
               className="w-full text-xs rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-2.5 py-1.5 text-[var(--landing-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/30"
             />
           </div>
 
           {/* Date selector */}
           <div className="flex items-center gap-2 mb-3">
-            <label className="tf-map-label whitespace-nowrap text-[var(--landing-faint)]">Date</label>
+            <label htmlFor="simulation-date" className="tf-map-label whitespace-nowrap text-[var(--landing-faint)]">Date</label>
             <input
+              id="simulation-date"
               type="date"
               value={date}
-              min="2026-01-06"
-              max="2026-04-24"
-              onChange={(e) => onDateChange(e.target.value)}
+              onChange={(e) => { if (e.target.value) onDateChange(e.target.value); }}
               className="flex-1 text-xs rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-2.5 py-1.5 text-[var(--landing-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/30"
             />
           </div>
@@ -250,7 +252,9 @@ export default function SimulationHUD({
           </Button>
 
           <p className="text-center text-xs text-[var(--landing-faint)] mt-2">
-            Showing estimated trips — real GTFS schedules coming soon
+            {includesCustomRoutes
+              ? "Uses GO timetables and your route settings. Vehicle positions are simulated."
+              : "Uses a typical GO timetable for this day of the week. Vehicle positions are simulated."}
           </p>
         </div>
       </div>
@@ -379,7 +383,7 @@ export default function SimulationHUD({
           <div className="mt-1 flex items-center justify-center gap-2 text-[11px] text-[var(--landing-muted)]">
             <span>
               <span className="font-semibold text-[var(--landing-ink)] tabular-nums">{trips.length.toLocaleString()}</span>{" "}
-              trips
+              simulated trips
             </span>
             <span className="text-[var(--landing-faint)]">·</span>
             {editingDate ? (
@@ -387,11 +391,10 @@ export default function SimulationHUD({
                 autoFocus
                 type="date"
                 defaultValue={date}
-                min="2026-01-06"
-                max="2026-04-24"
+                aria-label="Simulation date"
                 onBlur={(e) => handleDateChange(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") handleDateChange((e.target as HTMLInputElement).value);
+                  if (e.key === "Enter") e.currentTarget.blur();
                   if (e.key === "Escape") setEditingDate(false);
                 }}
                 className="rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--landing-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--landing-accent)]/25"

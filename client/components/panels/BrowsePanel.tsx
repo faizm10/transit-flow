@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, Loader2, Locate, MapPin, MoreHorizontal, Network, Pencil, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
+import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, Loader2, Locate, MapPin, MoreHorizontal, Network, Pencil, Play, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
@@ -23,6 +23,7 @@ interface BrowsePanelProps {
   onCheckNetworkImpact: (routeId: string) => void;
   /** Open GO and custom-route timetables. */
   onOpenTimetables: () => void;
+  onOpenSimulation: () => void;
   onOpenRouteTimetable: (route: EnrichedRoute) => void;
   onExtendRoute: (shortName: string) => void;
   mapRoute: { shortName: string; variantId: string } | null;
@@ -76,6 +77,7 @@ export default function BrowsePanel({
   onTestCustomRoute,
   onCheckNetworkImpact,
   onOpenTimetables,
+  onOpenSimulation,
   onOpenRouteTimetable,
   onExtendRoute,
   mapRoute,
@@ -487,14 +489,15 @@ export default function BrowsePanel({
         </TabsContent>
       </Tabs>
       )}
-      <footer className="shrink-0 border-t border-[var(--landing-border)] px-2 py-1.5">
-          <button
-            type="button"
-            onClick={onOpenTimetables}
-            className="flex w-full items-center justify-center gap-1.5 rounded-md py-1 text-[11px] font-medium text-[var(--landing-accent)] transition-colors hover:bg-[var(--landing-wash)]"
-          >
-            <CalendarClock className="h-3.5 w-3.5" aria-hidden /> View timetables
-          </button>
+      <footer className="grid shrink-0 grid-cols-2 gap-1 border-t border-[var(--landing-border)] px-2 py-1.5">
+        <button type="button" onClick={onOpenTimetables}
+          className="flex min-h-8 items-center justify-center gap-1.5 text-xs font-medium text-[var(--landing-accent)] hover:bg-[var(--landing-wash)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]">
+          <CalendarClock className="size-3.5" aria-hidden /> Timetables
+        </button>
+        <button type="button" onClick={onOpenSimulation}
+          className="flex min-h-8 items-center justify-center gap-1.5 text-xs font-medium text-[var(--landing-accent)] hover:bg-[var(--landing-wash)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]">
+          <Play className="size-3.5" aria-hidden /> Simulate GO service
+        </button>
       </footer>
     </div>
   );

@@ -85,7 +85,7 @@ export default function TestPanel({
             onClick={() => onSimulate(null)}
             className="text-[11px] font-medium text-[var(--landing-accent)] underline-offset-2 hover:underline"
           >
-            Or watch today&apos;s GO service in the simulator
+            Simulate GO service
           </button>
         </div>
       ) : (

@@ -75,6 +75,15 @@ test("Explore search finds a bus route and a station from the same field", async
   await expect(union).toHaveAttribute("aria-pressed", "true");
 });
 
+test("Explore opens the schedule-based simulator and its route picker", async ({ page }) => {
+  await page.goto("/map?mode=browse");
+  await page.getByRole("button", { name: "Simulate GO service" }).click();
+  await expect(page.getByRole("heading", { name: "Simulate scheduled service" })).toBeVisible();
+  await expect(page.getByText(/Vehicle positions are simulated/)).toBeVisible();
+  await page.getByRole("button", { name: /selected routes/ }).click();
+  await expect(page.getByRole("dialog", { name: "Simulation routes" })).toBeVisible();
+});
+
 test("Share without routes explains what to do", async ({ page }) => {
   await seedRoutes(page, []);
   await page.goto("/map?mode=browse");

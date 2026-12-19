@@ -947,11 +947,13 @@ function MapPageContent() {
     handleModeToggle(step === "explore" ? "browse" : step === "design" ? "build" : "test");
   };
 
-  // Simulate from the Test panel: add the route to the selection, then open the simulator.
   const simulateRoute = (routeId: string | null) => {
     if (routeId) {
+      sim.clearSimulation();
       const code = customRouteSelectionId(routeId);
       if (!sim.selectedRoutes.includes(code)) sim.setSelectedRoutes([...sim.selectedRoutes, code]);
+    } else {
+      sim.selectGoRoutes();
     }
     handleModeToggle("simulate");
   };
@@ -1087,6 +1089,7 @@ function MapPageContent() {
                 onTestCustomRoute={openRouteTest}
                 onCheckNetworkImpact={setImpactRouteId}
                 onOpenTimetables={() => handleModeToggle("schedule")}
+                onOpenSimulation={() => simulateRoute(null)}
                 onOpenRouteTimetable={setTimetableRoute}
                 onExtendRoute={(shortName) => {
                   setClickedRoute(null);
