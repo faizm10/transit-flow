@@ -1,10 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { IconButton } from "@astryxdesign/core/IconButton"
 import { Moon, Sun } from "lucide-react"
 import { flushSync } from "react-dom"
-
-import { cn } from "@/lib/utils"
 
 export type TransitionVariant =
   | "circle"
@@ -316,15 +315,15 @@ export const AnimatedThemeToggler = ({
   ])
 
   return (
-    <button
-      type="button"
+    <IconButton
+      {...props}
+      size="sm"
+      variant="ghost"
+      label="Toggle theme"
+      icon={isDark ? <Sun aria-hidden /> : <Moon aria-hidden />}
       ref={buttonRef}
       onClick={toggleTheme}
-      className={cn(className)}
-      {...props}
-    >
-      {isDark ? <Sun /> : <Moon />}
-      <span className="sr-only">Toggle theme</span>
-    </button>
+      className={className}
+    />
   )
 }

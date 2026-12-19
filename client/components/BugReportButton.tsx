@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { Bug } from "lucide-react";
 import BugReportModal from "./BugReportModal";
 
@@ -15,15 +16,13 @@ export default function BugReportButton({ variant = "nav" }: Props) {
   return (
     <>
       {variant === "icon" ? (
-        <button
-          type="button"
+        <IconButton
           onClick={() => setOpen(true)}
-          aria-label="Report a bug"
-          title="Report a bug"
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-[var(--landing-muted)] transition-colors hover:text-[var(--landing-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]"
-        >
-          <Bug className="h-3.5 w-3.5" aria-hidden />
-        </button>
+          label="Report a bug"
+          icon={<Bug aria-hidden />}
+          variant="ghost"
+          size="sm"
+        />
       ) : variant === "float" ? (
         <button
           onClick={() => setOpen(true)}

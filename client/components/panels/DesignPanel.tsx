@@ -88,7 +88,7 @@ export default function DesignPanel({
         <div className="flex flex-col gap-2">
           <TabsList
             aria-label="Design tools"
-            className={`grid h-9 min-w-0 rounded-none [&_[data-slot=tabs-trigger]]:rounded-none [&_[data-slot=tabs-trigger]]:font-[family-name:var(--landing-mono)] [&_[data-slot=tabs-trigger]]:text-[10px] [&_[data-slot=tabs-trigger]]:uppercase [&_[data-slot=tabs-trigger]]:tracking-[0.06em] ${
+            className={`grid min-w-0 ${
               hasStations ? "grid-cols-3" : "grid-cols-2"
             }`}
           >
