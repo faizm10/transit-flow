@@ -42,8 +42,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Remotion raw footage — large files, not tracked in git
+# Remotion raw footage — large files, not tracked in git.
+# public/demo.mp4 is the compressed landing demo and should be committed.
 remotion/assets/*.mov
 remotion/assets/*.mp4
-public/demo.mp4
 .test-build/
