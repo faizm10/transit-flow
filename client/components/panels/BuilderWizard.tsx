@@ -641,6 +641,14 @@ function bestInsertIndex(stops: CustomStop[], s: CustomStop): number {
   return best;
 }
 
+function travelTimeLabel(secs: number): string {
+  const mins = Math.max(1, Math.round(secs / 60));
+  if (mins < 60) return `~${mins} min`;
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem === 0 ? `~${hours}h` : `~${hours}h ${rem}m`;
+}
+
 function StopList({
   stops,
   noun,
@@ -1930,6 +1938,7 @@ export default function BuilderWizard({
                           <Navigation className="w-3.5 h-3.5 flex-shrink-0" />
                           Route calculated
                           {routeDistanceKm ? ` · ${routeDistanceKm} km` : ""}
+                          {routeDurationSecs ? ` · ${travelTimeLabel(routeDurationSecs)}` : ""}
                         </div>
 
                         {isEditing ? (
