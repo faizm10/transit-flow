@@ -4,15 +4,7 @@ import Link from "next/link";
 import { FlaskConical, Map as MapIcon, Pencil, Share2, Train, Users } from "lucide-react";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import BugReportButton from "@/components/BugReportButton";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import type { CustomRoute } from "@/lib/gtfs";
 
 /** The four steps of the main flow. Share is an action, not a panel. */
@@ -39,45 +31,41 @@ function ShareMenu({
   side,
 }: Pick<MapNavProps, "customRoutes" | "onShare" | "onStep"> & { triggerClassName: string; side: "top" | "bottom" }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className={triggerClassName} aria-label="Share a route">
-        <StepNumber n={4} />
-        <Share2 className="h-3.5 w-3.5" aria-hidden />
-        <span>Share</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side={side} align="end" className="w-60">
-        {customRoutes.length === 0 ? (
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-              Nothing to share yet. Design a route first.
-            </DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => onStep("design")}>
-              <Pencil aria-hidden /> Design a route
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        ) : (
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Share to the community</DropdownMenuLabel>
-            {customRoutes.map((r) => (
-              <DropdownMenuItem key={r.id} onClick={() => onShare(r)}>
-                <span
-                  aria-hidden
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[9px] font-bold text-white"
-                  style={{ backgroundColor: r.color }}
-                >
-                  {r.type === "train" ? "R" : "B"}
-                </span>
-                <span className="truncate">{r.name || "Custom route"}</span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/community" />}>
-          <Users aria-hidden /> Browse community designs
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <DropdownMenu
+      renderTrigger={(triggerProps) => (
+        <button {...triggerProps} type="button" className={triggerClassName} aria-label="Share a route">
+          <StepNumber n={4} />
+          <Share2 className="h-3.5 w-3.5" aria-hidden />
+          <span>Share</span>
+        </button>
+      )}
+      presentation="popover"
+      placement={side === "top" ? "above" : "below"}
+      alignment="end"
+      menuWidth={240}
+      header={(
+        <p className="px-3 py-2 text-xs text-muted-foreground">
+          {customRoutes.length === 0 ? "Nothing to share yet. Design a route first." : "Share to the community"}
+        </p>
+      )}
+      items={[
+        ...(customRoutes.length === 0 ? [
+          { label: "Design a route", icon: <Pencil aria-hidden />, onClick: () => onStep("design") },
+        ] : customRoutes.map((route) => ({
+          id: route.id,
+          label: route.name || "Custom route",
+          icon: (
+            <span aria-hidden className="flex size-5 items-center justify-center rounded text-[9px] font-bold text-white"
+              style={{ backgroundColor: route.color }}>
+              {route.type === "train" ? "R" : "B"}
+            </span>
+          ),
+          onClick: () => onShare(route),
+        }))),
+        { type: "divider" },
+        { label: "Browse community designs", icon: <Users aria-hidden />, href: "/community" },
+      ]}
+    />
   );
 }
 

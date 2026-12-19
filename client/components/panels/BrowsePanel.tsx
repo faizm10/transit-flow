@@ -3,13 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, Loader2, Locate, MoreHorizontal, Network, Pencil, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GO_RAIL_LINES } from "@/lib/routeColors";
 import { type CustomRoute, type EnrichedRoute, type GTFSStop, type RouteFilters } from "@/lib/gtfs";
@@ -276,23 +271,11 @@ export default function BrowsePanel({
 
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col">
         <div className="shrink-0 space-y-1 px-2 pb-1 pt-1">
-          <TabsList className="grid h-7 w-full grid-cols-4 gap-0 rounded-none bg-[var(--landing-wash)] p-px [&_[data-slot=tabs-trigger]]:rounded-none">
-            <TabsTrigger value="trains" className="gap-0.5 px-0 text-[10px] font-medium">
-              <Train className="h-3 w-3 shrink-0" aria-hidden />
-              Train
-            </TabsTrigger>
-            <TabsTrigger value="buses" className="gap-0.5 px-0 text-[10px] font-medium">
-              <Bus className="h-3 w-3 shrink-0" aria-hidden />
-              Bus
-            </TabsTrigger>
-            <TabsTrigger value="mine" className="gap-0.5 px-0 text-[10px] font-medium">
-              <Pencil className="h-3 w-3 shrink-0" aria-hidden />
-              Mine
-            </TabsTrigger>
-            <TabsTrigger value="cities" className="gap-0.5 px-0 text-[10px] font-medium">
-              <Building2 className="h-3 w-3 shrink-0" aria-hidden />
-              Feeds
-            </TabsTrigger>
+          <TabsList aria-label="Browse transit" className="grid h-7 w-full grid-cols-4 gap-0 rounded-none bg-[var(--landing-wash)] p-px [&_[data-slot=tabs-trigger]]:rounded-none">
+            <TabsTrigger value="trains" label="Train" icon={<Train className="h-3 w-3 shrink-0" aria-hidden />} className="gap-0.5 px-0 text-[10px] font-medium" />
+            <TabsTrigger value="buses" label="Bus" icon={<Bus className="h-3 w-3 shrink-0" aria-hidden />} className="gap-0.5 px-0 text-[10px] font-medium" />
+            <TabsTrigger value="mine" label="Mine" icon={<Pencil className="h-3 w-3 shrink-0" aria-hidden />} className="gap-0.5 px-0 text-[10px] font-medium" />
+            <TabsTrigger value="cities" label="Feeds" icon={<Building2 className="h-3 w-3 shrink-0" aria-hidden />} className="gap-0.5 px-0 text-[10px] font-medium" />
           </TabsList>
           <div className="relative">
             <Search className="pointer-events-none absolute left-1.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--landing-faint)]" aria-hidden />
@@ -348,32 +331,25 @@ export default function BrowsePanel({
                           {route.name || "Custom route"}
                         </span>
                       </button>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--landing-faint)] transition-colors hover:bg-[var(--landing-wash)] hover:text-[var(--landing-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]"
-                          aria-label={`Actions for ${route.name || "custom route"}`}
-                        >
-                          <MoreHorizontal className="h-3.5 w-3.5" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52">
-                          <DropdownMenuItem onClick={() => onTestCustomRoute(route.id)}>
-                            <RouteIcon aria-hidden /> Try a journey
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onCheckNetworkImpact(route.id)}>
-                            <Network aria-hidden /> Check network impact
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onShareCustomRoute(route.id)}>
-                            <Share2 aria-hidden /> Share to community
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => onDeleteCustomRoute(route.id, route.name || "Custom route")}
-                          >
-                            <Trash2 aria-hidden /> Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <DropdownMenu
+                        renderTrigger={(triggerProps) => (
+                          <button {...triggerProps} type="button"
+                            className="flex w-8 shrink-0 items-center justify-center text-[var(--landing-faint)] hover:bg-[var(--landing-wash)] hover:text-[var(--landing-ink)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]"
+                            aria-label={`Actions for ${route.name || "custom route"}`}>
+                            <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
+                          </button>
+                        )}
+                        presentation="popover"
+                        alignment="end"
+                        menuWidth={208}
+                        items={[
+                          { label: "Try a journey", icon: <RouteIcon aria-hidden />, onClick: () => onTestCustomRoute(route.id) },
+                          { label: "Check network impact", icon: <Network aria-hidden />, onClick: () => onCheckNetworkImpact(route.id) },
+                          { label: "Share to community", icon: <Share2 aria-hidden />, onClick: () => onShareCustomRoute(route.id) },
+                          { type: "divider" },
+                          { label: "Delete", icon: <Trash2 aria-hidden />, variant: "destructive", onClick: () => onDeleteCustomRoute(route.id, route.name || "Custom route") },
+                        ]}
+                      />
                       <VisibilityCheckbox
                         checked={visible}
                         label={`Show ${route.name || "custom route"} on map`}
@@ -642,7 +618,7 @@ function SkeletonList({ count }: { count: number }) {
   return (
     <div className="mt-1 space-y-1.5">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="h-9 animate-pulse bg-[var(--landing-wash)]" />
+        <Skeleton key={i} height={36} />
       ))}
     </div>
   );

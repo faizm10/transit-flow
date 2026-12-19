@@ -1,3 +1,5 @@
+import { Card } from "@astryxdesign/core/Card";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
 import type { ReactNode } from "react";
 import { AlertTriangle, Info } from "lucide-react";
 
@@ -14,16 +16,16 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-gray-100 bg-white shadow-sm">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 px-6 py-4">
+    <Card padding={0}>
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-6 py-4">
         <div className="min-w-0">
-          <h2 className="font-semibold text-gray-900">{title}</h2>
-          {description && <p className="mt-0.5 text-xs text-gray-400">{description}</p>}
+          <h2 className="font-semibold text-foreground">{title}</h2>
+          {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
         </div>
         {action}
       </header>
       {children}
-    </section>
+    </Card>
   );
 }
 
@@ -63,20 +65,20 @@ export function Notice({
 /** Suspense fallback sized roughly like the panel it stands in for. */
 export function PanelSkeleton({ title, rows = 4 }: { title: string; rows?: number }) {
   return (
-    <section
+    <Card
+      padding={0}
       aria-busy="true"
       aria-label={`${title} loading`}
-      className="rounded-2xl border border-gray-100 bg-white shadow-sm"
     >
-      <div className="border-b border-gray-100 px-6 py-4">
-        <h2 className="font-semibold text-gray-900">{title}</h2>
+      <div className="border-b border-border px-6 py-4">
+        <h2 className="font-semibold text-foreground">{title}</h2>
       </div>
       <div className="space-y-3 px-6 py-5">
         {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="h-4 animate-pulse rounded bg-gray-100" style={{ width: `${90 - i * 12}%` }} />
+          <Skeleton key={i} height={16} width={`${Math.max(20, 90 - i * 12)}%`} />
         ))}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -109,7 +111,7 @@ export function UserAvatar({
   return (
     <div
       aria-hidden
-      className="flex shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-400"
+      className="flex shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-muted-foreground"
       style={{ width: size, height: size }}
     >
       {(name ?? "?")[0]?.toUpperCase()}

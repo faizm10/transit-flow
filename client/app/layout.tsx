@@ -1,9 +1,11 @@
+import "./layers.css";
+import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Hanken_Grotesk } from "next/font/google";
 import { Toaster } from "sonner";
 import { SessionProvider } from "next-auth/react";
 import { GoogleAnalytics } from "@next/third-parties/google";
-import "./globals.css";
+import { AppTheme } from "@/components/ui/app-theme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -98,6 +100,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${hankenGrotesk.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
@@ -106,12 +109,14 @@ export default function RootLayout({
           // (localStorage key "theme", toggles the `.dark` class only).
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(localStorage.theme==='dark'||(!('theme'in localStorage)&&window.matchMedia('(prefers-color-scheme:dark)').matches))document.documentElement.classList.add('dark')}catch(e){}",
+              "try{if(localStorage.theme==='dark'||(!('theme'in localStorage)&&window.matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.classList.add('dark');document.documentElement.dataset.theme='dark'}}catch(e){}",
           }}
         />
         <SessionProvider>
-          {children}
-          <Toaster richColors closeButton position="top-right" />
+          <AppTheme>
+            {children}
+            <Toaster richColors closeButton position="top-right" />
+          </AppTheme>
         </SessionProvider>
       </body>
       <GoogleAnalytics gaId="G-EXFK4TDNWN" />

@@ -29,3 +29,17 @@ test("workspace shell renders", async ({ page }) => {
     "/map"
   );
 });
+
+test("the report dialog keeps its accessible name and focus in dark mode", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  const report = page.getByRole("button", { name: "Report a bug" }).first();
+  await report.click();
+  const dialog = page.getByRole("dialog", { name: "Report a bug" });
+  await expect(dialog.getByRole("textbox", { name: "What went wrong?" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(report).toBeFocused();
+});

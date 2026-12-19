@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AlertTriangle, CheckCircle2, ChevronRight, Info } from "lucide-react";
 
 import type { ServiceUpdatesResult } from "@/lib/serviceUpdates";
-import { SlateChipSwitch } from "@/components/ui/slate-chip-switch";
+import { Switch } from "@astryxdesign/core/Switch";
 
 type Tone = "clear" | "alert" | "unknown";
 
@@ -158,12 +158,12 @@ export default function ServiceStatusPill({
           >
             Show on map
           </label>
-          <SlateChipSwitch
+          <Switch
             id="service-alerts-on-map"
-            checked={showOnMap}
-            onCheckedChange={onShowOnMapChange}
+            value={showOnMap}
+            onChange={onShowOnMapChange}
             label="Show GO service alerts on the map"
-            className="text-[13px]"
+            isLabelHidden
           />
         </div>
       )}

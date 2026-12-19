@@ -83,20 +83,15 @@ export default function DesignPanel({
       <div className="border-b border-[var(--landing-border)] px-3 pb-2 pt-3">
         <div className="flex flex-col gap-2">
           <TabsList
+            aria-label="Design tools"
             className={`grid h-9 min-w-0 rounded-none [&_[data-slot=tabs-trigger]]:rounded-none [&_[data-slot=tabs-trigger]]:font-[family-name:var(--landing-mono)] [&_[data-slot=tabs-trigger]]:text-[10px] [&_[data-slot=tabs-trigger]]:uppercase [&_[data-slot=tabs-trigger]]:tracking-[0.06em] ${
               hasStations ? "grid-cols-3" : "grid-cols-2"
             }`}
           >
-            <TabsTrigger value="existing" className="text-xs gap-1">
-              <Train className="h-3.5 w-3.5 shrink-0" /> Extend
-            </TabsTrigger>
-            <TabsTrigger value="new" className="text-xs gap-1">
-              <Pencil className="h-3.5 w-3.5 shrink-0" /> Create
-            </TabsTrigger>
+            <TabsTrigger value="existing" label="Extend" icon={<Train className="h-3.5 w-3.5 shrink-0" />} className="text-xs gap-1" />
+            <TabsTrigger value="new" label="Create" icon={<Pencil className="h-3.5 w-3.5 shrink-0" />} className="text-xs gap-1" />
             {hasStations && (
-              <TabsTrigger value="stations" className="text-xs gap-1">
-                <MapPin className="h-3.5 w-3.5 shrink-0" /> Stations
-              </TabsTrigger>
+              <TabsTrigger value="stations" label="Stations" icon={<MapPin className="h-3.5 w-3.5 shrink-0" />} className="text-xs gap-1" />
             )}
           </TabsList>
           {stationsOpen && (
