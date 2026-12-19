@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Play, Pause, Loader2, Train, Bus, ChevronDown, Pencil, X, Check, Route as RouteIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { cn } from "@/lib/utils";
 import { customRouteSelectionId, formatSimTime } from "@/lib/simulation";
 import { GO_RAIL_LINES } from "@/lib/routeColors";
@@ -103,6 +103,7 @@ export default function SimulationHUD({
   onTestRoute,
 }: SimulationHUDProps) {
   const [routePickerOpen, setRoutePickerOpen] = useState(false);
+  const routePickerTrigger = useRef<HTMLButtonElement>(null);
   const [editingDate, setEditingDate] = useState(false);
   const hasTrips = trips.length > 0;
   const testableRoute = customRoutes.find((route) => selectedRoutes.includes(customRouteSelectionId(route.id)));
@@ -209,24 +210,25 @@ export default function SimulationHUD({
             <p className="text-xs text-[var(--landing-red)] mb-3 bg-[color-mix(in_oklab,var(--landing-red)_10%,transparent)] rounded-none px-3 py-2">{error}</p>
           )}
 
-          <Sheet open={routePickerOpen} onOpenChange={setRoutePickerOpen}>
-            <SheetTrigger className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-3 py-2 text-sm font-medium text-[var(--landing-ink)] transition-colors hover:bg-[var(--landing-wash)]">
+          <Button variant="outline" ref={routePickerTrigger} onClick={() => setRoutePickerOpen(true)} aria-haspopup="dialog" aria-expanded={routePickerOpen} className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-none border border-[var(--landing-border-2)] bg-[var(--landing-wash)] px-3 py-2 text-sm font-medium text-[var(--landing-ink)] transition-colors hover:bg-[var(--landing-wash)]">
               <Bus className="h-4 w-4 text-[var(--landing-muted)]" />
               {selectedRoutes.length} selected route{selectedRoutes.length !== 1 ? "s" : ""}
               <ChevronDown className="h-3.5 w-3.5 text-[var(--landing-faint)]" />
-            </SheetTrigger>
-            <SheetContent
-              side="bottom"
-              className="flex max-h-[min(72vh,640px)] flex-col gap-0 overflow-hidden rounded-none border-t border-[var(--landing-border-2)]/90 bg-[var(--landing-elevated)]/98 p-0 supports-backdrop-filter:backdrop-blur-md sm:!bottom-4 sm:!left-1/2 sm:!right-auto sm:!w-[min(480px,calc(100vw-20px))] sm:!-translate-x-1/2 sm:rounded-none sm:border sm:border-[var(--landing-border-2)]/80"
-            >
-              <SheetHeader className="shrink-0 border-b border-[var(--landing-border)] px-4 pb-3 pt-3 text-left">
-                <SheetTitle className="font-[family-name:var(--font-hanken)] text-base font-medium text-[var(--landing-ink)]">
-                  Simulation routes
-                </SheetTitle>
-                <SheetDescription className="text-xs leading-relaxed text-[var(--landing-muted)]">
-                  Pick train and bus lines, then apply to update the map.
-                </SheetDescription>
-              </SheetHeader>
+            </Button>
+          <BottomSheet
+            label="Simulation routes"
+            isOpen={routePickerOpen}
+            onOpenChange={setRoutePickerOpen}
+            finalFocusRef={routePickerTrigger}
+            padding={0}
+            height="min(72dvh, 640px)"
+            className="sm:max-w-lg"
+          >
+            <div className="flex min-h-0 flex-col">
+              <header className="shrink-0 border-b border-border px-4 pb-3 pt-1">
+                <h2 className="text-base font-medium">Simulation routes</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Pick train and bus lines, then apply to update the map.</p>
+              </header>
               <RoutePicker
                 selected={selectedRoutes}
                 customRoutes={customRoutes}
@@ -236,8 +238,8 @@ export default function SimulationHUD({
                   setRoutePickerOpen(false);
                 }}
               />
-            </SheetContent>
-          </Sheet>
+            </div>
+          </BottomSheet>
 
           <Button
             className="w-full rounded-none bg-[var(--landing-accent)] hover:opacity-90 text-white h-10"
@@ -273,24 +275,25 @@ export default function SimulationHUD({
       <div className="tf-map-panel px-3 py-2">
         {/* Row 1: routes · clock · controls */}
         <div className="flex items-center gap-2">
-          <Sheet open={routePickerOpen} onOpenChange={setRoutePickerOpen}>
-            <SheetTrigger className="inline-flex max-w-[40%] shrink-0 items-center gap-1 rounded-none border border-[var(--landing-border-2)]/90 bg-[var(--landing-wash)]/90 py-1 pl-2 pr-1.5 text-[11px] font-semibold text-[var(--landing-ink)] transition-colors hover:border-[var(--landing-border-2)] hover:bg-[var(--landing-wash)] sm:max-w-[46%]">
+          <Button variant="outline" ref={routePickerTrigger} onClick={() => setRoutePickerOpen(true)} aria-haspopup="dialog" aria-expanded={routePickerOpen} className="inline-flex max-w-[40%] shrink-0 items-center gap-1 rounded-none border border-[var(--landing-border-2)]/90 bg-[var(--landing-wash)]/90 py-1 pl-2 pr-1.5 text-[11px] font-semibold text-[var(--landing-ink)] transition-colors hover:border-[var(--landing-border-2)] hover:bg-[var(--landing-wash)] sm:max-w-[46%]">
               {selectedHasBus ? <Bus className="h-3.5 w-3.5 text-[var(--landing-muted)]" /> : <Train className="h-3.5 w-3.5 text-[var(--landing-muted)]" />}
               <span className="truncate">{selectedRoutes.length} routes</span>
               <ChevronDown className="h-3 w-3 shrink-0 text-[var(--landing-faint)]" />
-            </SheetTrigger>
-            <SheetContent
-              side="bottom"
-              className="flex max-h-[min(72vh,640px)] flex-col gap-0 overflow-hidden rounded-none border-t border-[var(--landing-border-2)]/90 bg-[var(--landing-elevated)]/98 p-0 supports-backdrop-filter:backdrop-blur-md sm:!bottom-4 sm:!left-1/2 sm:!right-auto sm:!w-[min(480px,calc(100vw-20px))] sm:!-translate-x-1/2 sm:rounded-none sm:border sm:border-[var(--landing-border-2)]/80"
-            >
-              <SheetHeader className="shrink-0 border-b border-[var(--landing-border)] px-4 pb-3 pt-3 text-left">
-                <SheetTitle className="font-[family-name:var(--font-hanken)] text-base font-medium text-[var(--landing-ink)]">
-                  Simulation routes
-                </SheetTitle>
-                <SheetDescription className="text-xs leading-relaxed text-[var(--landing-muted)]">
-                  Pick lines to show on the map. Apply reloads trips for your selection.
-                </SheetDescription>
-              </SheetHeader>
+            </Button>
+          <BottomSheet
+            label="Simulation routes"
+            isOpen={routePickerOpen}
+            onOpenChange={setRoutePickerOpen}
+            finalFocusRef={routePickerTrigger}
+            padding={0}
+            height="min(72dvh, 640px)"
+            className="sm:max-w-lg"
+          >
+            <div className="flex min-h-0 flex-col">
+              <header className="shrink-0 border-b border-border px-4 pb-3 pt-1">
+                <h2 className="text-base font-medium">Simulation routes</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Pick lines to show on the map. Apply reloads trips for your selection.</p>
+              </header>
               <RoutePicker
                 selected={selectedRoutes}
                 customRoutes={customRoutes}
@@ -301,8 +304,8 @@ export default function SimulationHUD({
                   setRoutePickerOpen(false);
                 }}
               />
-            </SheetContent>
-          </Sheet>
+            </div>
+          </BottomSheet>
 
           <div className="min-w-0 flex-1 text-center">
             <p className="font-[family-name:var(--landing-mono)] text-xl font-medium leading-none text-[var(--landing-ink)] tabular-nums">

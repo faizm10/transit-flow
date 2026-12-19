@@ -67,7 +67,7 @@ export default function ShareModal({ route, onClose }: ShareModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="p-4 sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
             <Share2 className="h-5 w-5 text-[var(--landing-accent)]" aria-hidden />

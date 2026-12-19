@@ -77,7 +77,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - **Map** — Mapbox GL JS
 - **Database** — Neon (PostgreSQL) + Drizzle ORM
 - **Auth** — Auth.js (GitHub + Google OAuth)
-- **Styling** — Tailwind CSS v4 + shadcn/ui
+- **Styling** — Astryx design system with Tailwind CSS v4 for layouts
 - **Video** — Remotion
 
 ---

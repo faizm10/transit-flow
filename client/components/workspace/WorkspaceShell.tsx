@@ -1,10 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
+import { AppShell } from "@astryxdesign/core/AppShell";
 import { UserCircle } from "lucide-react";
 
 import { SidebarNav } from "@/components/workspace/SidebarNav";
 import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
 
 export interface WorkspaceUser {
   name?: string | null;
@@ -12,17 +12,6 @@ export interface WorkspaceUser {
   email?: string | null;
 }
 
-/**
- * The workspace frame.
- *
- * A fixed 15rem rail on desktop, collapsing to a top bar below `lg`. Chrome
- * sits on --surface and content on the page background, so the boundary is
- * carried by a single border rather than a shadow.
- *
- * This is a server component: the session is resolved by the layout above and
- * passed down, so the sidebar does not flash an empty user slot after
- * hydration the way the marketing header does.
- */
 export function WorkspaceShell({
   user,
   isOwner,
@@ -33,47 +22,43 @@ export function WorkspaceShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-surface lg:flex-row">
-      {/* ── Rail ──────────────────────────────────────────────────────────── */}
-      <aside
-        className={cn(
-          "shrink-0 border-border-strong bg-surface",
-          "lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:border-r",
-          "border-b lg:border-b-0"
-        )}
-      >
-        <div className="flex h-full flex-col gap-3 px-3 py-3 lg:gap-4 lg:py-4">
-          <Link
-            href="/"
-            className="flex items-center gap-2 rounded-md px-2 py-1 transition-colors hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <span
-              aria-hidden
-              className="size-5 rounded-[5px] bg-brand ring-1 ring-brand/20 ring-inset"
-            />
-            <span className="text-sm font-semibold tracking-tight">
-              TransitFlow
-            </span>
-          </Link>
+    <AppShell
+      height="auto"
+      variant="section"
+      contentPadding={0}
+      className="min-h-screen"
+      sideNav={(
+        <aside className="h-full min-w-52 lg:w-60">
+          <div className="flex h-full flex-col gap-3 px-3 py-3 lg:gap-4 lg:py-4">
+            <Link
+              href="/"
+              className="flex items-center gap-2 rounded-md px-2 py-1 transition-colors hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <span
+                aria-hidden
+                className="size-5 rounded-[5px] bg-brand ring-1 ring-brand/20 ring-inset"
+              />
+              <span className="text-sm font-semibold tracking-tight">
+                TransitFlow
+              </span>
+            </Link>
 
-          <div className="lg:flex-1">
-            <SidebarNav isOwner={isOwner} />
+            <div className="lg:flex-1">
+              <SidebarNav isOwner={isOwner} />
+            </div>
+
+            <div>
+              <Separator className="mb-3" />
+              <UserSlot user={user} />
+            </div>
           </div>
-
-          <div className="hidden lg:block">
-            <Separator className="mb-3" />
-            <UserSlot user={user} />
-          </div>
-        </div>
-      </aside>
-
-      {/* ── Content ───────────────────────────────────────────────────────── */}
-      <main className="min-w-0 flex-1">
-        <div className="mx-auto w-full px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
-          {children}
-        </div>
-      </main>
-    </div>
+        </aside>
+      )}
+    >
+      <div className="mx-auto w-full px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
+        {children}
+      </div>
+    </AppShell>
   );
 }
 

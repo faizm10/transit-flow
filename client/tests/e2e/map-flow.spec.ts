@@ -65,7 +65,7 @@ test("Share without routes explains what to do", async ({ page }) => {
   await seedRoutes(page, []);
   await page.goto("/map?mode=browse");
   await steps(page).getByRole("button", { name: /Share/ }).click();
-  await expect(page.getByText("Nothing to share yet. Design a route first.")).toBeVisible();
+  await expect(page.getByText("Nothing to share yet. Design a route first.").filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /Browse community designs/ })).toBeVisible();
 });
 
@@ -73,7 +73,7 @@ test("a saved route can be tested and its network impact checked", async ({ page
   await seedRoutes(page, [ROUTE]);
   await page.goto("/map?mode=test");
 
-  await expect(page.getByText("E2E Express")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /E2E Express/ })).toBeVisible();
   await page.getByRole("button", { name: /Check network impact/ }).click();
 
   const dialog = page.getByRole("dialog");
