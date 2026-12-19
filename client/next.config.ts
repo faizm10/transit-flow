@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The frontend installs its own dependencies. Ignore lockfiles in parent directories.
+  turbopack: { root: __dirname },
   // google-gax (under the GA4 Data API client) loads protobuf definitions at
   // runtime; leave it to Node's require rather than the server bundle.
   serverExternalPackages: ["@google-analytics/data"],
