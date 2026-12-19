@@ -558,10 +558,10 @@ function GoRouteDetails({
       {route.from_stop && route.to_stop && (
         <p className="text-xs text-[var(--landing-muted)]">{route.from_stop} → {route.to_stop}</p>
       )}
-      <div className="grid grid-cols-[auto_auto_1fr] gap-1">
-        <Button label="Stops" variant="secondary" size="sm" className="px-1.5" onClick={() => setExpanded(expanded === "stops" ? null : "stops")} aria-expanded={expanded === "stops"} />
-        <Button label="Timetable" variant="secondary" size="sm" className="px-1.5" onClick={onTimetable} />
-        <Button label="Extend this line" variant="secondary" size="sm" className="min-w-0 whitespace-normal px-1.5" onClick={onExtend} />
+      <div className="flex gap-2">
+        <Button label="Stops" variant="secondary" size="sm" className="h-9 justify-center px-3" onClick={() => setExpanded(expanded === "stops" ? null : "stops")} aria-expanded={expanded === "stops"} />
+        <Button label="Timetable" variant="secondary" size="sm" className="h-9 justify-center px-3" onClick={onTimetable} />
+        <Button label="Extend this line" variant="secondary" size="sm" className="h-9 min-w-0 flex-1 justify-center whitespace-nowrap px-3" onClick={onExtend} />
       </div>
 
       {expanded === "stops" && (variantId ? (
