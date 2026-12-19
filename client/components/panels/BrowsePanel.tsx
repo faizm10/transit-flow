@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GO_RAIL_LINES } from "@/lib/routeColors";
-import { type CustomRoute, type EnrichedRoute, type RouteFilters } from "@/lib/gtfs";
+import { type CustomRoute, type EnrichedRoute, type GTFSStop, type RouteFilters } from "@/lib/gtfs";
 import type { CityFeedMeta } from "@/lib/cityGtfs";
 import type { CityFeedEntry } from "@/hooks/useCityFeeds";
 
@@ -27,7 +27,10 @@ interface BrowsePanelProps {
   onTestCustomRoute: (routeId: string) => void;
   onCheckNetworkImpact: (routeId: string) => void;
   /** Open GO and custom-route timetables. */
-  onOpenTimetables?: () => void;
+  onOpenTimetables: () => void;
+  onOpenRouteTimetable: (route: EnrichedRoute) => void;
+  onExtendRoute: (shortName: string) => void;
+  mapRoute: { shortName: string; variantId: string } | null;
   cityFeeds: CityFeedEntry[];
   visibleCityFeedIds: Set<string>;
   loadingCityFeedIds: Set<string>;
@@ -75,6 +78,9 @@ export default function BrowsePanel({
   onTestCustomRoute,
   onCheckNetworkImpact,
   onOpenTimetables,
+  onOpenRouteTimetable,
+  onExtendRoute,
+  mapRoute,
   cityFeeds,
   visibleCityFeedIds,
   loadingCityFeedIds,
@@ -87,6 +93,15 @@ export default function BrowsePanel({
   const [loading, setLoading] = useState(true);
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [tab, setTab] = useState("trains");
+
+  useEffect(() => {
+    if (!mapRoute) return;
+    const route = routes.find((item) => item.short_name === mapRoute.shortName);
+    if (!route) return;
+    setTab(route.is_rail ? "trains" : "buses");
+    setExpandedCard(route.short_name);
+  }, [mapRoute, routes]);
 
   useEffect(() => {
     fetch("/api/routes")
@@ -151,6 +166,83 @@ export default function BrowsePanel({
     onRouteFilterChange({ ...routeFilters, customRouteIds: next });
   }
 
+  function renderGoRoutes(list: EnrichedRoute[]) {
+    if (loading) return <SkeletonList count={9} />;
+    if (!list.length) return <EmptyFilter />;
+
+    return (
+      <div className={ROUTE_LIST_BOX}>
+        <ul className="divide-y divide-[var(--landing-border)]">
+          {list.map((route) => {
+            const lineInfo = GO_RAIL_LINES[route.short_name];
+            const title = lineInfo?.name || route.long_name || route.short_name;
+            const isExpanded = expandedCard === route.short_name;
+            const variantIds = route.variants.map((v) => v.variant_id);
+            const visible = isGoRouteVisible(route.short_name);
+
+            return (
+              <li key={route.short_name}>
+                <div
+                  className={`flex min-h-9 items-stretch ${
+                    visible ? "" : "bg-[var(--landing-wash)] opacity-60"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
+                    onClick={() => {
+                      if (isExpanded) {
+                        setExpandedCard(null);
+                        onRouteClear();
+                      } else {
+                        setExpandedCard(route.short_name);
+                        onRouteSelect(route.short_name, variantIds);
+                      }
+                    }}
+                  >
+                    <span
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white shadow-sm"
+                      style={{ backgroundColor: lineInfo?.color ?? route.color }}
+                    >
+                      {route.short_name}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex min-w-0 items-baseline gap-1.5">
+                        <span className="truncate text-xs font-medium text-[var(--landing-ink)]">{title}</span>
+                        <span className="shrink-0 tabular-nums text-[10px] text-[var(--landing-faint)]">
+                          {tripsLabel(route)}
+                        </span>
+                      </span>
+                    </span>
+                    {isExpanded ? (
+                      <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
+                    )}
+                  </button>
+                  <VisibilityCheckbox
+                    checked={visible}
+                    label={`Show ${title} on map`}
+                    onChange={(checked) => toggleGoRoute(route.short_name, checked)}
+                  />
+                </div>
+                {isExpanded && (
+                  <GoRouteDetails
+                    route={route}
+                    initialVariantId={mapRoute?.shortName === route.short_name ? mapRoute.variantId : undefined}
+                    onTimetable={() => onOpenRouteTimetable(route)}
+                    onExtend={() => onExtendRoute(route.short_name)}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col">
       <header
@@ -182,7 +274,7 @@ export default function BrowsePanel({
         </div>
       </header>
 
-      <Tabs defaultValue="trains" className="flex flex-col">
+      <Tabs value={tab} onValueChange={setTab} className="flex flex-col">
         <div className="shrink-0 space-y-1 px-2 pb-1 pt-1">
           <TabsList className="grid h-7 w-full grid-cols-4 gap-0 rounded-none bg-[var(--landing-wash)] p-px [&_[data-slot=tabs-trigger]]:rounded-none">
             <TabsTrigger value="trains" className="gap-0.5 px-0 text-[10px] font-medium">
@@ -215,207 +307,10 @@ export default function BrowsePanel({
         </div>
 
         <TabsContent value="trains" className="mt-0 px-2 pb-2">
-          {loading ? (
-            <SkeletonList count={9} />
-          ) : filteredRail.length === 0 ? (
-            <EmptyFilter />
-          ) : (
-            <div className={ROUTE_LIST_BOX}>
-              <ul className="divide-y divide-[var(--landing-border)]">
-                {filteredRail.map((route) => {
-                  const lineInfo = GO_RAIL_LINES[route.short_name];
-                  const title = lineInfo?.name ?? route.long_name;
-                  const isExpanded = expandedCard === route.short_name;
-                  const variantIds = route.variants.map((v) => v.variant_id);
-                  const visible = isGoRouteVisible(route.short_name);
-
-                  return (
-                    <li key={route.short_name}>
-                      <div
-                        className={`flex min-h-9 items-stretch ${
-                          visible ? "" : "bg-[var(--landing-wash)] opacity-60"
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
-                          onClick={() => {
-                            if (isExpanded) {
-                              setExpandedCard(null);
-                              onRouteClear();
-                            } else {
-                              setExpandedCard(route.short_name);
-                              onRouteSelect(route.short_name, variantIds);
-                            }
-                          }}
-                        >
-                          <span
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white shadow-sm"
-                            style={{ backgroundColor: lineInfo?.color ?? route.color }}
-                          >
-                            {route.short_name}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex min-w-0 items-baseline gap-1.5">
-                              <span className="truncate text-xs font-medium text-[var(--landing-ink)]">{title}</span>
-                              <span className="shrink-0 tabular-nums text-[10px] text-[var(--landing-faint)]">
-                                {tripsLabel(route)}
-                              </span>
-                            </span>
-                          </span>
-                          {isExpanded ? (
-                            <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                          ) : (
-                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                          )}
-                        </button>
-                        <VisibilityCheckbox
-                          checked={visible}
-                          label={`Show ${title} on map`}
-                          onChange={(checked) => toggleGoRoute(route.short_name, checked)}
-                        />
-                      </div>
-                      {isExpanded && (route.variants.length > 0 || (route.from_stop && route.to_stop)) && (
-                        <div className="border-t border-[var(--landing-border)] bg-[var(--landing-wash)] px-2 py-1.5">
-                          {route.from_stop && route.to_stop && (
-                            <p className="mb-1.5 truncate text-[10px] text-[var(--landing-muted)]">
-                              {route.from_stop} → {route.to_stop}
-                            </p>
-                          )}
-                          {route.variants.length > 0 && (
-                            <>
-                              <p className="mb-0.5 font-[family-name:var(--landing-mono)] text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--landing-faint)]">
-                                Variants
-                              </p>
-                              <ul className="space-y-0.5">
-                                {route.variants.slice(0, 8).map((v) => (
-                                  <li
-                                    key={v.variant_id}
-                                    className="flex items-center justify-between gap-2 rounded px-1.5 py-0.5 text-[11px] text-[var(--landing-muted)]"
-                                  >
-                                    <span className="min-w-0 truncate">{v.label}</span>
-                                    <span className="shrink-0 tabular-nums text-[10px] text-[var(--landing-faint)]">
-                                      {(v.weekly_trip_count ?? v.trip_count).toLocaleString()}/wk
-                                    </span>
-                                  </li>
-                                ))}
-                              </ul>
-                              {route.variants.length > 8 && (
-                                <p className="mt-1 px-1.5 text-[10px] text-[var(--landing-faint)]">
-                                  +{route.variants.length - 8} more
-                                </p>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
+          {renderGoRoutes(filteredRail)}
         </TabsContent>
-
         <TabsContent value="buses" className="mt-0 px-2 pb-2">
-          {loading ? (
-            <SkeletonList count={10} />
-          ) : filteredBus.length === 0 ? (
-            <EmptyFilter />
-          ) : (
-            <div className={ROUTE_LIST_BOX}>
-              <ul className="divide-y divide-[var(--landing-border)]">
-                {filteredBus.map((route) => {
-                  const variantIds = route.variants.map((v) => v.variant_id);
-                  const visible = isGoRouteVisible(route.short_name);
-                  const isExpanded = expandedCard === route.short_name;
-                  const title = route.long_name || route.short_name;
-
-                  return (
-                    <li key={route.short_name}>
-                      <div
-                        className={`flex min-h-9 items-stretch ${
-                          visible ? "" : "bg-[var(--landing-wash)] opacity-60"
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
-                          onClick={() => {
-                            if (isExpanded) {
-                              setExpandedCard(null);
-                              onRouteClear();
-                            } else {
-                              setExpandedCard(route.short_name);
-                              onRouteSelect(route.short_name, variantIds);
-                            }
-                          }}
-                        >
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--landing-wash)] text-[10px] font-bold text-[var(--landing-ink)]">
-                            {route.short_name.slice(0, 3)}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex min-w-0 items-baseline gap-1.5">
-                              <span className="truncate text-xs font-medium text-[var(--landing-ink)]">{title}</span>
-                              <span className="shrink-0 tabular-nums text-[10px] text-[var(--landing-faint)]">
-                                {tripsLabel(route)}
-                              </span>
-                            </span>
-                          </span>
-                          {isExpanded ? (
-                            <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                          ) : (
-                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)]" aria-hidden />
-                          )}
-                        </button>
-                        <VisibilityCheckbox
-                          checked={visible}
-                          label={`Show ${title} on map`}
-                          onChange={(checked) => toggleGoRoute(route.short_name, checked)}
-                        />
-                      </div>
-                      {isExpanded && (route.variants.length > 0 || (route.from_stop && route.to_stop)) && (
-                        <div className="border-t border-[var(--landing-border)] bg-[var(--landing-wash)] px-2 py-1.5">
-                          {route.from_stop && route.to_stop && (
-                            <p className="mb-1.5 truncate text-[10px] text-[var(--landing-muted)]">
-                              {route.from_stop} → {route.to_stop}
-                            </p>
-                          )}
-                          {route.variants.length > 0 && (
-                            <>
-                              <p className="mb-0.5 font-[family-name:var(--landing-mono)] text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--landing-faint)]">
-                                Variants
-                              </p>
-                              <ul className="space-y-0.5">
-                                {route.variants.slice(0, 8).map((v) => (
-                                  <li
-                                    key={v.variant_id}
-                                    className="flex items-center justify-between gap-2 rounded px-1.5 py-0.5 text-[11px] text-[var(--landing-muted)]"
-                                  >
-                                    <span className="min-w-0 truncate">{v.label}</span>
-                                    <span className="shrink-0 tabular-nums text-[10px] text-[var(--landing-faint)]">
-                                      {(v.weekly_trip_count ?? v.trip_count).toLocaleString()}/wk
-                                    </span>
-                                  </li>
-                                ))}
-                              </ul>
-                              {route.variants.length > 8 && (
-                                <p className="mt-1 px-1.5 text-[10px] text-[var(--landing-faint)]">
-                                  +{route.variants.length - 8} more
-                                </p>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
+          {renderGoRoutes(filteredBus)}
         </TabsContent>
 
         <TabsContent value="mine" className="mt-0 px-2 pb-2">
@@ -604,6 +499,117 @@ function EmptyFilter() {
       <p className="text-xs font-medium text-[var(--landing-muted)]">No routes match</p>
       <p className="text-[10px] text-[var(--landing-faint)]">Try a shorter search</p>
     </div>
+  );
+}
+
+function GoRouteDetails({
+  route,
+  initialVariantId,
+  onTimetable,
+  onExtend,
+}: {
+  route: EnrichedRoute;
+  initialVariantId?: string;
+  onTimetable: () => void;
+  onExtend: () => void;
+}) {
+  const [expanded, setExpanded] = useState<"stops" | "patterns" | null>(null);
+  const [chosenVariantId, setChosenVariantId] = useState<string>();
+  const variantId = chosenVariantId ?? initialVariantId ?? route.variants[0]?.variant_id;
+  const actionClass = "flex min-h-8 items-center justify-center border border-[var(--landing-border-2)] bg-[var(--landing-bg)] px-1 text-[11px] font-medium text-[var(--landing-ink)] hover:border-[var(--landing-accent)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]";
+
+  return (
+    <div className="space-y-2 border-t border-[var(--landing-border)] bg-[var(--landing-wash)] px-2 py-2">
+      {route.from_stop && route.to_stop && (
+        <p className="text-xs text-[var(--landing-muted)]">{route.from_stop} → {route.to_stop}</p>
+      )}
+      <div className="grid grid-cols-[auto_auto_1fr] gap-1">
+        <button type="button" className={actionClass} onClick={() => setExpanded(expanded === "stops" ? null : "stops")} aria-expanded={expanded === "stops"}>
+          Stops
+        </button>
+        <button type="button" className={actionClass} onClick={onTimetable}>
+          Timetable
+        </button>
+        <button type="button" className={actionClass} onClick={onExtend}>
+          Extend this line
+        </button>
+      </div>
+
+      {expanded === "stops" && (variantId ? (
+        <div className="space-y-1.5">
+          {route.variants.length > 1 && (
+            <label className="flex flex-col gap-1 text-xs text-[var(--landing-muted)]">
+              Stops for service pattern
+              <select value={variantId} onChange={(event) => setChosenVariantId(event.target.value)}
+                className="w-full border border-[var(--landing-border-2)] bg-[var(--landing-bg)] px-1 py-1.5 text-xs text-[var(--landing-ink)]">
+                {route.variants.map((variant, index) => (
+                  <option key={variant.variant_id} value={variant.variant_id}>
+                    {variant.label} · {variant.route_variant || `Pattern ${index + 1}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <RouteStops key={variantId} variantId={variantId} />
+        </div>
+      ) : <p className="text-xs text-[var(--landing-muted)]">No stops are available for this line.</p>)}
+
+      {route.variants.length > 0 && (
+        <div>
+          <button type="button" className="flex min-h-8 items-center gap-1 text-xs text-[var(--landing-muted)] hover:text-[var(--landing-ink)]"
+            aria-expanded={expanded === "patterns"} onClick={() => setExpanded(expanded === "patterns" ? null : "patterns")}>
+            <ChevronDown className={`h-3.5 w-3.5 ${expanded === "patterns" ? "rotate-180" : ""}`} aria-hidden />
+            Service patterns ({route.variants.length})
+          </button>
+          {expanded === "patterns" && (
+            <ul className="divide-y divide-[var(--landing-border)]">
+              {route.variants.map((variant) => (
+                <li key={variant.variant_id}>
+                  <button type="button" className="flex min-h-8 w-full items-center justify-between gap-2 px-1 text-left text-xs text-[var(--landing-ink)] hover:bg-[var(--landing-bg)]"
+                    onClick={() => { setChosenVariantId(variant.variant_id); setExpanded("stops"); }}>
+                    <span>{variant.label}</span>
+                    <span className="shrink-0 text-[var(--landing-muted)]">
+                      {(variant.weekly_trip_count ?? variant.trip_count).toLocaleString()}/wk
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RouteStops({ variantId }: { variantId: string }) {
+  const [stops, setStops] = useState<GTFSStop[]>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/variant-stops?variant_id=${encodeURIComponent(variantId)}`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not load stops");
+        return response.json() as Promise<{ stops: GTFSStop[] }>;
+      })
+      .then((data) => setStops(data.stops))
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [variantId]);
+
+  if (!stops?.length) {
+    return (
+      <p role="status" className="text-xs text-[var(--landing-muted)]">
+        {failed ? "Could not load stops. Close and reopen Stops to try again." : stops ? "No stops found for this service pattern." : "Loading stops…"}
+      </p>
+    );
+  }
+
+  return (
+    <ol aria-label="Stops in order" className="divide-y divide-[var(--landing-border)] text-xs text-[var(--landing-ink)]">
+      {stops.map((stop) => <li key={stop.stop_sequence} className="py-1.5">{stop.stop_name}</li>)}
+    </ol>
   );
 }
 
