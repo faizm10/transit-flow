@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, Loader2, Locate, MoreHorizontal, Network, Pencil, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, Loader2, Locate, MapPin, MoreHorizontal, Network, Pencil, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GO_RAIL_LINES } from "@/lib/routeColors";
-import { type CustomRoute, type EnrichedRoute, type GTFSStop, type RouteFilters } from "@/lib/gtfs";
+import { type CustomRoute, type EnrichedRoute, type GTFSStop, type RouteFilters, type StopSearchResult } from "@/lib/gtfs";
 import type { CityFeedMeta } from "@/lib/cityGtfs";
 import type { CityFeedEntry } from "@/hooks/useCityFeeds";
 
@@ -26,6 +26,9 @@ interface BrowsePanelProps {
   onOpenRouteTimetable: (route: EnrichedRoute) => void;
   onExtendRoute: (shortName: string) => void;
   mapRoute: { shortName: string; variantId: string } | null;
+  selectedStationId?: string;
+  onStationSelect: (stop: StopSearchResult) => void;
+  onClearStation: () => void;
   cityFeeds: CityFeedEntry[];
   visibleCityFeedIds: Set<string>;
   loadingCityFeedIds: Set<string>;
@@ -76,6 +79,9 @@ export default function BrowsePanel({
   onOpenRouteTimetable,
   onExtendRoute,
   mapRoute,
+  selectedStationId,
+  onStationSelect,
+  onClearStation,
   cityFeeds,
   visibleCityFeedIds,
   loadingCityFeedIds,
@@ -94,6 +100,7 @@ export default function BrowsePanel({
     if (!mapRoute) return;
     const route = routes.find((item) => item.short_name === mapRoute.shortName);
     if (!route) return;
+    setSearch("");
     setTab(route.is_rail ? "trains" : "buses");
     setExpandedCard(route.short_name);
   }, [mapRoute, routes]);
@@ -121,19 +128,14 @@ export default function BrowsePanel({
   const visibleRouteCount = visibleGoCount + visibleCustomCount;
   const totalRouteCount = routes.length + customRoutes.length;
 
-  const filteredRail = useMemo(
-    () =>
-      railRoutes.filter((r) => matchesSearch(r, GO_RAIL_LINES[r.short_name]?.name, search)),
-    [railRoutes, search],
-  );
-  const filteredBus = useMemo(
-    () => busRoutes.filter((r) => matchesSearch(r, undefined, search)),
-    [busRoutes, search],
-  );
-  const filteredCustom = useMemo(
-    () => customRoutes.filter((r) => matchesCustomSearch(r, search)),
-    [customRoutes, search],
-  );
+  const query = search.trim();
+  const matchingRoutes = useMemo(() => {
+    const exactCode = query.toLowerCase();
+    return routes
+      .filter((route) => matchesSearch(route, GO_RAIL_LINES[route.short_name]?.name, query))
+      .sort((a, b) => Number(b.short_name.toLowerCase() === exactCode) - Number(a.short_name.toLowerCase() === exactCode));
+  }, [routes, query]);
+  const matchingCustomRoutes = customRoutes.filter((route) => matchesCustomSearch(route, query));
 
   function isGoRouteVisible(shortName: string) {
     return routeFilters.goRouteShortNames === null || routeFilters.goRouteShortNames.includes(shortName);
@@ -238,8 +240,69 @@ export default function BrowsePanel({
     );
   }
 
+  function renderCustomRoutes(list: CustomRoute[]) {
+    return (
+      <div className={ROUTE_LIST_BOX}>
+        <ul className="divide-y divide-[var(--landing-border)]">
+          {list.map((route) => {
+            const visible = isCustomRouteVisible(route.id);
+
+            return (
+              <li
+                key={route.id}
+                className={`flex min-h-9 items-center ${
+                  visible ? "" : "bg-[var(--landing-wash)] opacity-60"
+                }`}
+              >
+                <button
+                  type="button"
+                  className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
+                  onClick={() => onRouteSelect(route.name || "Custom route", [])}
+                >
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[9px] font-bold text-white shadow-sm"
+                    style={{ backgroundColor: route.color }}
+                  >
+                    {route.type === "train" ? "R" : "B"}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--landing-ink)]">
+                    {route.name || "Custom route"}
+                  </span>
+                </button>
+                <DropdownMenu
+                  renderTrigger={(triggerProps) => (
+                    <button {...triggerProps} type="button"
+                      className="flex w-8 shrink-0 items-center justify-center text-[var(--landing-faint)] hover:bg-[var(--landing-wash)] hover:text-[var(--landing-ink)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]"
+                      aria-label={`Actions for ${route.name || "custom route"}`}>
+                      <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                  )}
+                  presentation="popover"
+                  alignment="end"
+                  menuWidth={208}
+                  items={[
+                    { label: "Try a journey", icon: <RouteIcon aria-hidden />, onClick: () => onTestCustomRoute(route.id) },
+                    { label: "Check network impact", icon: <Network aria-hidden />, onClick: () => onCheckNetworkImpact(route.id) },
+                    { label: "Share to community", icon: <Share2 aria-hidden />, onClick: () => onShareCustomRoute(route.id) },
+                    { type: "divider" },
+                    { label: "Delete", icon: <Trash2 aria-hidden />, variant: "destructive", onClick: () => onDeleteCustomRoute(route.id, route.name || "Custom route") },
+                  ]}
+                />
+                <VisibilityCheckbox
+                  checked={visible}
+                  label={`Show ${route.name || "custom route"} on map`}
+                  onChange={(checked) => toggleCustomRoute(route.id, checked)}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col">
+    <div className="flex min-h-0 flex-col">
       <header
         className="flex shrink-0 items-center gap-1.5 border-b border-[var(--landing-border)] px-2 py-1"
         title="Row highlights on the map; checkboxes toggle route visibility."
@@ -269,6 +332,45 @@ export default function BrowsePanel({
         </div>
       </header>
 
+      <div className="shrink-0 px-2 pb-1 pt-2">
+        <TextInput
+          type="search"
+          label="Search routes or stations"
+          isLabelHidden
+          startIcon={<Search aria-hidden />}
+          placeholder="Search routes or stations"
+          value={search}
+          onChange={(value) => { setSearch(value); onClearStation(); }}
+          hasClear
+          size="sm"
+          width="100%"
+        />
+      </div>
+
+      {query ? (
+        <div className="min-h-0 space-y-3 overflow-y-auto px-2 pb-2" aria-label="Transit search results">
+          {(!loading && matchingRoutes.length > 0) && (
+            <section aria-label="Matching GO routes">
+              <h3 className="px-1 text-xs font-medium text-[var(--landing-ink)]">GO routes</h3>
+              {renderGoRoutes(matchingRoutes)}
+            </section>
+          )}
+          <StationSearchResults
+            key={query}
+            query={query}
+            selectedStationId={selectedStationId}
+            onSelect={(stop) => { setExpandedCard(null); onStationSelect(stop); }}
+            routesFound={matchingRoutes.length > 0 || matchingCustomRoutes.length > 0}
+            routesLoading={loading}
+          />
+          {matchingCustomRoutes.length > 0 && (
+            <section aria-label="Matching custom routes">
+              <h3 className="px-1 text-xs font-medium text-[var(--landing-ink)]">Your routes</h3>
+              {renderCustomRoutes(matchingCustomRoutes)}
+            </section>
+          )}
+        </div>
+      ) : (
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col">
         <div className="shrink-0 space-y-1 px-2 pb-1 pt-1">
           <TabsList aria-label="Browse transit" className="grid h-7 w-full grid-cols-4 gap-0 rounded-none bg-[var(--landing-wash)] p-px [&_[data-slot=tabs-trigger]]:rounded-none">
@@ -277,89 +379,20 @@ export default function BrowsePanel({
             <TabsTrigger value="mine" label="Mine" icon={<Pencil className="h-3 w-3 shrink-0" aria-hidden />} className="gap-0.5 px-0 text-[10px] font-medium" />
             <TabsTrigger value="cities" label="Feeds" icon={<Building2 className="h-3 w-3 shrink-0" aria-hidden />} className="gap-0.5 px-0 text-[10px] font-medium" />
           </TabsList>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-1.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--landing-faint)]" aria-hidden />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter…"
-              className="h-6 border-[var(--landing-border-2)] bg-[var(--landing-wash)] pl-7 text-[11px] placeholder:text-[var(--landing-faint)]"
-              aria-label="Filter routes by name"
-            />
-          </div>
         </div>
 
         <TabsContent value="trains" className="mt-0 px-2 pb-2">
-          {renderGoRoutes(filteredRail)}
+          {renderGoRoutes(railRoutes)}
         </TabsContent>
         <TabsContent value="buses" className="mt-0 px-2 pb-2">
-          {renderGoRoutes(filteredBus)}
+          {renderGoRoutes(busRoutes)}
         </TabsContent>
 
         <TabsContent value="mine" className="mt-0 px-2 pb-2">
-          {customRoutes.length === 0 ? (
-            <div className="mt-2 rounded-lg border border-dashed border-[var(--landing-border-2)] px-3 py-3 text-center text-[11px] leading-relaxed text-[var(--landing-muted)]">
-              Custom routes from <span className="font-medium text-[var(--landing-muted)]">Design</span> appear here.
-            </div>
-          ) : filteredCustom.length === 0 ? (
-            <EmptyFilter />
-          ) : (
-            <div className={ROUTE_LIST_BOX}>
-              <ul className="divide-y divide-[var(--landing-border)]">
-                {filteredCustom.map((route) => {
-                  const visible = isCustomRouteVisible(route.id);
-
-                  return (
-                    <li
-                      key={route.id}
-                      className={`flex min-h-9 items-center ${
-                        visible ? "" : "bg-[var(--landing-wash)] opacity-60"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 pr-1 text-left transition-colors hover:bg-[var(--landing-wash)]"
-                        onClick={() => onRouteSelect(route.name || "Custom route", [])}
-                      >
-                        <span
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[9px] font-bold text-white shadow-sm"
-                          style={{ backgroundColor: route.color }}
-                        >
-                          {route.type === "train" ? "R" : "B"}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--landing-ink)]">
-                          {route.name || "Custom route"}
-                        </span>
-                      </button>
-                      <DropdownMenu
-                        renderTrigger={(triggerProps) => (
-                          <button {...triggerProps} type="button"
-                            className="flex w-8 shrink-0 items-center justify-center text-[var(--landing-faint)] hover:bg-[var(--landing-wash)] hover:text-[var(--landing-ink)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]"
-                            aria-label={`Actions for ${route.name || "custom route"}`}>
-                            <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
-                          </button>
-                        )}
-                        presentation="popover"
-                        alignment="end"
-                        menuWidth={208}
-                        items={[
-                          { label: "Try a journey", icon: <RouteIcon aria-hidden />, onClick: () => onTestCustomRoute(route.id) },
-                          { label: "Check network impact", icon: <Network aria-hidden />, onClick: () => onCheckNetworkImpact(route.id) },
-                          { label: "Share to community", icon: <Share2 aria-hidden />, onClick: () => onShareCustomRoute(route.id) },
-                          { type: "divider" },
-                          { label: "Delete", icon: <Trash2 aria-hidden />, variant: "destructive", onClick: () => onDeleteCustomRoute(route.id, route.name || "Custom route") },
-                        ]}
-                      />
-                      <VisibilityCheckbox
-                        checked={visible}
-                        label={`Show ${route.name || "custom route"} on map`}
-                        onChange={(checked) => toggleCustomRoute(route.id, checked)}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+          {customRoutes.length ? renderCustomRoutes(customRoutes) : (
+            <p className="mt-2 rounded-lg border border-dashed border-[var(--landing-border-2)] px-3 py-3 text-center text-xs text-[var(--landing-muted)]">
+              Custom routes from Design appear here.
+            </p>
           )}
         </TabsContent>
         <TabsContent value="cities" className="mt-0 px-2 pb-2">
@@ -453,8 +486,8 @@ export default function BrowsePanel({
           )}
         </TabsContent>
       </Tabs>
-      {onOpenTimetables && (
-        <footer className="shrink-0 border-t border-[var(--landing-border)] px-2 py-1.5">
+      )}
+      <footer className="shrink-0 border-t border-[var(--landing-border)] px-2 py-1.5">
           <button
             type="button"
             onClick={onOpenTimetables}
@@ -462,10 +495,60 @@ export default function BrowsePanel({
           >
             <CalendarClock className="h-3.5 w-3.5" aria-hidden /> View timetables
           </button>
-        </footer>
-      )}
+      </footer>
     </div>
   );
+}
+
+function StationSearchResults({ query, selectedStationId, onSelect, routesFound, routesLoading }: {
+  query: string;
+  selectedStationId?: string;
+  onSelect: (stop: StopSearchResult) => void;
+  routesFound: boolean;
+  routesLoading: boolean;
+}) {
+  const [stops, setStops] = useState<StopSearchResult[]>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (query.length < 2) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/stops?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Could not search stops");
+        const data: { stops: StopSearchResult[] } = await response.json();
+        setStops(data.stops);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }, 180);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [query]);
+
+  if (stops?.length) {
+    return (
+      <section aria-label="Matching stations and stops">
+        <h3 className="px-1 text-xs font-medium text-[var(--landing-ink)]">Stations and stops</h3>
+        <ul className="mt-1 divide-y divide-[var(--landing-border)] border border-[var(--landing-border)]">
+          {stops.map((stop) => (
+            <li key={stop.stop_id}>
+              <button type="button" onClick={() => onSelect(stop)} aria-pressed={stop.stop_id === selectedStationId}
+                className="flex min-h-10 w-full items-center gap-2 px-2 text-left text-xs text-[var(--landing-ink)] hover:bg-[var(--landing-wash)] aria-pressed:bg-[var(--landing-wash)] focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]">
+                <MapPin className="size-4 shrink-0 text-[var(--landing-accent)]" aria-hidden />
+                {stop.stop_name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+  const status = failed ? "Station search is unavailable. Try again in a moment."
+    : query.length < 2 ? "Enter at least two characters to find stations."
+    : !stops || routesLoading ? "Searching transit…"
+    : !routesFound ? "No routes or stations found." : null;
+  return status && <p role="status" className="px-1 py-1 text-xs text-[var(--landing-muted)]">{status}</p>;
 }
 
 function EmptyFilter() {

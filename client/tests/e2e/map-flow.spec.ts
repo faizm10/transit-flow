@@ -61,6 +61,20 @@ test("a selected GO line opens its timetable directly", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Extend this line" })).toBeVisible();
 });
 
+test("Explore search finds a bus route and a station from the same field", async ({ page }) => {
+  await page.goto("/map?mode=browse");
+  const search = page.getByRole("searchbox", { name: "Search routes or stations" });
+  await search.fill("21");
+  const routes = page.getByRole("region", { name: "Matching GO routes" });
+  await expect(routes.getByRole("button", { name: /21 Milton/ })).toBeVisible();
+
+  await search.fill("Union Station");
+  const stations = page.getByRole("region", { name: "Matching stations and stops" });
+  const union = stations.getByRole("button", { name: "Union Station GO", exact: true }).first();
+  await union.press("Enter");
+  await expect(union).toHaveAttribute("aria-pressed", "true");
+});
+
 test("Share without routes explains what to do", async ({ page }) => {
   await seedRoutes(page, []);
   await page.goto("/map?mode=browse");
