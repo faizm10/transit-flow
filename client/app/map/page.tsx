@@ -39,7 +39,7 @@ import type { NetworkGap } from "@/lib/networkGaps";
 import AddCityFeedModal from "@/components/panels/AddCityFeedModal";
 import type { CityFeedMeta } from "@/lib/cityGtfs";
 import { networkRouteFilters } from "@/lib/mapEntry";
-import { type CustomRoute, type CustomSchedule, type CustomStop, type EnrichedRoute, type RouteFilters } from "@/lib/gtfs";
+import { type CustomRoute, type CustomSchedule, type CustomStop, type EnrichedRoute, type RouteFilters, type StopSearchResult } from "@/lib/gtfs";
 import { customRouteSelectionId, formatSimDate } from "@/lib/simulation";
 
 // Dynamically import Map to avoid SSR issues with mapbox-gl
@@ -129,6 +129,7 @@ function MapPageContent() {
   /** After user turns off Explore/Design/etc., bare /map must not auto-reopen Explore. */
   const suppressBareMapExploreAutoRef = useRef(false);
   const [mode, setMode] = useState<Mode>(null);
+  const [selectedStation, setSelectedStation] = useState<StopSearchResult | null>(null);
   const [timetableRoute, setTimetableRoute] = useState<EnrichedRoute | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [hoveredRoute, setHoveredRoute] = useState<{ shortName: string; variantId: string } | null>(null);
@@ -518,10 +519,29 @@ function MapPageContent() {
     setMapLoaded(false);
   }, []);
 
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!map || !mapLoaded || mode !== "browse" || !selectedStation) return;
+
+    const { lon, lat, stop_name: name } = selectedStation;
+    const point: [number, number] = [lon, lat];
+    const pin = new mapboxgl.Marker({ color: "#007A33" }).setLngLat(point).addTo(map);
+    pin.getElement().setAttribute("aria-label", name);
+    pin.getElement().title = name;
+    map.easeTo({
+      center: point,
+      zoom: Math.max(map.getZoom(), 13),
+      offset: window.matchMedia("(max-width: 767px)").matches ? [0, -map.getContainer().clientHeight * 0.23] : [130, 0],
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650,
+    });
+    return () => { pin.remove(); };
+  }, [mapLoaded, mode, selectedStation]);
+
   // Click works in ALL modes — always highlights + shows info card
   const handleRouteClick = useCallback(async (variantId: string, shortName: string) => {
     setSelectedVehicleTripId(null);
     mapRef.current?.setRouteHighlight([variantId]);
+    setSelectedStation(null);
     const selection = { shortName, variantId };
     setClickedRoute(selection);
 
@@ -580,7 +600,8 @@ function MapPageContent() {
   }, []);
 
   // ── Browse panel handlers ───────────────────────────────────────────────
-  const handleRouteSelect = useCallback((shortName: string, variantIds: string[]) => {
+  const handleRouteSelect = useCallback((_shortName: string, variantIds: string[]) => {
+    setSelectedStation(null);
     mapRef.current?.setRouteHighlight(variantIds);
     setClickedRoute(null);
   }, []);
@@ -750,6 +771,7 @@ function MapPageContent() {
   // ── Mode switcher (URL drives mode via patchSearch → useEffect) ─────────────
   function handleModeToggle(m: Mode) {
     setTimetableRoute(null);
+    setSelectedStation(null);
     if (mode === m) {
       suppressBareMapExploreAutoRef.current = true;
       mapRef.current?.setRouteHighlight(null);
@@ -1048,6 +1070,12 @@ function MapPageContent() {
                 onRouteSelect={handleRouteSelect}
                 onRouteClear={handleRouteClear}
                 mapRoute={clickedRoute?.isCustom ? null : clickedRoute}
+                selectedStationId={selectedStation?.stop_id}
+                onClearStation={() => setSelectedStation(null)}
+                onStationSelect={(stop) => {
+                  handleRouteClear();
+                  setSelectedStation({ ...stop });
+                }}
                 customRoutes={customRoutes}
                 routeFilters={routeFilters}
                 onRouteFilterChange={handleRouteFilterChange}

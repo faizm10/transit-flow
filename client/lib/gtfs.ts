@@ -29,6 +29,13 @@ export interface GTFSStop {
   stop_sequence: number;
 }
 
+export interface StopSearchResult {
+  stop_id: string;
+  stop_name: string;
+  lat: number;
+  lon: number;
+}
+
 export type VariantsIndex = Record<string, GTFSVariant[]>;
 export type VariantStops = Record<string, GTFSStop[]>;
 
