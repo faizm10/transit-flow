@@ -20,11 +20,11 @@
 
 | Metric | Last 7 days | Last 30 days | Last year |
 |--------|:-----------:|:------------:|:---------:|
-| Active users | **432** | **517** | **1,123** |
-| Page views | **585** | **904** | **7,387** |
+| Active users | **433** | **518** | **1,124** |
+| Page views | **586** | **905** | **7,388** |
 | Sessions | — | **539** | **1,482** |
 
-<sub>🤖 Auto-updated every hour &nbsp;·&nbsp; Sun, 20 Dec 2026 21:07:22 GMT</sub>
+<sub>🤖 Auto-updated every hour &nbsp;·&nbsp; Mon, 21 Dec 2026 00:48:10 GMT</sub>
 <!-- GA_STATS_END -->
 
 ---
