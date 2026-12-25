@@ -17,6 +17,11 @@ import { DAY_TYPES, type DayType, type FeedSummary } from "@/lib/gtfsCompare/typ
 
 const PAGE = 60;
 
+/** Comfortable to tap on touch screens; compact with a mouse. */
+const TAP = "pointer-coarse:min-h-11";
+const SEGMENTS = "max-sm:w-full pointer-coarse:h-11";
+const SEGMENT = "max-sm:flex-1 pointer-coarse:h-9";
+
 export function FeedCompare() {
   const compare = useFeedCompare();
   const { feeds, comparison, pending, errors, loadFailed } = compare;
@@ -42,7 +47,7 @@ export function FeedCompare() {
       <p className="mt-4 text-sm text-[var(--landing-muted)]">
         Compare any two GTFS zips. They&apos;re read in your browser and never uploaded.
         {compare.isCustom && (
-          <Button variant="ghost" size="sm" className="ml-1" onClick={() => void compare.loadGo()}>
+          <Button variant="ghost" size="sm" className={`ml-1 ${TAP}`} onClick={() => void compare.loadGo()}>
             Back to GO Transit
           </Button>
         )}
@@ -51,7 +56,7 @@ export function FeedCompare() {
       {loadFailed && !busy ? (
         <div role="alert" className="py-20 text-center">
           <p className="text-[var(--landing-ink)]">The comparison couldn&apos;t be loaded.</p>
-          <Button variant="outline" size="sm" className="mt-3" onClick={() => void compare.loadGo()}>
+          <Button variant="outline" size="sm" className={`mt-3 ${TAP}`} onClick={() => void compare.loadGo()}>
             Try again
           </Button>
         </div>
@@ -109,7 +114,7 @@ function FeedSide({ side, feed, pending, error, onFile, onCancel }: {
         <div className="mt-1">
           <div className="flex items-center gap-3">
             <p className="min-w-0 flex-1 truncate font-medium text-[var(--landing-ink)]">{pending.fileName}</p>
-            <Button variant="ghost" size="sm" aria-label={`Cancel reading ${pending.fileName}`} onClick={onCancel}>
+            <Button variant="ghost" size="sm" className={TAP} aria-label={`Cancel reading ${pending.fileName}`} onClick={onCancel}>
               Cancel
             </Button>
           </div>
@@ -119,22 +124,23 @@ function FeedSide({ side, feed, pending, error, onFile, onCancel }: {
           </p>
         </div>
       ) : (
-        <>
-          <p className="mt-1 font-medium text-[var(--landing-ink)]">{feed ? agencyLabel(feed) : "Loading…"}</p>
-          <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-medium text-[var(--landing-ink)]">{feed ? agencyLabel(feed) : "Loading…"}</p>
             <p className="text-sm text-[var(--landing-muted)]">
               {feed && `${formatDate(feed.start)} to ${formatDate(feed.end)}`}
             </p>
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label={`Choose a GTFS zip for the ${label.toLowerCase()} feed`}
-              onClick={() => input.current?.click()}
-            >
-              Choose zip
-            </Button>
           </div>
-        </>
+          <Button
+            variant="outline"
+            size="sm"
+            className={TAP}
+            aria-label={`Choose zip for the ${label.toLowerCase()} feed`}
+            onClick={() => input.current?.click()}
+          >
+            Choose zip
+          </Button>
+        </div>
       )}
       {error && <p role="alert" className="mt-2 text-sm text-[var(--landing-red)]">{error}</p>}
       <input
@@ -206,7 +212,7 @@ function Results({ comparison, onSwap }: { comparison: Comparison; onSwap: () =>
   ) : before.start > after.start ? (
     <>
       The “before” feed is newer than the “after” feed.
-      <Button variant="ghost" size="sm" className="ml-1" onClick={onSwap}>Swap them</Button>
+      <Button variant="ghost" size="sm" className={`ml-1 ${TAP}`} onClick={onSwap}>Swap them</Button>
     </>
   ) : null;
 
@@ -225,8 +231,8 @@ function Results({ comparison, onSwap }: { comparison: Comparison; onSwap: () =>
     <div className="mt-12">
       {warning && <p role="status" className="mb-6 text-sm text-[var(--landing-amber)]">{warning}</p>}
 
-      <SegmentedControl label="Day" size="sm" value={day} onChange={(v) => { setDay(v as DayType); setShowAll(false); }}>
-        {DAY_TYPES.map((d) => <SegmentedControlItem key={d} value={d} label={DAY_LABELS[d]} />)}
+      <SegmentedControl label="Day" size="sm" className={SEGMENTS} value={day} onChange={(v) => { setDay(v as DayType); setShowAll(false); }}>
+        {DAY_TYPES.map((d) => <SegmentedControlItem key={d} className={SEGMENT} value={d} label={DAY_LABELS[d]} />)}
       </SegmentedControl>
 
       <h2 aria-live="polite" className="mt-5 max-w-2xl text-balance text-[1.75rem] leading-tight tracking-[-0.02em] text-[var(--landing-ink)]">
@@ -236,20 +242,21 @@ function Results({ comparison, onSwap }: { comparison: Comparison; onSwap: () =>
         A typical {DAY_LABELS[day].toLowerCase() === "weekday" ? "weekday" : DAY_LABELS[day]} from each feed: {dateNote(before)} and {dateNote(after)}.
       </p>
 
-      <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
+      <dl className="mt-8 grid grid-cols-3 gap-x-4 sm:gap-x-6">
         <Figure label="Trips" value={sum.newTrips.toLocaleString("en-CA")} note={`was ${sum.oldTrips.toLocaleString("en-CA")}`} />
-        <Figure label="Routes changed" value={String(sum.changed)} note={`of ${diff.routes.length}`} />
+        <Figure label="Routes" value={String(sum.changed)} note={`of ${diff.routes.length} changed`} />
         <Figure label="Stops" value={stops.newCount.toLocaleString("en-CA")} note={`${stops.added.length} added, ${stops.removed.length} removed`} />
       </dl>
 
       <div className="mt-10 flex flex-wrap items-center gap-3">
-        <SegmentedControl label="Show" size="sm" value={view} onChange={setView}>
-          <SegmentedControlItem value="routes" label={`Routes ${changed.length}`} />
-          <SegmentedControlItem value="stops" label={`Stops ${stopChanges}`} />
+        <SegmentedControl label="Show" size="sm" className={SEGMENTS} value={view} onChange={setView}>
+          <SegmentedControlItem className={SEGMENT} value="routes" label={`Routes ${changed.length}`} />
+          <SegmentedControlItem className={SEGMENT} value="stops" label={`Stops ${stopChanges}`} />
         </SegmentedControl>
-        <div className="min-w-48 flex-1 sm:max-w-64">
+        <div className="w-full sm:max-w-64">
           <Input
             type="search"
+            className={TAP}
             aria-label={view === "routes" ? "Search changed routes" : "Search changed stops"}
             placeholder="Search"
             value={query}
@@ -272,13 +279,13 @@ function Results({ comparison, onSwap }: { comparison: Comparison; onSwap: () =>
             </p>
           )}
           {!showAll && shown.length > PAGE && (
-            <Button variant="outline" size="sm" className="mt-3" onClick={() => setShowAll(true)}>
+            <Button variant="outline" size="sm" className={`mt-3 ${TAP}`} onClick={() => setShowAll(true)}>
               {`Show all ${shown.length} routes`}
             </Button>
           )}
           {!q && unchanged.length > 0 && (
             <details className="mt-6 text-sm text-[var(--landing-muted)]">
-              <summary className="cursor-pointer rounded outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]">
+              <summary className="cursor-pointer rounded outline-offset-2 pointer-coarse:py-3 focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]">
                 {plural(unchanged.length, "route")} unchanged
               </summary>
               <p className="mt-2">{unchanged.map((r) => [r.shortName, r.longName].filter(Boolean).join(" ")).join(", ")}</p>

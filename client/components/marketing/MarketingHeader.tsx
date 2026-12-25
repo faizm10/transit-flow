@@ -24,7 +24,8 @@ export default function MarketingHeader() {
             <span className="flex h-5 w-5 items-center justify-center bg-[var(--landing-accent)] text-white">
               <Train className="h-3 w-3" aria-hidden />
             </span>
-            TransitFlow
+            {/* The narrowest phones only have room for the mark. */}
+            <span className="max-[374px]:sr-only">TransitFlow</span>
           </Link>
 
           <nav className="flex items-center gap-4" aria-label="Primary">

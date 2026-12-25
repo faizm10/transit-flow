@@ -28,7 +28,7 @@ function StopList({ title, items }: { title: string; items: { name: string; note
         ))}
       </ul>
       {!all && items.length > PAGE && (
-        <Button variant="ghost" size="sm" className="mt-2" onClick={() => setAll(true)}>
+        <Button variant="ghost" size="sm" className="mt-2 pointer-coarse:min-h-11" onClick={() => setAll(true)}>
           {`Show all ${items.length}`}
         </Button>
       )}

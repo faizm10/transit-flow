@@ -87,7 +87,7 @@ export function describeRoute(route: RouteDiff, day: DayType): string {
       [countItems(d.removed), "removed"],
       [countItems(d.rerouted), "rerouted"],
       [countItems(d.retimed), "retimed"],
-      [countItems(d.adjusted), "adjusted along the way"],
+      [countItems(d.adjusted), "adjusted"],
     ];
     const [first, ...rest] = counts.filter(([n]) => n > 0);
     if (first) parts.push([`${plural(first[0], "trip")} ${first[1]}`, ...rest.map(([n, what]) => `${n} ${what}`)].join(", "));

@@ -37,7 +37,7 @@ export function RouteChange({ route, day }: { route: RouteDiff; day: DayType }) 
         {(route.shortName || "–").slice(0, 6)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-[var(--landing-ink)]">{routeName(route)}</span>
+        <span className="block font-medium leading-snug text-[var(--landing-ink)]">{routeName(route)}</span>
         <span className="block text-sm text-[var(--landing-muted)]">{describeRoute(route, day)}</span>
       </span>
       <span className="shrink-0 text-right tabular-nums">
@@ -100,7 +100,7 @@ function StopNames({ names }: { names: string[] }) {
   if (names.length <= MAX_LISTED_STOPS) return names.join(", ");
   return (
     <details>
-      <summary className="cursor-pointer rounded outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]">
+      <summary className="cursor-pointer rounded outline-offset-2 pointer-coarse:py-3 focus-visible:outline-2 focus-visible:outline-[var(--landing-accent)]">
         {names.length} stops
       </summary>
       <ul className="mt-2 gap-x-6 space-y-1 sm:columns-2">
@@ -141,7 +141,7 @@ function RouteDetails({ d }: { d: RouteDayDiff }) {
         ))}
       </ul>
       {!alwaysShow && (
-        <Button variant="outline" size="sm" className="mt-7" aria-expanded={showTimes} onClick={() => setShowTimes((s) => !s)}>
+        <Button variant="outline" size="sm" className="mt-7 pointer-coarse:min-h-11" aria-expanded={showTimes} onClick={() => setShowTimes((s) => !s)}>
           {showTimes ? "Hide times" : "Show times"}
         </Button>
       )}
