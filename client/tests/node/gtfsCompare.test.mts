@@ -11,6 +11,7 @@ import { zipSync } from "fflate";
 import { countItems, diffFeeds, isRouteChanged } from "../../lib/gtfsCompare/diff";
 import { pickTypicalDates, summarizeFeed } from "../../lib/gtfsCompare/summarize";
 import { describeRoute, headline } from "../../lib/gtfsCompare/describe";
+import { CHANGE_KINDS, groupByHour, groupByPlace } from "../../lib/gtfsCompare/places";
 import type { FeedDiff, FeedSummary } from "../../lib/gtfsCompare/types";
 
 let count = 0;
@@ -237,12 +238,37 @@ await test("bad files fail with a readable message", async () => {
   await assert.rejects(summarize(TRIPS, { "calendar.txt": null }), /no trips on any date/);
 });
 
+await test("changes group by place, both directions together", async () => {
+  const back: TestTrip = ["t5", "spring-1", "wk", [["c", "09:00:00"], ["b", "09:10:00"], ["a", "09:20:00"]]];
+  const late: TestTrip = ["t6", "spring-1", "wk", [["c", "24:30:00"], ["b", "24:40:00"], ["a", "24:50:00"]]];
+  const short: TestTrip = ["t2", "spring-1", "wk", [["a", "08:00:00"], ["b", "08:10:00"]]];
+  const [main, other] = groupByPlace(weekday(diffFeeds(base, await summarize([...withTrip(1, short), back, late]))));
+  assert.deepEqual(main.ends, ["Gamma, East", "Alpha"]);
+  assert.deepEqual(main.directions[0].changes.map((c) => c.time), [32400, 88200]);
+  assert.equal(groupByHour(main.directions[0].changes).length, 2);
+  assert.deepEqual(other.directions[0].changes, [
+    { kind: "rerouted", time: 28800, note: "Previously ended at Gamma, East" },
+  ]);
+});
+
 const goPath = (name: string) => `public/gotransit/compare/${name}.json`;
 if (existsSync(goPath("2026-05")) && existsSync(goPath("2026-08"))) {
   await test("GO May to August 2026: route 43 is the only new route", () => {
     const load = (name: string) => JSON.parse(readFileSync(goPath(name), "utf8")) as FeedSummary;
     const diff = diffFeeds(load("2026-05"), load("2026-08"));
     assert.deepEqual(diff.routes.filter((r) => r.status !== "kept").map((r) => [r.shortName, r.status]), [["43", "added"]]);
+    // Regrouping for display must neither lose nor repeat a change.
+    for (const route of diff.routes) {
+      for (const day of Object.values(route.days)) {
+        const places = groupByPlace(day);
+        const changes = places.flatMap((p) => p.directions.flatMap((d) => d.changes));
+        for (const kind of CHANGE_KINDS) {
+          assert.equal(changes.filter((c) => c.kind === kind).length, countItems(day[kind]), `${route.shortName} ${kind}`);
+        }
+        const keys = places.map((p) => [...p.ends].sort().join("|"));
+        assert.equal(new Set(keys).size, keys.length);
+      }
+    }
     const total = (side: "oldTrips" | "newTrips") => diff.routes.reduce((n, r) => n + r.days.weekday[side], 0);
     assert.deepEqual([total("oldTrips"), total("newTrips")], [1648, 1790]);
     assert.equal(headline(diff.routes, "weekday"), "Weekday service grows by 142 trips, and route 43 is new.");

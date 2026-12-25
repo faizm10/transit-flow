@@ -1,7 +1,7 @@
 /** Plain-language wording for a diff. Kept apart from the components so it can be tested. */
 
 import { countItems, isRouteChanged } from "./diff";
-import type { AdjustedTrip, DayType, FeedSummary, RouteDayDiff, RouteDiff } from "./types";
+import type { AdjustedTrip, DayType, FeedSummary, RouteDiff } from "./types";
 
 export const DAY_LABELS: Record<DayType, string> = { weekday: "Weekday", saturday: "Saturday", sunday: "Sunday" };
 
@@ -105,10 +105,4 @@ export function describeAdjustment(trip: AdjustedTrip): string {
   if (trip.stopsRemoved.length > 0) parts.push(`skips ${trip.stopsRemoved.join(", ")}`);
   const text = parts.join("; ") || "different times or stops along the way";
   return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-export function describeReroute(group: RouteDayDiff["rerouted"][number]): string {
-  if (group.oldFrom === group.from) return `From ${group.from}, now ends at ${group.to} instead of ${group.oldTo}`;
-  if (group.oldTo === group.to) return `To ${group.to}, now starts at ${group.from} instead of ${group.oldFrom}`;
-  return `${group.from} to ${group.to}, was ${group.oldFrom} to ${group.oldTo}`;
 }
