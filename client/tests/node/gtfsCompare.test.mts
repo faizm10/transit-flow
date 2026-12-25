@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { zipSync } from "fflate";
 import { countItems, diffFeeds, isRouteChanged } from "../../lib/gtfsCompare/diff";
 import { pickTypicalDates, summarizeFeed } from "../../lib/gtfsCompare/summarize";
+import { describeRoute, headline } from "../../lib/gtfsCompare/describe";
 import type { FeedDiff, FeedSummary } from "../../lib/gtfsCompare/types";
 
 let count = 0;
@@ -244,6 +245,11 @@ if (existsSync(goPath("2026-05")) && existsSync(goPath("2026-08"))) {
     assert.deepEqual(diff.routes.filter((r) => r.status !== "kept").map((r) => [r.shortName, r.status]), [["43", "added"]]);
     const total = (side: "oldTrips" | "newTrips") => diff.routes.reduce((n, r) => n + r.days.weekday[side], 0);
     assert.deepEqual([total("oldTrips"), total("newTrips")], [1648, 1790]);
+    assert.equal(headline(diff.routes, "weekday"), "Weekday service grows by 142 trips, and route 43 is new.");
+    // Route 43 only runs on weekdays, so it is not Saturday news.
+    assert.equal(headline(diff.routes, "saturday"), "Saturday service shrinks by 17 trips.");
+    const route43 = diff.routes.find((r) => r.shortName === "43")!;
+    assert.equal(describeRoute(route43, "saturday"), "New route, not on Saturdays");
   });
 }
 

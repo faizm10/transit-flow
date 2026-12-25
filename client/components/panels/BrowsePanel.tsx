@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, Loader2, Locate, MapPin, MoreHorizontal, Network, Pencil, Play, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
+import { Building2, Bus, CalendarClock, ChevronDown, ChevronUp, GitCompareArrows, Loader2, Locate, MapPin, MoreHorizontal, Network, Pencil, Play, Plus, Route as RouteIcon, Search, Share2, Train, Trash2 } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
@@ -467,6 +467,7 @@ export default function BrowsePanel({
       <footer className="grid shrink-0 grid-cols-2 gap-2 bg-[var(--landing-wash)] px-3 py-2">
         <Button label="Timetables" variant="ghost" size="sm" icon={<CalendarClock aria-hidden />} className="h-9 justify-center gap-2 px-3" onClick={onOpenTimetables} />
         <Button label="Simulate GO service" variant="ghost" size="sm" icon={<Play aria-hidden />} className="h-9 justify-center gap-2 px-3" onClick={onOpenSimulation} />
+        <Button label="What changed in the schedule" variant="ghost" size="sm" icon={<GitCompareArrows aria-hidden />} className="col-span-2 h-9 justify-center gap-2 px-3" href="/compare" />
       </footer>
     </div>
   );
