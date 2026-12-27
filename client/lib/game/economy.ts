@@ -32,7 +32,18 @@ export function annual(weekday: number) {
 export function existingAssets(): Assets {
   return { coach: 0, double: 0, rail: 0, terminals: [], priority: [] };
 }
-export function proposed(g: NetworkGap): Service {
+export function proposed(
+  g: Pick<
+    NetworkGap,
+    | "id"
+    | "headline"
+    | "stops"
+    | "headway"
+    | "proposedMin"
+    | "demand"
+    | "current"
+  >,
+): Service {
   return {
     id: g.id,
     name: g.headline,
