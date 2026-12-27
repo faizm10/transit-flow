@@ -37,7 +37,7 @@ import { useCityFeeds } from "@/hooks/useCityFeeds";
 import { useServiceAlerts } from "@/hooks/useServiceAlerts";
 import { isRailCode } from "@/lib/mapServiceAlerts";
 import GapFinderBeta from "@/components/overlays/GapFinderBeta";
-import type { NetworkGap } from "@/lib/networkGaps";
+import { gapPath, type NetworkGap } from "@/lib/networkGaps";
 import AddCityFeedModal from "@/components/panels/AddCityFeedModal";
 import type { CityFeedMeta } from "@/lib/cityGtfs";
 import { networkRouteFilters } from "@/lib/mapEntry";
@@ -145,7 +145,7 @@ function MapPageContent() {
   const [isDrawing, setIsDrawing] = useState(false);
   const [drawnGeometry, setDrawnGeometry] = useState<[number, number][] | null>(null);
   const [editingRoute, setEditingRoute] = useState<CustomRoute | undefined>();
-  /** Endpoints handed to the builder from Gap Finder. */
+  /** Stops handed to the builder from Gap Finder. */
   const [gapSeed, setGapSeed] = useState<
     { stops: CustomStop[]; key: string; mode: "bus" | "train"; geometry?: [number, number][] } | null
   >(null);
@@ -952,14 +952,14 @@ function MapPageContent() {
 
   const handleDesignFromGap = useCallback(
     (gap: NetworkGap) => {
-      const toStop = (e: NetworkGap["from"], seq: number): CustomStop => ({
+      const toStop = (e: NetworkGap["stops"][number], seq: number): CustomStop => ({
         id: uuidv4(),
         name: e.name.replace(/\s+Bus$/, ""),
         lat: e.lat,
         lon: e.lon,
         sequence: seq,
       });
-      const stops = [toStop(gap.from, 1), toStop(gap.to, 2)];
+      const stops = gap.stops.map((stop, i) => toStop(stop, i + 1));
       const openDesigner = (geometry?: [number, number][]) => {
         setGapSeed({
           stops,
@@ -974,10 +974,7 @@ function MapPageContent() {
       void (async () => {
         const pending = toast.loading("Routing along current traffic…");
         try {
-          const route = await fetchTrafficAwareRoad([
-            [gap.from.lon, gap.from.lat],
-            [gap.to.lon, gap.to.lat],
-          ]);
+          const route = await fetchTrafficAwareRoad(gapPath(gap));
           mapRef.current?.showPreviewRoute(route.geometry, CUSTOM_ROUTE_COLORS[0]);
           openDesigner(route.geometry);
           toast.success(`${gap.headline}: routed on the road network.`, { id: pending });

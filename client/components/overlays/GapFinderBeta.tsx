@@ -6,28 +6,13 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { IconButton } from "@astryxdesign/core/IconButton";
-import { Sparkles, Star, X, ArrowRight, ChevronDown } from "lucide-react";
+import { Sparkles, X, ArrowRight } from "lucide-react";
 import type { MapHandle } from "@/components/Map";
-import { fetchNetworkGaps, type NetworkGap } from "@/lib/networkGaps";
+import { gapPath, fetchNetworkGaps, type NetworkGap } from "@/lib/networkGaps";
 
 const CORRIDOR_COLOR = "#f59e0b"; // amber — the on-map corridor highlight
 
-const DEMAND_STYLE: Record<NetworkGap["demandLabel"], string> = {
-  high: "bg-[color-mix(in_oklab,var(--landing-amber)_16%,transparent)] text-[var(--landing-amber)]",
-  moderate: "bg-[var(--landing-wash)] text-[var(--landing-muted)]",
-  light: "bg-[var(--landing-wash)] text-[var(--landing-faint)]",
-};
-
-function mins(m: number): string {
-  return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m}m`;
-}
-
-function compactStat(gap: NetworkGap): string {
-  const direct = `~${mins(gap.freeFlowMin)} if direct`;
-  if (!gap.current.reachable) return `no route today · ${direct}`;
-  const t = gap.current.transfers;
-  return `${mins(gap.current.minutes)} now · ${direct} · ${t} transfer${t !== 1 ? "s" : ""}`;
-}
+const millions = (cost: number) => "$" + (cost / 1e6).toFixed(1) + "M";
 
 interface GapFinderBetaProps {
   mapRef: RefObject<MapHandle | null>;
@@ -67,21 +52,15 @@ export default function GapFinderBeta({
     (gap: NetworkGap) => {
       const map = mapRef.current;
       if (!map) return;
-      map.showPreviewRoute(
-        [
-          [gap.from.lon, gap.from.lat],
-          [gap.to.lon, gap.to.lat],
-        ],
-        CORRIDOR_COLOR
-      );
-      const lons = [gap.from.lon, gap.to.lon];
-      const lats = [gap.from.lat, gap.to.lat];
+      map.showPreviewRoute(gapPath(gap), CORRIDOR_COLOR);
+      const lons = gap.stops.map(stop => stop.lon);
+      const lats = gap.stops.map(stop => stop.lat);
       map.getMap()?.fitBounds(
         [
           [Math.min(...lons), Math.min(...lats)],
           [Math.max(...lons), Math.max(...lats)],
         ],
-        { padding: 150, maxZoom: 11, duration: 800 }
+        { padding: window.innerWidth < 768 ? { top: 50, bottom: window.innerHeight * .65, left: 40, right: 40 } : { top: 80, bottom: 80, left: 370, right: 80 }, maxZoom: 11, duration: 600 }
       );
     },
     [mapRef]
@@ -159,7 +138,7 @@ export default function GapFinderBeta({
             Gap Finder
           </p>
           <p className="text-[11px] text-[var(--landing-faint)]">
-            Corridors GO serves worst, ranked
+            Five regional bus proposals
           </p>
         </div>
         <Badge label="Beta" />
@@ -187,66 +166,35 @@ export default function GapFinderBeta({
         {gaps?.map((gap, i) => {
           const isSel = gap.id === selectedId;
           return (
-            <div key={gap.id}>
-              <button
-                onClick={() => selectGap(gap)}
-                className={`flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors ${
-                  isSel ? "bg-[var(--landing-wash)]" : "hover:bg-[var(--landing-wash)]"
-                }`}
-              >
-                <span className="mt-0.5 w-4 shrink-0 text-center font-[family-name:var(--landing-mono)] text-[11px] tabular-nums text-[var(--landing-faint)]">
-                  {i + 1}
+            <article key={gap.id} className={`rounded-lg p-3 text-xs leading-relaxed text-[var(--landing-muted)] ${isSel ? "bg-[var(--landing-wash)]" : ""}`}>
+              <button type="button" aria-pressed={isSel} onClick={() => selectGap(gap)}
+                className="block w-full cursor-pointer text-left hover:underline">
+                <strong className="block text-sm text-[var(--landing-ink)]">{i + 1}. {gap.headline}</strong>
+                {gap.note}
+                <span className="my-2 block font-medium tabular-nums text-[var(--landing-ink)]">
+                  GO {gap.current.minutes} min → est. {gap.proposedMin} min · {gap.current.transfers} fewer {gap.current.transfers === 1 ? "transfer" : "transfers"}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    {gap.priority && (
-                      <Star
-                        className="h-3 w-3 shrink-0 fill-[var(--landing-amber)] text-[var(--landing-amber)]"
-                        aria-label="Priority corridor"
-                      />
-                    )}
-                    <span className="truncate text-[13px] font-semibold text-[var(--landing-ink)]">
-                      {gap.headline}
-                    </span>
-                    <span
-                      className={`shrink-0 px-1.5 text-[10px] font-medium ${DEMAND_STYLE[gap.demandLabel]}`}
-                    >
-                      {gap.demandLabel}
-                    </span>
-                  </span>
-                  <span className="mt-0.5 block text-[11.5px] leading-snug text-[var(--landing-muted)]">
-                    {compactStat(gap)}
-                  </span>
-                </span>
-                <ChevronDown
-                  className={`mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--landing-faint)] transition-transform ${
-                    isSel ? "rotate-180" : ""
-                  }`}
-                />
+                {gap.serves}
+                <span className="block">Every {gap.headway} min · Est. {gap.annualCost.map(millions).join("–")}/yr</span>
+                <span className="capitalize">{gap.confidence}</span> confidence
               </button>
-
-              {isSel && (
-                <div className="mb-1 ml-9 mr-3 flex items-center justify-between gap-2 bg-[var(--landing-wash)] px-3 py-2">
-                  <span className="text-[11px] text-[var(--landing-muted)]">
-                    Drawn on the map
-                  </span>
-                  <Button
-                    label="Design this route"
-                    variant="primary"
-                    size="sm"
-                    endContent={<ArrowRight aria-hidden />}
-                    onClick={() => handleDesign(gap)}
-                  />
+              <details className="my-2">
+                <summary className="cursor-pointer font-medium text-[var(--landing-ink)]">Why this route?</summary>
+                <p>{gap.stops.map(stop => stop.name).join(" → ")}</p>
+                <p>Commute and regional mode shares suggest about {Math.round(gap.demand)} daily trips across this market. Estimated operating cost per ride is ${gap.costPerRide}. Local connections may be faster.</p>
+                <div className="flex flex-wrap gap-x-3">
+                  {Object.entries(gap.sources).map(([name, url]) => (
+                    <a key={name} href={url} target="_blank" rel="noreferrer" className="py-1 underline">{name}</a>
+                  ))}
                 </div>
-              )}
-            </div>
+              </details>
+              {isSel && <Button label="Design this route" variant="primary" size="sm" endContent={<ArrowRight aria-hidden />} onClick={() => handleDesign(gap)} />}
+            </article>
           );
         })}
       </div>
-
-      <div className="border-t border-[var(--landing-border)] px-4 py-2 text-[10.5px] leading-snug text-[var(--landing-faint)]">
-        Phase&nbsp;1 estimate — fastest scheduled path vs a straight line. Not yet
-        time-of-day aware.{" "}
+      <div className="border-t border-[var(--landing-border)] px-4 py-2 text-xs text-[var(--landing-muted)]">
+        GO morning sample, Jan 6, 2027. Select a proposal to preview it.{" "}
         <Link
           href="/blog/gap-finder"
           target="_blank"
