@@ -1,0 +1,169 @@
+import type { GapEndpoint, NetworkGap } from "../networkGaps";
+import { haversineM } from "../journey/network";
+import type { VehicleType } from "../operations";
+import { costs } from "./costs";
+
+export interface Service {
+  id: string;
+  name: string;
+  stops: GapEndpoint[];
+  vehicle: VehicleType;
+  minutes: number;
+  headway: number;
+  demand: number;
+  transfers: number;
+  comparison: number | null;
+  diversion: number;
+  tollKm: number;
+  terminal: boolean;
+  priority: boolean;
+}
+export interface Assets {
+  coach: number;
+  double: number;
+  rail: number;
+  terminals: string[];
+  priority: string[];
+}
+export const days = 260 + 105 * 0.5;
+export function annual(weekday: number) {
+  return Math.round(weekday * days);
+}
+export function existingAssets(): Assets {
+  return { coach: 0, double: 0, rail: 0, terminals: [], priority: [] };
+}
+export function proposed(
+  g: Pick<
+    NetworkGap,
+    | "id"
+    | "headline"
+    | "stops"
+    | "headway"
+    | "proposedMin"
+    | "demand"
+    | "current"
+  >,
+): Service {
+  return {
+    id: g.id,
+    name: g.headline,
+    stops: g.stops,
+    vehicle: "coach",
+    minutes: g.proposedMin,
+    headway: g.headway,
+    demand: g.demand,
+    transfers: g.current.transfers,
+    comparison: g.current.minutes,
+    diversion: 0.25,
+    tollKm: 0,
+    terminal: false,
+    priority: false,
+  };
+}
+export function lengthKm(stops: GapEndpoint[]) {
+  let km = 0;
+  for (let i = 1; i < stops.length; i++)
+    km += haversineM(stops[i - 1], stops[i]) / 1000;
+  return km;
+}
+export function runningTime(s: Service) {
+  return Math.ceil(s.minutes * (s.priority ? 0.88 : 1));
+}
+export function cycle(s: Service) {
+  return 2 * (runningTime(s) + (s.terminal ? 6 : 10));
+}
+export function fleetNeeded(s: Service) {
+  const scheduled = Math.ceil(cycle(s) / s.headway);
+  const spares = Math.ceil(scheduled * 0.15);
+  return { scheduled, spares, total: scheduled + spares };
+}
+export function serviceCost(s: Service) {
+  const departures = (16 * 60) / s.headway;
+  const hours = ((departures * cycle(s)) / 60) * 1.1 * days;
+  const rail = s.vehicle === "rail";
+  const labour = Math.round(
+    hours * (rail ? costs.trainHour.value : costs.busHour.value),
+  );
+  const access = Math.round(
+    2 *
+      departures *
+      days *
+      (rail
+        ? lengthKm(s.stops) * costs.track.value
+        : s.tollKm * costs.toll.value),
+  );
+  return { hours, labour, access, total: labour + access };
+}
+export const trainPrice = costs.locomotive.value + 12 * costs.coachRail.value;
+export function investment(services: Service[], owned: Assets) {
+  const assets: Assets = {
+    ...owned,
+    terminals: [...owned.terminals],
+    priority: [...owned.priority],
+  };
+  const needed = { coach: 0, double: 0, rail: 0 };
+  let upgrades = 0;
+  for (const s of services) {
+    needed[s.vehicle] += fleetNeeded(s).total;
+    if (s.terminal && !assets.terminals.includes(s.id)) {
+      assets.terminals.push(s.id);
+      upgrades += costs.terminal.value;
+    }
+    if (s.priority && !assets.priority.includes(s.id)) {
+      assets.priority.push(s.id);
+      upgrades += costs.priority.value;
+    }
+  }
+  const purchased = { coach: 0, double: 0, rail: 0 };
+  for (const type of ["coach", "double", "rail"] as const) {
+    purchased[type] = Math.max(0, needed[type] - owned[type]);
+    assets[type] += purchased[type];
+  }
+  const buses =
+    purchased.coach * costs.coach.value + purchased.double * costs.double.value;
+  const rail = purchased.rail * trainPrice;
+  return {
+    assets,
+    purchased,
+    upgrades,
+    buses,
+    rail,
+    total: upgrades + buses + rail,
+  };
+}
+export function retention(reliability: number, peak: number, cut: boolean) {
+  return Math.max(
+    0.4,
+    1 -
+      (1 - reliability) * 0.6 -
+      Math.max(0, peak - 0.8) * 0.9 -
+      (cut ? 0.15 : 0),
+  );
+}
+export function ridership(
+  s: Service,
+  fare: number,
+  reliability: number,
+  trust: number,
+) {
+  const minutes = runningTime(s);
+  const timeFactor =
+    s.comparison === null
+      ? 60 / (60 + minutes)
+      : Math.min(1.4, s.comparison / (minutes + 30));
+  const frequency = 1 - Math.exp(-45 / s.headway);
+  const fareFactor = Math.exp(-0.075 * (fare - costs.fare.value));
+  return Math.round(
+    s.demand *
+      frequency *
+      timeFactor *
+      (1 + 0.1 * s.transfers) *
+      fareFactor *
+      reliability *
+      trust *
+      (s.terminal ? 1.08 : 1),
+  );
+}
+export function incremental(gross: number, diversion: number) {
+  return Math.round(gross * (1 - diversion));
+}
