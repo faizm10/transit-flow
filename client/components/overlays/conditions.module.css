@@ -1,0 +1,29 @@
+.rain,
+.snow {
+  position: absolute;
+  inset: -120px;
+  animation: fall 5s linear infinite;
+  background-size: 90px 120px;
+  background-image:
+    radial-gradient(circle at 16px 14px, white 1.5px, transparent 2px),
+    radial-gradient(circle at 60px 54px, #fff9 2px, transparent 3px),
+    radial-gradient(circle at 32px 89px, white 1px, transparent 2px);
+}
+.rain {
+  animation-duration: 0.7s;
+  transform: rotate(12deg);
+  background-image:
+    radial-gradient(ellipse 1px 10px at 15px 12px, #91c5ff, transparent),
+    radial-gradient(ellipse 1px 14px at 57px 71px, #6c97ce, transparent);
+}
+@keyframes fall {
+  to {
+    background-position: 0 120px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snow,
+  .rain {
+    animation: none;
+  }
+}

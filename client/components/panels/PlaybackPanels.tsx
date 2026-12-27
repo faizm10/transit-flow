@@ -1,17 +1,21 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import SimulationHUD from "./SimulationHUD";
-import VehicleInfoPopup from "@/components/overlays/VehicleInfoPopup";
+import { Dispatch } from "./Dispatch";
+import { Conditions } from "../overlays/Conditions";
+import type { Map as MapboxMap } from "mapbox-gl";
 import type { useSimulation } from "@/hooks/useSimulation";
 import type { CustomRoute } from "@/lib/gtfs";
 
 export default function PlaybackPanels({
   sim,
+  map,
   customRoutes,
   selectedVehicleTripId,
   setSelectedVehicleTripId,
   openRouteTest,
 }: {
+  map: MapboxMap | null;
   sim: ReturnType<typeof useSimulation>;
   customRoutes: CustomRoute[];
   selectedVehicleTripId: string | null;
@@ -25,21 +29,14 @@ export default function PlaybackPanels({
   );
   return (
     <>
-      {" "}
-      {/* ── Vehicle info popup ──────────────────────────────────────────── */}
-      {selectedVehicleTripId &&
-        (() => {
-          const trip = sim.getTripById(selectedVehicleTripId);
-          if (!trip) return null;
-          return (
-            <VehicleInfoPopup
-              trip={trip}
-              currentTime={currentTime}
-              serviceDate={sim.date}
-              onClose={() => setSelectedVehicleTripId(null)}
-            />
-          );
-        })()}
+      {!!sim.trips.length && (
+        <Conditions
+          time={currentTime}
+          events={sim.clock.engine.incidents.filter(
+            (e) => currentTime >= e.start && currentTime < e.start + e.duration,
+          )}
+        />
+      )}
       <SimulationHUD
         trips={sim.trips}
         live={sim.live}
@@ -67,7 +64,15 @@ export default function PlaybackPanels({
         onStartHourChange={sim.setStartHour}
         onClear={sim.clearSimulation}
         onTestRoute={openRouteTest}
-      />
+      >
+        <Dispatch
+          sim={sim}
+          map={map}
+          time={currentTime}
+          selected={selectedVehicleTripId}
+          select={setSelectedVehicleTripId}
+        />
+      </SimulationHUD>
     </>
   );
 }
