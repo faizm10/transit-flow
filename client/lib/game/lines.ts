@@ -69,6 +69,7 @@ export function customLine(stops: GapEndpoint[]): Service | null {
   };
 }
 export function geometry(s: Service): [number, number][] {
+  if (s.path) return s.path;
   const road = roads[s.id as keyof typeof roads];
   return road
     ? road.map(([lon, lat]) => [lon, lat])

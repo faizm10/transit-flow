@@ -20,6 +20,12 @@ const service = z.object({
   tollKm: n,
   terminal: z.boolean(),
   priority: z.boolean(),
+  path: z
+    .array(
+      z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
+    )
+    .min(2)
+    .optional(),
   stops: z
     .array(
       z.object({
