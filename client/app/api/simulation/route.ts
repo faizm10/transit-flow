@@ -114,7 +114,7 @@ export async function GET(req: NextRequest) {
 
   const requestedRoutes = new Set(routesParam.split(",").map(s => s.trim()).filter(Boolean));
   const startSec = gtfsTimeToSecs(startParam + ":00");
-  const endSec   = startSec + 43200;
+  const endSec   = startSec + 86400;
 
   // Map date → JS day-of-week (0=Sun … 6=Sat)
   const dateObj = new Date(dateParam + "T12:00:00Z");
