@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Career } from "./career";
-import { marketId, rail } from "./lines";
-import markets from "./markets.json";
+import { isBusStop, marketId, rail } from "./lines";
+import { costs } from "./costs";
 
 export const saveKey = "transitflow.career";
 const n = z.number().nonnegative();
@@ -10,7 +10,7 @@ const names = z.array(z.string());
 const service = z.object({
   id: z.string().min(1),
   name: z.string(),
-  minutes: z.number().positive().max(600),
+  minutes: z.number().positive().max(3600),
   headway: z.union([z.literal(15), z.literal(30), z.literal(60)]),
   vehicle: z.enum(["coach", "double", "rail"]),
   demand: n.max(100000),
@@ -43,6 +43,7 @@ const report = z.object({
   revenue: n,
   expenses: n,
   capitalSpent: n,
+  councilGrant: n.optional(),
   balance: z.number(),
   net: count,
   gross: count,
@@ -66,8 +67,15 @@ const save = z.object({
   operating: n,
   approval: n.max(100),
   strikes: count,
-  // A draft may cover every bus market plus the one rail partnership.
-  lines: z.array(service).max(Object.keys(markets.matrix).length + 1),
+  lines: z.array(service),
+  council: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      grant: n.max(costs.coach.value),
+      reason: z.string(),
+    })
+    .optional(),
   assets: z.object({
     coach: count,
     double: count,
@@ -100,8 +108,7 @@ export function readCareer(raw: string | null): Career | null {
       if (line.vehicle === "rail") {
         if (line.id !== rail.id || !g.opening || g.opening > g.year)
           return null;
-      } else if (!Object.hasOwn(markets.matrix, marketId(line.stops)))
-        return null;
+      } else if (!line.stops.every((s) => isBusStop(s.code))) return null;
     }
     if (new Set(g.lines.map((s) => s.id)).size !== g.lines.length) return null;
     if (new Set(g.lines.map((s) => marketId(s.stops))).size !== g.lines.length)
