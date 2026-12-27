@@ -16,8 +16,10 @@ export function useTransitSound() {
       setEnabled(localStorage.getItem(key) === "on");
     } catch {}
     return () => {
-      void context.current?.close();
+      // A milestone can coincide with leaving the running phase.
+      const audio = context.current;
       context.current = null;
+      if (audio) window.setTimeout(() => void audio.close(), 500);
     };
   }, []);
   function play(name: keyof typeof phrases, override = false) {

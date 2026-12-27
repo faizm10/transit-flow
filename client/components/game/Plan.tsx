@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import {
   begin,
@@ -30,6 +30,7 @@ import {
 import { costs } from "@/lib/game/costs";
 import type { GapEndpoint } from "@/lib/networkGaps";
 import data from "../../public/gotransit/derived/network_gaps.json";
+import { Tutorial } from "./Tutorial";
 import Network from "./Network";
 import { Money, currency } from "./Money";
 export type GameProps = { game: Career; update: (g: Career) => void };
@@ -38,6 +39,21 @@ export function Plan({ game: g, update }: GameProps) {
   const [picks, setPicks] = useState<GapEndpoint[]>([]);
   const [preview, setPreview] = useState<Service | undefined>();
   const [open, setOpen] = useState("");
+  const panel = useRef<HTMLDivElement>(null);
+  const added = useRef(false);
+  useEffect(() => {
+    if (!panel.current) return;
+    if (added.current) {
+      const summary = panel.current.querySelector<HTMLElement>(
+        "details[open] summary",
+      );
+      summary?.focus({ preventScroll: true });
+      summary?.scrollIntoView({ block: "start" });
+      added.current = false;
+    } else {
+      panel.current.scrollTop = 0;
+    }
+  }, [tab, g.lines.length]);
   const q = quote(g);
   const purchased = q.capital.purchased;
   const draft = customLine(picks);
@@ -63,14 +79,18 @@ export function Plan({ game: g, update }: GameProps) {
       priority: g.assets.priority.includes(s.id),
     };
     update({ ...g, lines: [...g.lines, line] });
+    added.current = true;
     setTab("routes");
     setOpen(s.id);
     setPicks([]);
     setPreview(undefined);
   }
   const over = q.capital.total > g.capital;
-  const active = preview ?? g.lines.find((l) => l.id === open);
   const request = town(g);
+  const active =
+    preview ??
+    g.lines.find((l) => l.id === open) ??
+    (!g.lines.length ? request : undefined);
   return (
     <>
       <Network
@@ -81,11 +101,12 @@ export function Plan({ game: g, update }: GameProps) {
         onStop={tab === "build" ? select : undefined}
       />
       <section className="desk">
-        <div className="scroll">
+        <div className="scroll" ref={panel}>
           <div className="eyebrow">
             Year {g.year} / Plan · {g.difficulty}
           </div>
           <h1>Plan your service</h1>
+          {tab === "routes" && !open && <Tutorial game={g} update={update} />}
           {g.strikes > 0 && (
             <p className="warning" role="alert">
               {g.strikes === 1
@@ -154,6 +175,7 @@ export function Plan({ game: g, update }: GameProps) {
                     <i style={{ background: palette[i % palette.length] }} />
                     {s.name} · {s.headway} min
                   </summary>
+                  {open === s.id && <Tutorial game={g} update={update} />}
                   <p>{s.stops.map((stop) => stop.name).join(" → ")}</p>
                   {s.vehicle !== "rail" && (
                     <>
@@ -306,6 +328,7 @@ export function Plan({ game: g, update }: GameProps) {
                     <button
                       className="routeName"
                       onFocus={() => setPreview(s)}
+                      onBlur={() => setPreview(undefined)}
                       onClick={() => setPreview(s)}
                     >
                       <small>{String(i + 1).padStart(2, "0")}</small>
@@ -454,6 +477,10 @@ export function Plan({ game: g, update }: GameProps) {
                     />{" "}
                     each year from year {g.year + 3}.
                   </p>
+                  <p>
+                    Funding commits capital immediately. Open rail by year 10 to
+                    earn 22 points per year of service.
+                  </p>
                   <button
                     className="primary"
                     disabled={!canBuildRail(g)}
@@ -470,7 +497,7 @@ export function Plan({ game: g, update }: GameProps) {
           {g.lines.length > 0 && (
             <>
               <div className="fieldrow">
-                <strong>Buy fleet & upgrades</strong>
+                <strong>Fleet & upgrades</strong>
                 <Money
                   amount={q.capital.total}
                   caption="One-time purchases"
@@ -522,7 +549,7 @@ export function Plan({ game: g, update }: GameProps) {
                 />
               </div>
               <div className={q.balance < 0 ? "fieldrow warning" : "fieldrow"}>
-                <span>Operating balance</span>
+                <span>Forecast balance</span>
                 <Money
                   amount={q.balance}
                   caption="Forecast operating balance"

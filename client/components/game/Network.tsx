@@ -156,10 +156,29 @@ export default function Network({
   layer,
   background,
 }: NetworkProps) {
-  const [zoom, setZoom] = useState(1);
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    const screen = matchMedia("(max-width: 800px)");
+    const resize = () => setSmall(screen.matches);
+    resize();
+    screen.addEventListener("change", resize);
+    return () => screen.removeEventListener("change", resize);
+  }, []);
+  const [zoom, setZoom] = useState<number | null>(null);
   const [center, setCenter] = useState([465, 399]);
-  const width = 980 / zoom,
-    height = 794 / zoom;
+  let width = 980 / (zoom ?? 1),
+    height = 794 / (zoom ?? 1);
+  let [cx, cy] = center;
+  // A route overview keeps three stop names legible on shallow phone maps.
+  // Manual zoom and reset always take precedence.
+  if (small && preview && zoom === null && !drawing) {
+    const xs = preview.stops.map((s) => x(s.lon)),
+      ys = preview.stops.map((s) => y(s.lat));
+    cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    width = Math.max(...xs) - Math.min(...xs) + 255;
+    height = Math.max(...ys) - Math.min(...ys) + 160;
+  }
   const visible = intro ? opportunities : lines;
   const marked = new Set(
     [...visible, ...(preview ? [preview] : [])].flatMap((s) =>
@@ -169,7 +188,7 @@ export default function Network({
   return (
     <div className="network">
       <svg
-        viewBox={`${center[0] - width / 2} ${center[1] - height / 2} ${width} ${height}`}
+        viewBox={`${cx - width / 2} ${cy - height / 2} ${width} ${height}`}
         aria-label="Greater Toronto and Hamilton transit diagram"
       >
         <Base />
@@ -229,6 +248,7 @@ export default function Network({
                 key={stop.code}
                 transform={`translate(${point(stop)})`}
                 role={drawing ? "button" : undefined}
+                aria-pressed={drawing ? index >= 0 : undefined}
                 aria-label={stop.name}
                 tabIndex={drawing ? 0 : undefined}
                 onClick={() => onStop?.(stop)}
@@ -241,7 +261,8 @@ export default function Network({
               >
                 <title>{stop.name}</title>
                 {drawing && <circle r="19" fill="transparent" />}
-                {(drawing || preview?.stops.includes(stop)) && (
+                {(drawing ||
+                  preview?.stops.some((s) => s.code === stop.code)) && (
                   <circle
                     r={index >= 0 ? 15 : 9}
                     fill={
@@ -261,7 +282,7 @@ export default function Network({
                     {index + 1}
                   </text>
                 )}
-                {active && preview?.stops.includes(stop) && (
+                {active && preview?.stops.some((s) => s.code === stop.code) && (
                   <text className="place" dy="-16" textAnchor="middle">
                     {stop.name.replace(
                       / GO Bus| Bus Terminal| Transitway Station| @.*/g,
@@ -275,10 +296,23 @@ export default function Network({
         <g ref={layer} />
       </svg>
       {!intro && (
-        <div className="diagram-tools" aria-label="Map controls">
+        <div
+          className={
+            (zoom ?? 1) > 1 ? "diagram-tools expanded" : "diagram-tools"
+          }
+          aria-label="Map controls"
+        >
           <button
             aria-label="Zoom in"
-            onClick={() => setZoom((z) => Math.min(3, z + 0.5))}
+            onClick={() => {
+              setCenter([cx, cy]);
+              setZoom(
+                Math.min(
+                  4,
+                  (zoom ?? Math.min(980 / width, 794 / height)) + 0.5,
+                ),
+              );
+            }}
           >
             +
           </button>
@@ -293,11 +327,18 @@ export default function Network({
           </button>
           <button
             aria-label="Zoom out"
-            onClick={() => setZoom((z) => Math.max(1, z - 0.5))}
+            onClick={() => {
+              const next = Math.max(
+                1,
+                (zoom ?? Math.min(980 / width, 794 / height)) - 0.5,
+              );
+              setCenter(next === 1 ? [465, 399] : [cx, cy]);
+              setZoom(next);
+            }}
           >
             −
           </button>
-          {zoom > 1 &&
+          {(zoom ?? 1) > 1 &&
             [
               [-1, 0, "West", "←"],
               [1, 0, "East", "→"],
@@ -320,7 +361,7 @@ export default function Network({
         </div>
       )}
       <span className="map-note">
-        GO rail · Schematic ·{" "}
+        <span>GO rail · Schematic · </span>
         <a
           href="https://www.openstreetmap.org/copyright"
           target="_blank"

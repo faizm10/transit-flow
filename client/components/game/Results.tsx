@@ -1,5 +1,6 @@
-import { grade, nextYear, quote, totalRiders } from "@/lib/game/career";
+import { grade, nextYear, quote, totalRiders, score } from "@/lib/game/career";
 import { currency, Money } from "./Money";
+import { Tutorial } from "./Tutorial";
 import Network from "./Network";
 import type { GameProps } from "./Plan";
 
@@ -13,6 +14,7 @@ export function Results({
     ending = g.phase === "ending";
   const q = quote(g);
   const next = nextYear(g);
+  const change = r.approval - (g.history.at(-2)?.approval ?? 60);
   return (
     <>
       <Network lines={g.lines} />
@@ -26,6 +28,14 @@ export function Results({
                 ? "Ten years · Grade " + grade(g)
                 : "Year " + g.year + " results"}
           </h1>
+          <Tutorial game={g} update={update} />
+          {ending && (
+            <p>
+              {score(g).toFixed(1)} points · Final approval + one per 100,000
+              new rides + 22 per year of rail service − 15 per outstanding
+              deficit. A from 200, B from 170, C from 110.
+            </p>
+          )}
           {over && (
             <p role="alert">
               Three consecutive operating deficits ended your career. Try fewer
@@ -55,6 +65,10 @@ export function Results({
           <p>
             Modelled · {r.gross.toLocaleString()} annual rides before diversion
             · {r.denied} left behind on the sample day
+          </p>
+          <p>
+            Approval {r.approval}% · {change >= 0 ? "+" : ""}
+            {change} points this year
           </p>
           <div className="request">
             <b>Highlight</b>
