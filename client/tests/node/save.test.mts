@@ -5,6 +5,8 @@ import {
   busStops,
   customLine,
   rail,
+  geometry,
+  scheduled,
 } from "../../lib/game/lines";
 import { readCareer } from "../../lib/game/save";
 const start = newCareer("Relaxed", 52);
@@ -25,6 +27,18 @@ for (const invalid of [
   JSON.stringify({ ...report, phase: "ending" }),
   JSON.stringify({ ...report, phase: "over" }),
   JSON.stringify({ ...run, lines: [rail] }),
+  JSON.stringify({
+    ...run,
+    lines: [
+      {
+        ...run.lines[0],
+        path: [
+          [12, 91],
+          [5, 21],
+        ],
+      },
+    ],
+  }),
   JSON.stringify({ ...run, lines: [run.lines[0], run.lines[0]] }),
 ])
   assert.equal(readCareer(invalid), null);
@@ -40,3 +54,28 @@ for (let i = 0; i < busStops.length; i++) {
 assert.ok(lines.length > 20);
 const draft = { ...start, lines };
 assert.deepEqual(readCareer(JSON.stringify(draft)), draft);
+
+// Road paths survive a reload and drive both directions of the timetable.
+const custom = customLine(opportunities[0].stops)!;
+const path = geometry(opportunities[0]);
+const restored = readCareer(
+  JSON.stringify({ ...start, lines: [{ ...custom, path }] }),
+)!;
+assert.deepEqual(geometry(restored.lines[0]), path);
+const trips = scheduled(restored.lines[0], "#000");
+assert.deepEqual(trips[0].shape, path);
+assert.deepEqual(trips[1].shape, [...path].reverse());
+for (const line of [...opportunities, rail]) {
+  const coords = geometry(line);
+  assert.ok(coords.length > line.stops.length);
+  const first = coords[0],
+    last = coords.at(-1)!;
+  assert.ok(
+    Math.abs(first[0] - line.stops[0].lon) < 0.002 &&
+      Math.abs(first[1] - line.stops[0].lat) < 0.002,
+  );
+  assert.ok(
+    Math.abs(last[0] - line.stops.at(-1)!.lon) < 0.002 &&
+      Math.abs(last[1] - line.stops.at(-1)!.lat) < 0.002,
+  );
+}

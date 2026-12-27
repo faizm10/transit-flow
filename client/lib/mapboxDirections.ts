@@ -14,6 +14,7 @@ export type DirectionsProfile = "driving" | "driving-traffic";
 export async function fetchMapboxDirections(
   coords: [number, number][],
   profile: DirectionsProfile = "driving",
+  signal?: AbortSignal,
 ): Promise<{
   geometry: [number, number][];
   distanceM: number;
@@ -26,7 +27,7 @@ export async function fetchMapboxDirections(
   const url =
     `https://api.mapbox.com/directions/v5/mapbox/${profile}/${coordStr}` +
     `?access_token=${token}&geometries=geojson&overview=full`;
-  const res = await fetch(url);
+  const res = await fetch(url, {signal});
   if (!res.ok) throw new Error(`Directions API ${res.status}`);
   const data = await res.json();
   const geometry = data.routes?.[0]?.geometry?.coordinates as [number, number][] | undefined;

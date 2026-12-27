@@ -5,6 +5,9 @@ test("a tile-free career reaches year two and resumes separately from sandbox ro
 }) => {
   await page.route("**/*mapbox*/*", (r) => r.abort());
   await page.goto("/play");
+  await expect(page.getByText("Street map unavailable")).toBeVisible({
+    timeout: 18000,
+  });
   await page.getByRole("button", { name: "New career" }).click();
   await page.getByRole("button", { name: /Add Confederation/ }).click();
   await page.getByRole("button", { name: "Run weekday" }).click();

@@ -1,0 +1,177 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Map as StreetMap, Marker } from "mapbox-gl";
+import "mapbox-gl/dist/mapbox-gl.css";
+import type { SimulationData } from "@/lib/simulation";
+import { installLayers, showRail } from "./mapLayers";
+
+type Surface = { map: StreetMap; Marker: typeof Marker };
+const MapContext = createContext<Surface | null>(null);
+const Trains = createContext<SimulationData["trips"]>([]);
+export const useStreetMap = () => useContext(MapContext);
+export const useBackgroundRail = () => useContext(Trains);
+
+// Keep one WebGL canvas alive across the menu, planning, operations and reports.
+export function CareerMap({ children }: { children: ReactNode }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [surface, setSurface] = useState<Surface | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [trips, setTrips] = useState<SimulationData["trips"]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/simulation?date=2027-01-06&start=00:00", {
+      signal: controller.signal,
+    })
+      .then((r) => r.json())
+      .then((data: SimulationData) => {
+        if (Array.isArray(data.trips)) setTrips(data.trips);
+      })
+      .catch(() => {}); // A missing background timetable never blocks play.
+    return () => controller.abort();
+  }, []);
+  useEffect(() => {
+    if (surface) showRail(surface.map, trips);
+  }, [surface, trips]);
+
+  useEffect(() => {
+    const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
+    const element = container.current;
+    if (
+      !element ||
+      !token ||
+      token === "test-token" ||
+      token === "your_public_mapbox_token"
+    ) {
+      setFailed(true);
+      return;
+    }
+    let disposed = false;
+    let map: StreetMap | undefined;
+    let theme: MutationObserver | undefined;
+    let styleReady = false;
+    let timeout: number;
+    function unavailable() {
+      if (disposed) return;
+      setSurface(null);
+      setFailed(true);
+    }
+    async function start() {
+      const { default: gl } = await import("mapbox-gl");
+      if (disposed) return;
+      const root = document.documentElement;
+      let dark = root.classList.contains("dark");
+      const style = () =>
+        dark
+          ? "mapbox://styles/mapbox/dark-v11"
+          : "mapbox://styles/mapbox/outdoors-v12";
+      const instance = new gl.Map({
+        container: element!,
+        accessToken: token,
+        style: style(),
+        center: [-79.58, 43.62],
+        zoom: 8.5,
+        minZoom: 5,
+        maxZoom: 18,
+        attributionControl: false,
+        dragRotate: false,
+        touchPitch: false,
+      });
+      map = instance;
+      instance.addControl(
+        new gl.AttributionControl({ compact: true }),
+        "bottom-right",
+      );
+      instance.addControl(
+        new gl.NavigationControl({ showCompass: false }),
+        "top-right",
+      );
+      instance.touchZoomRotate.disableRotation();
+      instance.on("error", (e) => {
+        if (
+          !styleReady ||
+          (e.error &&
+            "status" in e.error &&
+            [401, 403].includes(Number(e.error.status)))
+        )
+          unavailable();
+      });
+      instance.on("style.load", () => {
+        if (disposed) return;
+        styleReady = true;
+        installLayers(instance, dark);
+        window.clearTimeout(timeout);
+        setFailed(false);
+        setSurface({ map: instance, Marker: gl.Marker });
+      });
+      instance.on("webglcontextlost", unavailable);
+      theme = new MutationObserver(() => {
+        const next = root.classList.contains("dark");
+        if (next === dark) return;
+        dark = next;
+        styleReady = false;
+        setSurface(null);
+        window.clearTimeout(timeout);
+        timeout = window.setTimeout(unavailable, 15000);
+        instance.setStyle(style(), {
+          diff: false,
+          localFontFamily: undefined,
+          localIdeographFontFamily: undefined,
+        });
+      });
+      theme.observe(root, { attributes: true, attributeFilter: ["class"] });
+    }
+    timeout = window.setTimeout(unavailable, 15000);
+    start().catch(unavailable);
+    return () => {
+      disposed = true;
+      window.clearTimeout(timeout);
+      theme?.disconnect();
+      map?.remove();
+    };
+  }, [attempt]);
+
+  return (
+    <MapContext.Provider value={surface}>
+      <div
+        className="network"
+        aria-label="Greater Toronto and Hamilton transit map"
+        role="region"
+      >
+        <div className="street-map" ref={container} />
+        {!surface && (
+          <div className="map-status" role="status">
+            {failed ? (
+              <>
+                <strong>Street map unavailable</strong>
+                <span>
+                  You can still choose stops and run service from the panel.
+                </span>
+                <button
+                  className="plain"
+                  onClick={() => {
+                    setFailed(false);
+                    retry((n) => n + 1);
+                  }}
+                >
+                  Retry map
+                </button>
+              </>
+            ) : (
+              "Loading street map…"
+            )}
+          </div>
+        )}
+      </div>
+      <Trains.Provider value={trips}>{children}</Trains.Provider>
+    </MapContext.Provider>
+  );
+}

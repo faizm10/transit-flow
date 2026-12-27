@@ -2,13 +2,17 @@ import type { Map as MapboxMap, GeoJSONSource } from "mapbox-gl";
 import type { Operations } from "./operations";
 
 // Draw original sprites at 3x so they stay crisp as the map zooms in.
-function sprite(train: boolean, bars: number) {
+export function vehicleSprite(
+  train: boolean,
+  bars: number,
+  background = false,
+) {
   const canvas = document.createElement("canvas");
   canvas.width = 60;
   canvas.height = train ? 120 : 84;
   const c = canvas.getContext("2d")!;
   c.scale(3, 3);
-  const ink = "#102b3c";
+  const ink = background ? "#475569" : "#102b3c";
   function box(y: number, h: number, w: number, color: string, radius = 2) {
     c.fillStyle = color;
     c.beginPath();
@@ -19,7 +23,13 @@ function sprite(train: boolean, bars: number) {
   const width = train ? 13 : 18;
   box(0, height, width + 2, "#fff", 5);
   box(1, height - 2, width, ink, 5);
-  box(3, height - 6, width - 4, train ? "#e2f6ff" : "#ffd269", 3);
+  box(
+    3,
+    height - 6,
+    width - 4,
+    background ? "#b8c4d2" : train ? "#e2f6ff" : "#ffd269",
+    3,
+  );
   box(5, 4, width - 6, ink, 1);
   if (train) {
     box(21, 2, 13, ink, 0);
@@ -89,7 +99,7 @@ export function addVehicleLayers(map: MapboxMap) {
   });
   for (const type of [2, 3])
     for (let i = 0; i <= 3; i++)
-      map.addImage("tf-" + type + "-" + i, sprite(type === 2, i), {
+      map.addImage("tf-" + type + "-" + i, vehicleSprite(type === 2, i), {
         pixelRatio: 3,
       });
   map.addLayer({
