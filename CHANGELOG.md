@@ -57,6 +57,8 @@ Notable changes to TransitFlow. The format follows
 
 ### Changed
 
+- **Career map** uses real Mapbox streets and GO rail shapes. Select stops
+  on the map or in the list. Custom routes follow Mapbox Directions when available.
 - **Gap Finder** shows [five bus proposals](docs/research/gap-finder.md)
   chosen from 32 candidates with the same scoring method. Each includes
   stops, sources, comparison times and estimates. The builder imports all stops.
@@ -88,7 +90,8 @@ Notable changes to TransitFlow. The format follows
 
 - Gap Finder baselines sample GO morning trips. Local connections may be
   faster. Passenger counts and operating events are modelled. Career uses
-  a schematic diagram, selected bus stops and one rail expansion scenario.
+  selected bus stops and one rail expansion scenario. If directions fail,
+  custom services connect stops directly.
 
 - GO times come from one representative day per weekday in the feed week;
   holidays and date-specific service changes aren't modelled.

@@ -46,7 +46,7 @@
 ## Two ways to play
 
 - **Sandbox** at `/map` has no budget. Start with a Gap Finder proposal, design a route or load scheduled GO service. During playback, select a vehicle to follow it, inspect a disruption or change speed. Sound is optional and starts off.
-- **Career** at `/play` starts with a first-year guide. Choose Realistic or Relaxed, check a forecast, run a weekday and review the annual report. Tap dollar amounts for assumptions and sources. Capital carries over. Three consecutive operating deficits close the office. The game uses a schematic map and saves one career in this browser. A new career replaces it after confirmation. Sandbox routes are separate.
+- **Career** at `/play` starts with a first-year guide. Choose Realistic or Relaxed, check a forecast, run a weekday and review the annual report. Tap dollar amounts for assumptions and sources. Capital carries over. Three consecutive operating deficits close the office. The street map shows GO rail, route previews and simulated vehicles. Choose stops on the map or from the list. The game saves one career in this browser. A new career replaces it after confirmation. Sandbox routes are separate.
 
 TransitFlow is an independent simulation with no affiliation with GO Transit or Metrolinx. Passenger counts, proposed journey times and game finances are estimates. Timetables come from GTFS.
 
@@ -55,7 +55,7 @@ TransitFlow is an independent simulation with no affiliation with GO Transit or 
 ### Prerequisites
 
 - Node.js 20+
-- A [Mapbox](https://mapbox.com) public token for sandbox tiles. Career runs without tiles.
+- A [Mapbox](https://mapbox.com) public token for map tiles and road routing in both modes. Career planning, simulation and reports remain available if the map cannot load.
 
 ### Run locally
 
