@@ -150,17 +150,6 @@
   position: absolute;
   inset: 0;
 }
-.game .network:before,
-.game .network:after {
-  content: "";
-  position: absolute;
-  background: var(--land);
-  inset: 0 0 46%;
-}
-.game .network:after {
-  inset: 0 60% 0 0;
-  z-index: 0;
-}
 .game .network svg {
   z-index: 1;
 }
@@ -266,7 +255,7 @@
   justify-content: safe center;
 }
 .game .welcome h1 {
-  font-size: clamp(43px, 5.6vw, 82px);
+  font-size: clamp(43px, 4.5vw, 68px);
   font-weight: 550;
   line-height: 1;
   margin: 17px 0;
