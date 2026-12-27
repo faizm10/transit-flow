@@ -3,6 +3,7 @@ import type { GapEndpoint } from "../networkGaps";
 import gaps from "../../public/gotransit/derived/network_gaps.json";
 import { buildCustomRouteTrips } from "../simulation";
 import { lengthKm, proposed, runningTime, type Service } from "./economy";
+import roads from "./roads.json";
 import markets from "./markets.json";
 
 export const opportunities = gaps.gaps.map(proposed);
@@ -67,11 +68,18 @@ export function customLine(stops: GapEndpoint[]): Service | null {
     tollKm: 0,
   };
 }
+export function geometry(s: Service): [number, number][] {
+  const road = roads[s.id as keyof typeof roads];
+  return road
+    ? road.map(([lon, lat]) => [lon, lat])
+    : s.stops.map((p) => [p.lon, p.lat]);
+}
 export function scheduled(s: Service, color: string) {
   const stops = s.stops.map((p, i) => ({ ...p, id: p.code, sequence: i + 1 }));
   const route: CustomRoute = {
     id: s.id,
     name: s.name,
+    geometry: geometry(s),
     stops,
     type: s.vehicle === "rail" ? "train" : "bus",
     color,

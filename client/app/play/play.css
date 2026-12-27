@@ -1,0 +1,540 @@
+.game {
+  --land: #e7eee6;
+  --park: #d3e5d5;
+  --road: #f9faf6;
+  --water: #c3e5eb;
+  --sea-ink: #336473;
+  --shore: #a5cfd5;
+  --track: #7f948b;
+  --secondary: color-mix(in srgb, var(--landing-ink) 76%, var(--landing-bg));
+  --edge: 1px solid var(--landing-border);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.42;
+}
+.dark .game {
+  --land: #192b26;
+  --park: #19372b;
+  --road: #243933;
+  --water: #102934;
+  --sea-ink: #85b9c7;
+  --track: #81988c;
+  --shore: #285365;
+}
+.game :where(button, a, summary, select, [role="button"]) {
+  cursor: pointer;
+}
+.game :focus-visible {
+  outline: 3px solid var(--landing-accent);
+  outline-offset: 3px;
+}
+.game button:disabled {
+  cursor: default;
+  opacity: 0.53;
+}
+.game p {
+  color: var(--secondary);
+  margin: 6px 0;
+  font-size: 14px;
+}
+.game h1 {
+  font-size: clamp(30px, 3.4vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+  margin: 6px 0 18px;
+}
+.game h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin: 16px 0 8px;
+}
+.game a:not(.brand),
+.game .plain,
+.game .amount {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+.game .plain,
+.game summary {
+  font-weight: 600;
+  padding: 9px 0;
+}
+.game .mast,
+.game .brand,
+.game .tools,
+.game .metrics,
+.game .fieldrow,
+.game .primary,
+.game .tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.game .mast {
+  padding: 10px clamp(14px, 2.5vw, 36px);
+  border-bottom: var(--edge);
+  z-index: 4;
+  background: var(--landing-bg);
+}
+.game .brand {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.game .brand svg {
+  background: var(--landing-accent);
+  color: var(--landing-bg);
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 8px;
+}
+.game .metrics {
+  flex: 1;
+  max-width: 780px;
+  justify-content: space-evenly;
+  font-variant-numeric: tabular-nums;
+}
+.game .metrics small,
+.game .eyebrow,
+.game .routeName small,
+.game .map-note {
+  display: block;
+  font: 500 11px/1.5 var(--landing-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--secondary);
+}
+.game .eyebrow,
+.game .routeName small {
+  color: var(--landing-accent);
+}
+.game .metrics strong,
+.game .metrics .amount {
+  font-size: 17px;
+  font-weight: 600;
+}
+.game .amount {
+  padding: 2px 0;
+  min-height: 26px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.game .board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 34vw, 500px);
+  position: relative;
+}
+.game .network,
+.game .sky {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--water);
+}
+.game .network svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.game .network svg {
+  z-index: 1;
+}
+.game .network .town,
+.game .network .place {
+  font-family: var(--landing-mono);
+  font-weight: 650;
+  font-size: 15px;
+  letter-spacing: 1px;
+  paint-order: stroke;
+  stroke: var(--land);
+  stroke-width: 5;
+  fill: var(--secondary);
+}
+.game .network .place {
+  font-size: 17px;
+  letter-spacing: 0;
+  fill: var(--landing-ink);
+  stroke: var(--landing-bg);
+}
+.game .map-note,
+.game .diagram-tools {
+  position: absolute;
+  z-index: 3;
+  bottom: 12px;
+  background: var(--landing-bg);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+.game .map-note {
+  left: 12px;
+  padding: 5px 9px;
+  border-radius: 4px;
+}
+.game .diagram-tools {
+  right: 14px;
+  display: flex;
+  border-radius: 8px;
+  box-shadow: 0 2px 16px #112c2415;
+}
+.game .diagram-tools button {
+  min-width: 36px;
+  height: 38px;
+  font-size: 20px;
+}
+.game .sky {
+  background: transparent;
+  pointer-events: none;
+  z-index: 2;
+}
+.game .desk,
+.game .welcome {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border-left: var(--edge);
+  background: var(--landing-bg);
+  z-index: 3;
+}
+.game .desk {
+  grid-column: 2;
+  grid-row: 1;
+}
+.game .scroll,
+.game .welcome {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(18px, 2.2vw, 32px);
+  scrollbar-width: thin;
+}
+.game .scroll {
+  flex: 1;
+}
+.game .desk footer {
+  padding: 14px clamp(18px, 2.2vw, 32px);
+  border-top: var(--edge);
+  background: var(--landing-bg);
+  font-size: 14px;
+  max-height: 42%;
+  overflow: auto;
+}
+.game .desk footer .fieldrow {
+  min-height: 28px;
+  margin: 0;
+}
+.game .desk footer > button:last-child {
+  margin-top: 8px;
+}
+.game .intro {
+  grid-template-columns: clamp(400px, 39vw, 610px) 1fr;
+}
+.game .intro .network {
+  grid-column: 2;
+}
+.game .welcome {
+  grid-column: 1;
+  grid-row: 1;
+  border-left: none;
+  border-right: var(--edge);
+  padding: clamp(28px, 5vw, 80px);
+  justify-content: safe center;
+}
+.game .welcome h1 {
+  font-size: clamp(43px, 4.5vw, 68px);
+  font-weight: 550;
+  line-height: 1;
+  margin: 17px 0;
+}
+.game .welcome h1 + p {
+  font-size: 18px;
+  max-width: 38ch;
+}
+.game .welcome fieldset {
+  margin: 22px 0 14px;
+}
+.game .welcome legend {
+  font-weight: 700;
+}
+.game .welcome details {
+  margin: 12px 0 20px;
+}
+.game .welcome .fine,
+.game .desk footer p {
+  font-size: 12px;
+}
+.game .primary,
+.game .secondary,
+.game .add,
+.game .tabs button {
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.game .primary,
+.game .tabs button[aria-pressed="true"] {
+  background: var(--landing-ink);
+  color: var(--landing-bg);
+}
+.game .primary {
+  justify-content: center;
+}
+.game .primary:hover,
+.game .add:hover:not(:disabled) {
+  background: #09603f;
+  color: white;
+}
+.game .secondary {
+  border: var(--edge);
+  margin-top: 10px;
+}
+.game .wide {
+  width: 100%;
+  min-height: 44px;
+}
+.game .tabs {
+  justify-content: stretch;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--landing-wash);
+  margin: 9px 0 16px;
+}
+.game .tabs button {
+  flex: 1;
+  padding: 9px 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.game .opportunity,
+.game .line,
+.game .source {
+  border-top: var(--edge);
+  padding: 11px 0;
+}
+.game .source {
+  display: block;
+  margin-top: 14px;
+}
+.game .fieldrow {
+  min-height: 34px;
+  gap: 6px;
+  margin: 4px 0;
+}
+.game .routeName {
+  font-weight: 650;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: left;
+  font-size: 16px;
+}
+.game .add {
+  border: var(--edge);
+  padding: 7px 11px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.game .line i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin: 0 7px;
+}
+.game .request,
+.game .warning {
+  margin: 14px 0;
+  background: var(--landing-wash);
+  border-radius: 10px;
+  padding: 12px;
+  color: var(--landing-ink);
+}
+.game .warning {
+  background: color-mix(in srgb, var(--landing-red) 10%, var(--landing-bg));
+  color: var(--landing-red);
+}
+.game label {
+  font-weight: 500;
+  font-size: 14px;
+}
+.game input,
+.game select,
+.game progress {
+  accent-color: var(--landing-accent);
+}
+.game progress {
+  width: 100%;
+}
+.game select,
+.game input[type="number"] {
+  display: block;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  padding: 7px;
+  border-radius: 6px;
+  max-width: 100%;
+  background: var(--landing-bg);
+  margin: 5px 0 8px;
+  font-size: 16px;
+}
+.game input[type="number"] {
+  display: inline;
+  width: 68px;
+}
+.game input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.game .reportStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: var(--edge);
+  border-bottom: var(--edge);
+  padding: 12px 0;
+  gap: 15px;
+  font-size: 13px;
+}
+.game .reportStats strong {
+  display: block;
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+}
+.game dialog {
+  position: fixed;
+  margin: auto;
+  border: var(--edge);
+  padding: 24px;
+  background: var(--landing-bg);
+  color: var(--landing-ink);
+  border-radius: 15px;
+  width: min(420px, 92vw);
+  max-height: 82dvh;
+  overflow: auto;
+  text-align: left;
+  font-size: 15px;
+  white-space: normal;
+  letter-spacing: normal;
+}
+.game dialog::backdrop {
+  background: #061e1aa1;
+}
+.game dialog form {
+  float: right;
+}
+.game dialog .eyebrow {
+  margin-top: 8px;
+}
+@media (max-width: 800px) {
+  .game .mast {
+    padding: 5px 12px;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .game .metrics {
+    order: 3;
+    flex: 0 0 100%;
+    justify-content: space-between;
+  }
+  .game .metrics small {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  .game .metrics strong,
+  .game .metrics .amount {
+    font-size: 13px;
+  }
+  .game .brand {
+    font-size: 17px;
+  }
+  .game .board,
+  .game .intro {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(125px, 29dvh, 300px) minmax(0, 1fr);
+  }
+  .game .network,
+  .game .intro .network {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .game .welcome,
+  .game .desk {
+    grid-column: 1;
+    grid-row: 2;
+    border: none;
+    border-top: var(--edge);
+  }
+  .game .welcome {
+    padding: 22px;
+  }
+  .game .welcome h1 {
+    margin: 7px 0;
+    font-size: 43px;
+  }
+  .game .welcome h1 + p {
+    font-size: 16px;
+  }
+  .game .welcome fieldset {
+    margin: 9px 0 5px;
+  }
+  .game .diagram-tools {
+    right: 6px;
+    bottom: 6px;
+  }
+  .game .map-note {
+    bottom: 6px;
+    left: 6px;
+    max-width: 50%;
+    font-size: 8px;
+  }
+  .game .desk footer {
+    padding: 8px 16px;
+    max-height: 44%;
+  }
+  .game .desk footer .fieldrow {
+    min-height: 24px;
+    font-size: 13px;
+  }
+  .game .scroll {
+    padding: 16px;
+  }
+  .game .tabs button {
+    font-size: 13px;
+  }
+  .game .opportunity {
+    padding: 6px 0;
+  }
+  .game h1 {
+    margin: 4px 0 10px;
+  }
+  .game .request {
+    margin: 9px 0;
+  }
+}
+@media (max-height: 600px) and (max-width: 800px) {
+  .game .board {
+    grid-template-rows: 94px minmax(0, 1fr);
+  }
+  .game .mast .brand {
+    font-size: 14px;
+  }
+  .game .desk footer {
+    max-height: 38%;
+  }
+}
