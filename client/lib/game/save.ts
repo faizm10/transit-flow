@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Career } from "./career";
 import { marketId, rail } from "./lines";
+import markets from "./markets.json";
 
 export const saveKey = "transitflow.career";
 const n = z.number().nonnegative();
@@ -59,7 +60,8 @@ const save = z.object({
   operating: n,
   approval: n.max(100),
   strikes: count,
-  lines: z.array(service).max(20),
+  // A draft may cover every bus market plus the one rail partnership.
+  lines: z.array(service).max(Object.keys(markets.matrix).length + 1),
   assets: z.object({
     coach: count,
     double: count,
@@ -83,8 +85,19 @@ export function readCareer(raw: string | null): Career | null {
     const completed =
       g.phase === "results" || g.phase === "over" || g.phase === "ending";
     if (g.history.length !== g.year - (completed ? 0 : 1)) return null;
-    if (g.lines.some((s) => s.vehicle === "rail" && s.id !== rail.id))
-      return null;
+    if (g.phase === "ending" && g.year !== 10) return null;
+    if ((g.phase === "over") !== g.strikes >= 3) return null;
+    if (g.history.some((r, i) => r.year !== i + 1)) return null;
+    for (const line of g.lines) {
+      if (new Set(line.stops.map((s) => s.code)).size !== line.stops.length)
+        return null;
+      if (line.vehicle === "rail") {
+        if (line.id !== rail.id || !g.opening || g.opening > g.year)
+          return null;
+      } else if (!Object.hasOwn(markets.matrix, marketId(line.stops)))
+        return null;
+    }
+    if (new Set(g.lines.map((s) => s.id)).size !== g.lines.length) return null;
     if (new Set(g.lines.map((s) => marketId(s.stops))).size !== g.lines.length)
       return null;
     return g;
