@@ -21,6 +21,9 @@ import { GO_RAIL_LINES } from "@/lib/routeColors";
 import { type CustomRoute, type EnrichedRoute } from "@/lib/gtfs";
 
 interface SimulationHUDProps {
+  live: boolean;
+  setLive: (live:boolean)=>void;
+  results: ReturnType<import("@/lib/operations").Operations["results"]>;
   trips: { trip_id: string }[];
   currentTime: number;
   startTime: number;
@@ -69,7 +72,7 @@ function hhmmToHour(hhmm: string): number {
 }
 
 function formatEndWindow(startHour: number) {
-  const endHour = startHour + 12;
+  const endHour = startHour + 24;
   return { label: formatSimTime(Math.round(endHour * 3600)), nextDay: endHour >= 24 };
 }
 
@@ -84,6 +87,7 @@ function formatHudDate(iso: string): string {
 }
 
 export default function SimulationHUD({
+  live, setLive, results,
   trips,
   currentTime,
   startTime,
@@ -111,6 +115,10 @@ export default function SimulationHUD({
   const [routePickerOpen, setRoutePickerOpen] = useState(false);
   const routePickerTrigger = useRef<HTMLButtonElement>(null);
   const dataSourceId = useId();
+  const conditions = <label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs">
+    <input type="checkbox" checked={live} onChange={e=>setLive(e.target.checked)} />
+    Live conditions
+  </label>;
   const hasTrips = trips.length > 0;
   const includesCustomRoutes = selectedRoutes.some((route) => getCustomRouteIdFromSelection(route) !== null);
   const testableRoute = customRoutes.find((route) => selectedRoutes.includes(customRouteSelectionId(route.id)));
@@ -235,6 +243,7 @@ export default function SimulationHUD({
             </div>
           </BottomSheet>
 
+          {conditions}
           <Button
             label="Start simulation"
             variant="primary"
@@ -346,6 +355,10 @@ export default function SimulationHUD({
           </div>
         </div>
 
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs tabular-nums">
+          {conditions}
+          {live && <span>Modelled · {results.carried.toLocaleString()} boarded · {results.averageWait.toFixed(1)} min wait · {Math.round(results.onTimePct)}% on time · {Math.round(results.peak*100)}% peak · {results.leftBehind} left behind</span>}
+        </div>
         {/* Row 2: scrubber + meta */}
         <div className="mt-1.5 border-t border-[var(--landing-border)] pt-1.5">
           <div className="flex items-center gap-2">

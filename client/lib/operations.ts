@@ -148,7 +148,7 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
       let q = platforms.get(key);
       if (!q) {
         const hourly =
-          options.hourly?.[route] ?? (trip.route_type === 2 ? 2200 : 72);
+          options.hourly?.[route] ?? (trip.route_type === 2 ? 650 : 72);
         q = {
           stop,
           route,
@@ -325,8 +325,9 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
       const ahead =
         getActiveVehicles([r.trip], caches, Math.min(b.t, t + 3))[0]?.pos ??
         v.pos;
-      const dx = ahead[0] - v.pos[0] || b.lon - a.lon;
-      const dy = ahead[1] - v.pos[1] || b.lat - a.lat;
+      const parked = ahead[0] === v.pos[0] && ahead[1] === v.pos[1];
+      const dx = parked ? b.lon - a.lon : ahead[0] - v.pos[0];
+      const dy = parked ? b.lat - a.lat : ahead[1] - v.pos[1];
       result.push({
         ...v,
         nextStopName: b.stop_name,

@@ -21,11 +21,11 @@ import NetworkImpactModal from "@/components/panels/NetworkImpactModal";
 import JourneyTestMapBar from "@/components/overlays/JourneyTestMapBar";
 import { journeyOverlay } from "@/lib/journey/mapOverlay";
 import type { Journey } from "@/lib/journey/types";
-import SimulationHUD from "@/components/panels/SimulationHUD";
+import PlaybackPanels from "@/components/panels/PlaybackPanels";
 import RouteTooltip from "@/components/overlays/RouteTooltip";
 import RouteInfoCard from "@/components/overlays/RouteInfoCard";
 import ShareModal from "@/components/community/ShareModal";
-import VehicleInfoPopup from "@/components/overlays/VehicleInfoPopup";
+
 import DrawGuide from "@/components/overlays/DrawGuide";
 import ServiceStatusPill from "@/components/overlays/ServiceStatusPill";
 import OpenRailwayMapOverlayControls from "@/components/overlays/OpenRailwayMapOverlayControls";
@@ -42,7 +42,7 @@ import AddCityFeedModal from "@/components/panels/AddCityFeedModal";
 import type { CityFeedMeta } from "@/lib/cityGtfs";
 import { networkRouteFilters } from "@/lib/mapEntry";
 import { type CustomRoute, type CustomSchedule, type CustomStop, type EnrichedRoute, type RouteFilters, type StopSearchResult } from "@/lib/gtfs";
-import { customRouteSelectionId, formatSimDate } from "@/lib/simulation";
+import { customRouteSelectionId } from "@/lib/simulation";
 import { fetchTrafficAwareRoad } from "@/lib/mapboxDirections";
 import { CUSTOM_ROUTE_COLORS } from "@/lib/routeColors";
 
@@ -84,15 +84,6 @@ function designTabToUrl(tab: DesignTab): "new" | "extend" | "stations" {
   if (tab === "existing") return "extend";
   if (tab === "new") return "new";
   return "stations";
-}
-
-/** Stable numeric id from a trip_id string (for Mapbox feature-state) */
-function tripIdToNum(id: string): number {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) {
-    h = ((h * 31) + id.charCodeAt(i)) | 0;
-  }
-  return Math.abs(h);
 }
 
 function customRouteMapGeometry(route: CustomRoute): [number, number][] | null {
@@ -276,10 +267,13 @@ function MapPageContent() {
     saveRoute({ ...route, schedule });
     toast.success("Schedule saved");
   }, [customRoutes, saveRoute]);
-  const sim = useSimulation(customRoutes);
+  const sim = useSimulation(customRoutes, mode === "simulate" ? cameraMap : null);
 
   useEffect(() => {
-    if (mode !== "simulate") setSelectedVehicleTripId(null);
+    if (mode !== "simulate") {
+      setSelectedVehicleTripId(null);
+      if (sim.playing) sim.togglePlay();
+    }
   }, [mode]);
 
   useEffect(() => {
@@ -413,35 +407,6 @@ function MapPageContent() {
     const go = searchParams.get("goRoute");
     void fetchExtendSeedIfNeeded(go, resolvedTab === "existing");
   }, [searchParams, fetchExtendSeedIfNeeded, patchSearch]);
-
-  // ── Sync simulation vehicles to map ────────────────────────────────────
-  useEffect(() => {
-    const map = mapRef.current?.getMap();
-    if (!map || !mapLoaded) return;
-    const source = map.getSource("sim-vehicles") as mapboxgl.GeoJSONSource | undefined;
-    if (!source) return;
-    source.setData({
-      type: "FeatureCollection",
-      features: sim.activeVehicles.map((v) => ({
-        type: "Feature",
-        id: tripIdToNum(v.tripId),
-        geometry: { type: "Point", coordinates: v.pos },
-        properties: {
-          color: v.color,
-          routeName: v.routeName,
-          lineName: v.lineName,
-          tripId: v.tripId,
-          destination: v.destination,
-          startTime: v.startTime,
-          endTime: v.endTime,
-          nextStopName: v.nextStopName ?? "",
-          secsToNextStop: Math.round(v.secsToNextStop),
-          routeType: v.routeType,  // 2=rail, 3=bus
-          serviceDate: formatSimDate(sim.date),
-        },
-      })),
-    });
-  }, [sim.activeVehicles, sim.date, mapLoaded]);
 
   // ── Sync custom routes to map ───────────────────────────────────────────
   useEffect(() => {
@@ -1281,52 +1246,14 @@ function MapPageContent() {
         />
       )}
 
-      {/* ── Vehicle info popup ──────────────────────────────────────────── */}
-      {selectedVehicleTripId && (() => {
-        const trip = sim.getTripById(selectedVehicleTripId);
-        if (!trip) return null;
-        return (
-          <VehicleInfoPopup
-            trip={trip}
-            currentTime={sim.currentTime}
-            serviceDate={sim.date}
-            onClose={() => setSelectedVehicleTripId(null)}
-          />
-        );
-      })()}
-
       {/* ── Draw guide overlay ──────────────────────────────────────────── */}
       {isDrawing && (
         <DrawGuide onFinish={finishDrawing} onCancel={cancelDrawing} mode={isTrainDesignMode ? "rail" : "route"} />
       )}
 
-      {/* ── Simulation HUD ──────────────────────────────────────────────── */}
       {mode === "simulate" && (
-        <SimulationHUD
-          trips={sim.trips}
-          currentTime={sim.currentTime}
-          startTime={sim.startTime}
-          endTime={sim.endTime}
-          playing={sim.playing}
-          speed={sim.speed}
-          loading={sim.loading}
-          hasEverLoaded={sim.hasEverLoaded}
-          error={sim.error}
-          selectedRoutes={sim.selectedRoutes}
-          customRoutes={customRoutes}
-          date={sim.date}
-          startHour={sim.startHour}
-          placement="dock"
-          onTogglePlay={sim.togglePlay}
-          onScrub={sim.setCurrentTime}
-          onCycleSpeed={sim.cycleSpeed}
-          onLoadSimulation={sim.loadSimulation}
-          onRoutesChange={sim.setSelectedRoutes}
-          onDateChange={sim.setDate}
-          onStartHourChange={sim.setStartHour}
-          onClear={sim.clearSimulation}
-          onTestRoute={openRouteTest}
-        />
+        <PlaybackPanels sim={sim} customRoutes={customRoutes} selectedVehicleTripId={selectedVehicleTripId}
+          setSelectedVehicleTripId={setSelectedVehicleTripId} openRouteTest={openRouteTest} />
       )}
 
       {/* ── First-run hint: the flow in one line ───────────────────────── */}
