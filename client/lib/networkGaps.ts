@@ -14,28 +14,27 @@ export interface NetworkGap {
   id: string;
   headline: string;
   note: string;
-  /** The route type this corridor is a candidate for. Phase 1 is bus-only. */
-  mode: "bus" | "train";
-  /** Hand-picked regional corridor, ranked above the auto-discovered ones. */
-  priority: boolean;
-  straightLineKm: number;
-  freeFlowMin: number;
-  current: {
-    minutes: number;
-    transfers: number;
-    direct: boolean;
-    reachable: boolean;
-  };
+  mode: "bus";
+  stops: GapEndpoint[];
+  current: { minutes: number; transfers: number };
+  proposedMin: number;
+  headway: number;
+  annualCost: [number, number];
   demand: number;
-  demandLabel: "high" | "moderate" | "light";
+  costPerRide: number;
   score: number;
-  from: GapEndpoint;
-  to: GapEndpoint;
+  confidence: "low" | "medium" | "high";
+  serves: string;
+  sources: Record<string, string>;
+}
+
+export function gapPath(gap: NetworkGap): [number, number][] {
+  return gap.stops.map(stop => [stop.lon, stop.lat]);
 }
 
 export interface NetworkGapsFile {
-  generatedAt: string;
-  method: string;
+  asOf: string;
+  weekday: string;
   count: number;
   gaps: NetworkGap[];
 }
