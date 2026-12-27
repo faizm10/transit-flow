@@ -63,7 +63,7 @@ export interface SimulationState {
   startTime: number;
   endTime: number;
   playing: boolean;
-  speed: 1 | 10 | 60;
+  speed: PlaybackSpeed;
   loading: boolean;
   error: string | null;
 }
@@ -113,9 +113,10 @@ export function positionAtFrac(
   return shape[shape.length - 1];
 }
 
-export const SPEED_OPTIONS: (1 | 10 | 60)[] = [1, 10, 60];
+export type PlaybackSpeed = 1 | 10 | 60 | 300 | 900;
+export const SPEED_OPTIONS: PlaybackSpeed[] = [1, 10, 60, 300, 900];
 
-export function nextSpeed(current: 1 | 10 | 60): 1 | 10 | 60 {
+export function nextSpeed(current: PlaybackSpeed): PlaybackSpeed {
   const idx = SPEED_OPTIONS.indexOf(current);
   return SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length];
 }

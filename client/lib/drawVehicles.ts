@@ -27,6 +27,8 @@ export function drawVehicles(
       geometry: { type: "Point", coordinates: v.pos },
       properties: {
         color: v.color,
+        icon: "tf-" + v.routeType + "-" + Math.ceil(3*v.load/v.capacity),
+        bearing: v.bearing,
         routeName: v.routeName,
         lineName: v.lineName,
         tripId: v.tripId,

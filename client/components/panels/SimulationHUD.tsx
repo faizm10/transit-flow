@@ -29,7 +29,8 @@ interface SimulationHUDProps {
   startTime: number;
   endTime: number;
   playing: boolean;
-  speed: 1 | 10 | 60;
+  speed: import("@/lib/simulation").PlaybackSpeed;
+  children?: React.ReactNode;
   loading: boolean;
   error: string | null;
   hasEverLoaded: boolean;
@@ -87,7 +88,7 @@ function formatHudDate(iso: string): string {
 }
 
 export default function SimulationHUD({
-  live, setLive, results,
+  live, setLive, results, children,
   trips,
   currentTime,
   startTime,
@@ -283,7 +284,7 @@ export default function SimulationHUD({
   // ── Active playback HUD ───────────────────────────────────────────────────
   return (
     <div className={`${baseShellClass} w-[min(500px,calc(100vw-24px))] ${placement === "bottom-right" ? `w-auto ${cardWidthClass}` : ""}`}>
-      <Card padding={3} className="shadow-md">
+      <Card padding={3} className="max-h-[63dvh] overflow-y-auto shadow-md">
         {/* Row 1: routes · clock · controls */}
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -359,6 +360,7 @@ export default function SimulationHUD({
           {conditions}
           {live && <span>Modelled · {results.carried.toLocaleString()} boarded · {results.averageWait.toFixed(1)} min wait · {Math.round(results.onTimePct)}% on time · {Math.round(results.peak*100)}% peak · {results.leftBehind} left behind</span>}
         </div>
+        {children}
         {/* Row 2: scrubber + meta */}
         <div className="mt-1.5 border-t border-[var(--landing-border)] pt-1.5">
           <div className="flex items-center gap-2">
