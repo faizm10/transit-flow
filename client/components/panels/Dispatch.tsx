@@ -88,7 +88,7 @@ export function Dispatch({
           className="h-9 min-w-0 flex-1 rounded-md border border-[var(--landing-border)] bg-[var(--landing-wash)] px-2"
           onChange={(e) => select(e.target.value || null)}
         >
-          <option value="">Inspect vehicle · {positions.length} moving</option>
+          <option value="">Inspect vehicle · {positions.length} active</option>
           {positions.map((v) => (
             <option key={v.tripId} value={v.tripId}>
               {v.routeName} → {v.destination} · {v.startTime}

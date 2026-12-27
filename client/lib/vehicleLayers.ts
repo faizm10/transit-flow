@@ -75,7 +75,7 @@ export function addVehicleLayers(map: MapboxMap) {
     id: "queues",
     type: "symbol",
     source: "sim-crowds",
-    minzoom: 9,
+    minzoom: 10.5,
     layout: {
       "text-field": ["concat", ["to-string", ["get", "waiting"]], " waiting"],
       "text-size": 11,

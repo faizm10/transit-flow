@@ -327,7 +327,7 @@ export default function SimulationHUD({
           </BottomSheet>
 
           <div className="min-w-0 flex-1 text-center">
-            <p className="font-[family-name:var(--landing-mono)] text-xl font-medium leading-none text-[var(--landing-ink)] tabular-nums">
+            <p className="font-[family-name:var(--landing-mono)] whitespace-nowrap text-xl max-sm:text-sm font-medium leading-none text-[var(--landing-ink)] tabular-nums">
               {formatSimTime(currentTime)}
             </p>
           </div>
