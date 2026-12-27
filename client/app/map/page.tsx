@@ -1252,7 +1252,7 @@ function MapPageContent() {
       )}
 
       {mode === "simulate" && (
-        <PlaybackPanels sim={sim} customRoutes={customRoutes} selectedVehicleTripId={selectedVehicleTripId}
+        <PlaybackPanels map={cameraMap} sim={sim} customRoutes={customRoutes} selectedVehicleTripId={selectedVehicleTripId}
           setSelectedVehicleTripId={setSelectedVehicleTripId} openRouteTest={openRouteTest} />
       )}
 
