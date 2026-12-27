@@ -13,6 +13,7 @@ import { readCareer, saveKey } from "@/lib/game/save";
 import { Plan } from "./Plan";
 import { RunDay } from "./RunDay";
 import Network from "./Network";
+import { CareerMap } from "./CareerMap";
 import { Money } from "./Money";
 import { Results } from "./Results";
 
@@ -123,85 +124,89 @@ export default function CareerGame() {
         </div>
       )}
       <div ref={board} className={g ? "board" : "board intro"}>
-        {!g ? (
-          <>
-            <Network intro lines={[]} />
-            <section className="welcome">
-              <div className="eyebrow">Greater Toronto & Hamilton · 01—10</div>
-              <h1>Career mode</h1>
-              <p>
-                Run a regional expansion office. Open your first bus line, win
-                over riders and bring rail service to more people.
-              </p>
-              <fieldset>
-                <legend>Funding</legend>
-                <div className="tabs">
-                  {(["Realistic", "Relaxed"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      aria-pressed={difficulty === mode}
-                      onClick={() => setDifficulty(mode)}
-                    >
-                      {mode}
-                    </button>
-                  ))}
+        <CareerMap>
+          {!g ? (
+            <>
+              <Network intro lines={[]} />
+              <section className="welcome">
+                <div className="eyebrow">
+                  Greater Toronto & Hamilton · 01—10
                 </div>
+                <h1>Career mode</h1>
                 <p>
-                  {difficulty === "Relaxed"
-                    ? "50% more funding with the same operating rules."
-                    : "Standard grants and researched cost estimates."}
+                  Run a regional expansion office. Open your first bus line, win
+                  over riders and bring rail service to more people.
                 </p>
-              </fieldset>
-              {confirm && (
-                <p className="warning" role="alert">
-                  This will replace your saved career.
+                <fieldset>
+                  <legend>Funding</legend>
+                  <div className="tabs">
+                    {(["Realistic", "Relaxed"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        aria-pressed={difficulty === mode}
+                        onClick={() => setDifficulty(mode)}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                  <p>
+                    {difficulty === "Relaxed"
+                      ? "50% more funding with the same operating rules."
+                      : "Standard grants and researched cost estimates."}
+                  </p>
+                </fieldset>
+                {confirm && (
+                  <p className="warning" role="alert">
+                    This will replace your saved career.
+                  </p>
+                )}
+                <button
+                  disabled={!ready}
+                  className="primary wide"
+                  onClick={start}
+                >
+                  {confirm ? "Replace saved career" : "New career"}
+                  <ArrowRight size={17} />
+                </button>
+                <button
+                  className="secondary wide"
+                  disabled={!save}
+                  onClick={() => {
+                    setMenu(false);
+                    setConfirm(false);
+                  }}
+                >
+                  Continue
+                  {save ? " · Year " + save.year + " · " + save.phase : ""}
+                </button>
+                <details
+                  open={help}
+                  onToggle={(e) => setHelp(e.currentTarget.open)}
+                >
+                  <summary>How to play</summary>
+                  <p>
+                    Plan services and check both budgets. Vehicles and upgrades
+                    stay with you. Tap any amount for its source. Respond to
+                    weekday incidents or skip to results. Three consecutive
+                    operating deficits close the office. Earn a grade after year
+                    ten, then keep playing.
+                  </p>
+                </details>
+                <p className="fine">
+                  Independent simulation. No affiliation with GO Transit or
+                  Metrolinx. Autosaves on this device.
                 </p>
-              )}
-              <button
-                disabled={!ready}
-                className="primary wide"
-                onClick={start}
-              >
-                {confirm ? "Replace saved career" : "New career"}
-                <ArrowRight size={17} />
-              </button>
-              <button
-                className="secondary wide"
-                disabled={!save}
-                onClick={() => {
-                  setMenu(false);
-                  setConfirm(false);
-                }}
-              >
-                Continue
-                {save ? " · Year " + save.year + " · " + save.phase : ""}
-              </button>
-              <details
-                open={help}
-                onToggle={(e) => setHelp(e.currentTarget.open)}
-              >
-                <summary>How to play</summary>
-                <p>
-                  Plan services and check both budgets. Vehicles and upgrades
-                  stay with you. Tap any amount for its source. Respond to
-                  weekday incidents or skip to results. Three consecutive
-                  operating deficits close the office. Earn a grade after year
-                  ten, then keep playing.
-                </p>
-              </details>
-              <p className="fine">
-                Independent simulation. No affiliation with GO Transit or
-                Metrolinx. Autosaves on this device.
-              </p>
-            </section>
-          </>
-        ) : g.phase === "plan" ? (
-          <Plan game={g} update={update} />
-        ) : g.phase === "run" ? (
-          <RunDay game={g} update={update} />
-        ) : (
-          <Results game={g} update={update} exit={() => setMenu(true)} />
-        )}
+              </section>
+            </>
+          ) : g.phase === "plan" ? (
+            <Plan game={g} update={update} />
+          ) : g.phase === "run" ? (
+            <RunDay game={g} update={update} />
+          ) : (
+            <Results game={g} update={update} exit={() => setMenu(true)} />
+          )}
+        </CareerMap>
       </div>
     </main>
   );

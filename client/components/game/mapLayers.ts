@@ -1,0 +1,188 @@
+import type { Map as StreetMap, GeoJSONSource } from "mapbox-gl";
+import type { LiveVehicle } from "@/lib/operations";
+import type { SimTrip } from "@/lib/simulation";
+import { vehicleSprite } from "@/lib/vehicleLayers";
+import { geometry, palette } from "@/lib/game/lines";
+import type { Service } from "@/lib/game/economy";
+import type { GapEndpoint } from "@/lib/networkGaps";
+
+type Coord = [number, number];
+export const coordinate = (s: GapEndpoint): Coord => [s.lon, s.lat];
+
+export function installLayers(map: StreetMap, dark: boolean) {
+  for (const id of ["go-tracks", "routes", "stops", "vehicles"]) {
+    map.addSource(id, {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+    });
+  }
+  const smooth = { "line-cap": "round", "line-join": "round" } as const;
+  map.addLayer({
+    id: "career-rail",
+    type: "line",
+    source: "go-tracks",
+    layout: smooth,
+    paint: {
+      "line-width": 2,
+      "line-color": dark ? "#9caab9" : "#475569",
+      "line-opacity": 0.58,
+    },
+  });
+  map.addLayer({
+    id: "route-outline",
+    type: "line",
+    source: "routes",
+    layout: smooth,
+    paint: { "line-width": 8, "line-color": "#fff", "line-opacity": 0.92 },
+  });
+  for (const draft of [false, true]) {
+    map.addLayer({
+      id: draft ? "proposal" : "service",
+      type: "line",
+      source: "routes",
+      layout: smooth,
+      filter: ["==", ["get", "draft"], draft],
+      paint: {
+        "line-width": 5,
+        "line-color": ["get", "color"],
+        ...(draft ? { "line-dasharray": [2, 1.3] } : {}),
+      },
+    });
+  }
+  map.addLayer({
+    id: "stops",
+    source: "stops",
+    type: "circle",
+    paint: {
+      "circle-radius": 5,
+      "circle-color": "#fff",
+      "circle-stroke-color": ["get", "color"],
+      "circle-stroke-width": 3,
+    },
+  });
+  map.addLayer({
+    id: "names",
+    source: "stops",
+    type: "symbol",
+    layout: {
+      "text-field": ["get", "label"],
+      "text-size": 13,
+      "text-variable-anchor": ["top", "bottom", "right", "left"],
+      "text-radial-offset": 1.1,
+      "text-font": ["DIN Offc Pro Bold", "Arial Unicode MS Bold"],
+    },
+    paint: {
+      "text-color": dark ? "#fff" : "#12221c",
+      "text-halo-color": dark ? "#111827" : "#fff",
+      "text-halo-width": 2,
+    },
+  });
+  map.addImage("background-train", vehicleSprite(true, 0, true), {
+    pixelRatio: 3,
+  });
+  for (const type of [2, 3])
+    for (let level = 0; level <= 3; level++) {
+      map.addImage(type + "-" + level, vehicleSprite(type === 2, level), {
+        pixelRatio: 3,
+      });
+    }
+  map.addLayer({
+    id: "vehicles",
+    source: "vehicles",
+    type: "symbol",
+    layout: {
+      "icon-image": ["get", "icon"],
+      "icon-rotate": ["get", "bearing"],
+      "icon-rotation-alignment": "map",
+      "icon-size": ["case", ["get", "background"], 0.46, 1],
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+      "symbol-sort-key": ["case", ["get", "background"], 0, 1],
+    },
+  });
+}
+export function showRail(map: StreetMap, trips: SimTrip[]) {
+  // A weekday includes many departures with identical GTFS shapes.
+  const paths = new Map<string, Coord[]>();
+  for (const { shape } of trips)
+    if (shape.length > 1) paths.set(JSON.stringify(shape), shape);
+  map.getSource<GeoJSONSource>("go-tracks")?.setData({
+    type: "MultiLineString",
+    coordinates: Array.from(paths.values()),
+  });
+}
+export function showRoutes(
+  map: StreetMap,
+  lines: Service[],
+  preview: Service | undefined,
+  drawing: boolean,
+  picks: GapEndpoint[],
+  path?: Coord[],
+) {
+  const routes: GeoJSON.FeatureCollection<GeoJSON.LineString> = {
+    type: "FeatureCollection",
+    features: [],
+  };
+  const stops: GeoJSON.FeatureCollection<GeoJSON.Point> = {
+    type: "FeatureCollection",
+    features: [],
+  };
+  function add(coords: Coord[], color: string, draft: boolean) {
+    routes.features.push({
+      type: "Feature",
+      geometry: { type: "LineString", coordinates: coords },
+      properties: { color, draft },
+    });
+  }
+  const services = lines.slice();
+  if (preview && !services.some((s) => s.id === preview.id))
+    services.push(preview);
+  for (const [index, line] of services.entries()) {
+    const draft = index === lines.length;
+    const color = draft ? "#007552" : palette[index % palette.length];
+    add(geometry(line), color, draft);
+    if (drawing) continue;
+    for (const stop of line.stops) {
+      const label =
+        preview?.id === line.id
+          ? stop.name.replace(
+              / GO Bus| GO$| Bus Terminal| Transitway Station| @.*/g,
+              "",
+            )
+          : "";
+      stops.features.push({
+        type: "Feature",
+        properties: { color, label },
+        geometry: { type: "Point", coordinates: coordinate(stop) },
+      });
+    }
+  }
+  if (drawing && picks.length >= 2)
+    add(path ?? picks.map(coordinate), "#095de3", true);
+  map.getSource<GeoJSONSource>("routes")?.setData(routes);
+  map.getSource<GeoJSONSource>("stops")?.setData(stops);
+}
+export function showVehicles(
+  map: StreetMap,
+  players: LiveVehicle[],
+  trains: LiveVehicle[],
+) {
+  const data: GeoJSON.FeatureCollection<GeoJSON.Point> = {
+    type: "FeatureCollection",
+    features: [],
+  };
+  for (const batch of [trains, players]) {
+    const background = batch === trains;
+    for (const v of batch) {
+      const icon = background
+        ? "background-train"
+        : v.routeType + "-" + Math.ceil((3 * v.load) / v.capacity);
+      data.features.push({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: v.pos },
+        properties: { background, icon, bearing: v.bearing },
+      });
+    }
+  }
+  map.getSource<GeoJSONSource>("vehicles")?.setData(data);
+}

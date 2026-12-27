@@ -32,6 +32,7 @@ import type { GapEndpoint } from "@/lib/networkGaps";
 import data from "../../public/gotransit/derived/network_gaps.json";
 import { Tutorial } from "./Tutorial";
 import Network from "./Network";
+import { useDraftPath } from "./useDraftPath";
 import { Money, currency } from "./Money";
 export type GameProps = { game: Career; update: (g: Career) => void };
 export function Plan({ game: g, update }: GameProps) {
@@ -57,6 +58,7 @@ export function Plan({ game: g, update }: GameProps) {
   const q = quote(g);
   const purchased = q.capital.purchased;
   const draft = customLine(picks);
+  const { pending, path } = useDraftPath(picks, tab === "build");
   const hasLine = (s: Service) =>
     g.lines.some((l) => marketId(l.stops) === marketId(s.stops));
   function select(stop: GapEndpoint) {
@@ -99,6 +101,7 @@ export function Plan({ game: g, update }: GameProps) {
         drawing={tab === "build"}
         picks={tab === "build" ? picks : []}
         onStop={tab === "build" ? select : undefined}
+        path={path}
       />
       <section className="desk">
         <div className="scroll" ref={panel}>
@@ -214,14 +217,14 @@ export function Plan({ game: g, update }: GameProps) {
                         <span>
                           {fleet.scheduled} active + {fleet.spares} spare
                         </span>
-                        <span>
+                        <div>
                           <Money
                             caption="Unit price"
                             amount={costs[s.vehicle].value}
                             items={[s.vehicle]}
                           />{" "}
                           each
-                        </span>
+                        </div>
                       </div>
                       {(["priority", "terminal"] as const).map((k) => (
                         <div className="fieldrow" key={k}>
@@ -265,14 +268,14 @@ export function Plan({ game: g, update }: GameProps) {
                             }
                           />
                         </label>
-                        <span>
+                        <div>
                           <Money
                             caption="Toll estimate"
                             items={["toll"]}
                             amount={costs.toll.value}
                           />
                           /km
-                        </span>
+                        </div>
                       </div>
                     </>
                   )}
@@ -344,7 +347,7 @@ export function Plan({ game: g, update }: GameProps) {
                     </button>
                   </div>
                   <p>{data.gaps[i].note}</p>
-                  <p>
+                  <div className="cost-note">
                     {s.minutes} min · Hourly ·{" "}
                     <Money
                       amount={serviceCost(s).total}
@@ -356,7 +359,7 @@ export function Plan({ game: g, update }: GameProps) {
                       }
                     />{" "}
                     / year
-                  </p>
+                  </div>
                 </div>
               ))}
             </>
@@ -395,7 +398,7 @@ export function Plan({ game: g, update }: GameProps) {
               ))}
               {draft ? (
                 <>
-                  <p>
+                  <div className="cost-note">
                     {draft.minutes} min estimated · {fleetNeeded(draft).total}{" "}
                     coaches ·{" "}
                     <Money
@@ -403,11 +406,18 @@ export function Plan({ game: g, update }: GameProps) {
                       caption="Annual operations"
                       items={["busHour"]}
                     />
+                  </div>
+                  <p role="status">
+                    {pending
+                      ? "Finding a road route…"
+                      : path
+                        ? "Road route ready"
+                        : "Road routing unavailable. Stops will be linked directly."}
                   </p>
                   <button
                     className="primary"
-                    disabled={hasLine(draft)}
-                    onClick={() => add(draft)}
+                    disabled={pending || hasLine(draft)}
+                    onClick={() => add(path ? { ...draft, path } : draft)}
                   >
                     {hasLine(draft) ? "Market already served" : "Add to plan"}
                   </button>
@@ -449,7 +459,7 @@ export function Plan({ game: g, update }: GameProps) {
                     {totalRiders(g).toLocaleString()} rides and {g.approval}%
                     approval.
                   </p>
-                  <p>
+                  <div className="cost-note">
                     Three trainsets ·{" "}
                     <Money
                       amount={trainPrice * 3}
@@ -459,8 +469,8 @@ export function Plan({ game: g, update }: GameProps) {
                     />{" "}
                     total. A simulated regional partner pays 80% of fleet and
                     annual costs.
-                  </p>
-                  <p>
+                  </div>
+                  <div className="cost-note">
                     Your share ·{" "}
                     <Money
                       caption="Rail capital"
@@ -476,7 +486,7 @@ export function Plan({ game: g, update }: GameProps) {
                       detail="20% after the regional match."
                     />{" "}
                     each year from year {g.year + 3}.
-                  </p>
+                  </div>
                   <p>
                     Funding commits capital immediately. Open rail by year 10 to
                     earn 22 points per year of service.

@@ -13,13 +13,21 @@ import { formatSimTime } from "@/lib/simulation";
 import { Conditions } from "@/components/overlays/Conditions";
 import { useTransitSound } from "@/hooks/useTransitSound";
 import { Tutorial } from "./Tutorial";
-import Network, { moveMarkers, useBackgroundRail } from "./Network";
+import Network from "./Network";
+import { useStreetMap, useBackgroundRail } from "./CareerMap";
+import { showVehicles } from "./mapLayers";
 import type { GameProps } from "./Plan";
 import { Money } from "./Money";
 
 export function RunDay({ game: g, update }: GameProps) {
-  const layer = useRef<SVGGElement | null>(null);
-  const background = useRef<SVGGElement | null>(null);
+  const surface = useStreetMap();
+  useEffect(
+    () => () => {
+      if (surface?.map.getCanvas().isConnected)
+        showVehicles(surface.map, [], []);
+    },
+    [surface],
+  );
   const rail = useBackgroundRail();
   const go = useMemo(
     () => createOperations(rail, { live: false, seed: 0 }),
@@ -64,11 +72,12 @@ export function RunDay({ game: g, update }: GameProps) {
       runs.advance(t);
       go.advance(t);
       if (now - painted > (reduced ? 750 : 32) || t >= stopAt) {
-        moveMarkers(
-          layer.current,
-          runs.day.flatMap((r) => r.engine.vehicles(t)),
-        );
-        moveMarkers(background.current, go.vehicles(t), true);
+        if (surface)
+          showVehicles(
+            surface.map,
+            runs.day.flatMap((r) => r.engine.vehicles(t)),
+            go.vehicles(t),
+          );
         painted = now;
       }
       if (t >= stopAt || now - published >= 250) {
@@ -96,7 +105,7 @@ export function RunDay({ game: g, update }: GameProps) {
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [go, g, runs, stopAt, speed, paused, update]);
+  }, [go, g, runs, stopAt, speed, paused, update, surface]);
   const events = runs.day.flatMap((r) =>
     r.engine.incidents.filter(
       (e) => time >= e.start && time < e.start + e.duration,
@@ -104,7 +113,7 @@ export function RunDay({ game: g, update }: GameProps) {
   );
   return (
     <>
-      <Network lines={g.lines} layer={layer} background={background} />
+      <Network lines={g.lines} />
       <div className="sky">
         <Conditions time={time} events={events} />
       </div>
