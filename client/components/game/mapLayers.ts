@@ -2,7 +2,7 @@ import type { Map as StreetMap, GeoJSONSource } from "mapbox-gl";
 import type { LiveVehicle } from "@/lib/operations";
 import type { SimTrip } from "@/lib/simulation";
 import { vehicleSprite } from "@/lib/vehicleLayers";
-import { geometry, palette } from "@/lib/game/lines";
+import { busStops, geometry, palette } from "@/lib/game/lines";
 import type { Service } from "@/lib/game/economy";
 import type { GapEndpoint } from "@/lib/networkGaps";
 
@@ -73,6 +73,66 @@ export function installLayers(map: StreetMap, dark: boolean) {
     },
     paint: {
       "text-color": dark ? "#fff" : "#12221c",
+      "text-halo-color": dark ? "#111827" : "#fff",
+      "text-halo-width": 2,
+    },
+  });
+  map.addSource("bus-locations", {
+    type: "geojson",
+    data: {
+      type: "FeatureCollection",
+      features: busStops.map((stop) => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: coordinate(stop) },
+        properties: { code: stop.code, name: stop.name },
+      })),
+    },
+  });
+  map.addLayer({
+    id: "bus-pins",
+    source: "bus-locations",
+    type: "circle",
+    layout: { visibility: "none" },
+    paint: {
+      "circle-color": "#fff",
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        7,
+        2,
+        10,
+        4.5,
+        14,
+        7,
+      ],
+      "circle-stroke-color": "#09573d",
+      "circle-stroke-width": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        7,
+        1.3,
+        11,
+        2.5,
+      ],
+    },
+  });
+  map.addLayer({
+    id: "bus-labels",
+    source: "bus-locations",
+    type: "symbol",
+    minzoom: 11.5,
+    layout: {
+      visibility: "none",
+      "text-field": ["get", "name"],
+      "text-size": 12,
+      "text-variable-anchor": ["bottom", "top", "right", "left"],
+      "text-radial-offset": 1.25,
+      "text-font": ["DIN Offc Pro Medium", "Arial Unicode MS Regular"],
+    },
+    paint: {
+      "text-color": dark ? "#fff" : "#123627",
       "text-halo-color": dark ? "#111827" : "#fff",
       "text-halo-width": 2,
     },

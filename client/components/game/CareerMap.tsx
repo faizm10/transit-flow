@@ -8,12 +8,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Map as StreetMap, Marker } from "mapbox-gl";
+import type { Map as StreetMap, Marker, Popup } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { SimulationData } from "@/lib/simulation";
 import { installLayers, showRail } from "./mapLayers";
 
-type Surface = { map: StreetMap; Marker: typeof Marker };
+type Surface = { map: StreetMap; Marker: typeof Marker; Popup: typeof Popup };
 const MapContext = createContext<Surface | null>(null);
 const Trains = createContext<SimulationData["trips"]>([]);
 export const useStreetMap = () => useContext(MapContext);
@@ -110,7 +110,7 @@ export function CareerMap({ children }: { children: ReactNode }) {
         installLayers(instance, dark);
         window.clearTimeout(timeout);
         setFailed(false);
-        setSurface({ map: instance, Marker: gl.Marker });
+        setSurface({ map: instance, Marker: gl.Marker, Popup: gl.Popup });
       });
       instance.on("webglcontextlost", unavailable);
       theme = new MutationObserver(() => {

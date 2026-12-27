@@ -135,6 +135,17 @@ export function Results({
               detail="Grants plus fares less service and incident costs."
             />
           </div>
+          {!!r.councilGrant && (
+            <div className="fieldrow">
+              Council paid toward buses
+              <Money
+                amount={r.councilGrant}
+                caption="Council grant"
+                items={["coach"]}
+                detail="Already deducted from capital spent. This grant does not pay for operations."
+              />
+            </div>
+          )}
           <div className="fieldrow">
             Capital spent separately{" "}
             <Money

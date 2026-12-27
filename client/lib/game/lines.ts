@@ -12,6 +12,9 @@ export const busStops: GapEndpoint[] = locations.map(
   ({ name, lat, lon, code }) => ({ name, lat, lon, code }),
 );
 const byCode = new Map(locations.map((stop) => [stop.code, stop]));
+export const busiestStops = [...busStops]
+  .sort((a, b) => byCode.get(b.code)!.calls - byCode.get(a.code)!.calls)
+  .slice(0, 6);
 export const isBusStop = (code: string) => byCode.has(code);
 export const isCustom = (s: Service) => s.id.includes(".");
 

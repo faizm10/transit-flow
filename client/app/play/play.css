@@ -173,20 +173,19 @@
   content: "";
   position: absolute;
   z-index: -1;
-  width: 15px;
-  height: 15px;
-  background: #fff;
-  border: 3px solid #0f3a31;
+  width: 25px;
+  height: 25px;
+  background: #095de3;
   border-radius: 50%;
   box-shadow:
     0 0 0 2px #fff,
     0 1px 6px #0004;
 }
-.game .stop-pin[aria-pressed="true"]::before {
-  background: #095de3;
-  border-color: #095de3;
-  width: 25px;
-  height: 25px;
+.game .bus-tip {
+  pointer-events: none;
+  color: #12221c;
+  font-weight: 600;
+  font-size: 14px;
 }
 .game .stop-pin:hover,
 .game .stop-pin:focus-visible {
@@ -331,6 +330,84 @@
   font-size: 14px;
   white-space: nowrap;
 }
+.game .tabs .create-line {
+  flex: 1.25;
+  color: var(--landing-accent);
+}
+.game .tabs .create-line[aria-pressed="true"],
+.game .council .primary {
+  background: var(--landing-accent);
+  color: var(--landing-bg);
+}
+.game .council .primary:hover {
+  background: var(--landing-ink);
+}
+.game .council strong,
+.game .builder .pick,
+.game .stop-results button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.game .council p:last-child {
+  font-size: 13px;
+  margin-bottom: 0;
+}
+.game .builder input {
+  width: 100%;
+  padding: 10px;
+}
+.game .builder .pick,
+.game .stop-results button {
+  width: 100%;
+  border-bottom: var(--edge);
+  font-size: 14px;
+  min-height: 44px;
+}
+.game .builder .pick span:nth-child(2),
+.game .stop-results span {
+  flex: 1;
+}
+.game .stop-results .eyebrow {
+  margin: 16px 0 4px;
+}
+.game .stop-results button:hover,
+.game .builder .pick button:hover {
+  background: var(--landing-wash);
+}
+.game .builder .pick button {
+  padding: 10px;
+}
+.game .stop-number {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #095de3;
+  color: white;
+  font-weight: 700;
+  width: 24px;
+  height: 24px;
+}
+.game .builder .search-stop {
+  display: block;
+  margin-top: 10px;
+}
+.game .builder .line-forecast {
+  border-block: var(--edge);
+  margin-top: 12px;
+  padding: 12px 0;
+}
+.game .builder .line-forecast .eyebrow:not(:first-child) {
+  margin-top: 12px;
+}
+.game .builder .line-forecast .fieldrow {
+  min-height: 26px;
+}
+.game .line summary,
+.game .desk p {
+  overflow-wrap: anywhere;
+}
 .game .opportunity,
 .game .line,
 .game .source {
@@ -392,6 +469,7 @@
   width: 100%;
 }
 .game select,
+.game .builder input,
 .game input[type="number"] {
   display: block;
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
