@@ -118,6 +118,7 @@ export default function LandingPage() {
                   Explore GO routes
                 </CornerButton>
                 <CornerButton href={MAP_LINKS.designFresh}>Design a route</CornerButton>
+                <CornerButton href="/play">Play career mode</CornerButton>
               </div>
               <p className="mt-4 font-[family-name:var(--landing-mono)] text-[0.6875rem] uppercase tracking-[0.12em] text-[var(--landing-faint)]">
                 Live GTFS · No account · Open source
