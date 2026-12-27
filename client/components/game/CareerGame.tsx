@@ -186,11 +186,12 @@ export default function CareerGame() {
                 >
                   <summary>How to play</summary>
                   <p>
-                    Plan services and check both budgets. Vehicles and upgrades
-                    stay with you. Tap any amount for its source. Respond to
-                    weekday incidents or skip to results. Three consecutive
-                    operating deficits close the office. Earn a grade after year
-                    ten, then keep playing.
+                    Create your own bus line or pick a suggestion. Once a year
+                    you can ask council to help fund a new line you designed.
+                    Check both budgets. Vehicles and upgrades stay with you. Tap
+                    any amount for its source. Respond to weekday incidents or
+                    skip to results. Three consecutive operating deficits close
+                    the office. Earn a grade after year ten, then keep playing.
                   </p>
                 </details>
                 <p className="fine">

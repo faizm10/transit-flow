@@ -13,7 +13,14 @@ import {
   type Assets,
   type Service,
 } from "./economy";
-import { marketId, opportunities, palette, rail, scheduled } from "./lines";
+import {
+  isCustom,
+  marketId,
+  opportunities,
+  palette,
+  rail,
+  scheduled,
+} from "./lines";
 
 export type Difficulty = "Realistic" | "Relaxed";
 export type Phase = "plan" | "run" | "results" | "over" | "ending";
@@ -22,6 +29,7 @@ export interface Report {
   revenue: number;
   expenses: number;
   capitalSpent: number;
+  councilGrant?: number;
   balance: number;
   net: number;
   gross: number;
@@ -54,6 +62,7 @@ export interface Career {
   fare: number;
   actions: boolean[];
   tutorial: boolean;
+  council?: { id: string; name: string; grant: number; reason: string };
 }
 export function newCareer(difficulty: Difficulty, seed: number): Career {
   const bonus = difficulty === "Relaxed" ? 1.5 : 1;
@@ -101,9 +110,22 @@ export function forecasts(game: Career) {
     };
   });
 }
+// Council can pay for up to one coach, only against additional fleet purchases
+// attributable to the submitted service. Removing the route removes the credit.
+function launchCredit(g: Career, id: string, buses: number) {
+  const without = investment(
+    g.lines.filter((s) => s.id !== id),
+    g.assets,
+  );
+  return Math.min(costs.coach.value, Math.max(0, buses - without.buses));
+}
 export function quote(g: Career) {
   const rows = forecasts(g);
   const capital = investment(g.lines, g.assets);
+  const councilGrant = g.council?.grant
+    ? Math.min(g.council.grant, launchCredit(g, g.council.id, capital.buses))
+    : 0;
+  capital.total -= councilGrant;
   const expenses = rows.reduce((sum, r) => sum + r.service.total, 0);
   const railGrant = Math.round(
     rows
@@ -115,6 +137,7 @@ export function quote(g: Career) {
   return {
     rows,
     capital,
+    councilGrant,
     net,
     revenue,
     expenses,
@@ -122,6 +145,30 @@ export function quote(g: Career) {
     balance: g.operating + railGrant + revenue - expenses,
   };
 }
+export function requestCouncil(g: Career, id: string): Career {
+  if (g.phase !== "plan" || g.council || g.lastHeadways[id]) return g;
+  const q = quote(g);
+  const row = q.rows.find((r) => r.line.id === id);
+  if (!row || !isCustom(row.line)) return g;
+  const credit = launchCredit(g, id, q.capital.buses);
+  let reason = "";
+  if (!credit) reason = "No new buses are needed for this line.";
+  else if (g.approval < 50)
+    reason = "Reach 50% public approval before requesting support.";
+  else if (annual(row.net) < 2 * row.service.hours)
+    reason =
+      "The forecast falls below two new rides per service hour. Try a busier pair of stops.";
+  else if (q.balance < 0)
+    reason =
+      "The annual operating forecast is in deficit. Try fewer departures.";
+  else if (q.capital.total - credit > g.capital)
+    reason = "The fleet still exceeds available capital after the grant.";
+  return {
+    ...g,
+    council: { id, name: row.line.name, grant: reason ? 0 : credit, reason },
+  };
+}
+
 export const railShare = Math.round(
   investment([rail], existingAssets()).rail * 0.2,
 );
@@ -256,6 +303,7 @@ export function finish(g: Career, runs = prepareDay(g)): Career {
     year: g.year,
     revenue,
     expenses: q.expenses,
+    councilGrant: q.councilGrant,
     capitalSpent: q.capital.total + (g.opening === g.year + 3 ? railShare : 0),
     balance,
     net: annual(net),
@@ -316,8 +364,10 @@ export function nextYear(g: Career): Career {
     lines = lines.map((s) => ({ ...s, headway: 60 }));
   }
   if (g.opening === g.year + 1) lines.push(rail);
+  const next = { ...g };
+  delete next.council;
   return {
-    ...g,
+    ...next,
     year: g.year + 1,
     phase: "plan",
     operating,

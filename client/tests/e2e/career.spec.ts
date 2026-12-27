@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("a tile-free career reaches year two and resumes separately from sandbox routes", async ({
   page,
 }) => {
-  await page.route("**/*mapbox*/*", (r) => r.abort());
+  await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (r) => r.abort());
   await page.goto("/play");
   await expect(page.getByText("Street map unavailable")).toBeVisible({
     timeout: 18000,
@@ -70,4 +70,60 @@ test("first-year guide and priced decisions work on a phone with reduced motion"
         areas.every((area) => area.scrollWidth <= area.clientWidth),
       ),
   ).toBe(true);
+});
+
+test("a player designs a line and gets one council decision before running it", async ({
+  page,
+}) => {
+  await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (r) => r.abort());
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/play");
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await button("New career").click();
+  await button("Create line").click();
+  await page.getByLabel("Line name").fill("Airport Express");
+  const search = page.getByRole("searchbox", { name: "Search GO bus stops" });
+  async function pick(name: string) {
+    await search.fill(name);
+    await button(new RegExp("Add stop " + name))
+      .first()
+      .press("Enter");
+  }
+  await pick("Pearson Airport");
+  await pick("Square One");
+  await button("Move Square One earlier").click();
+  const order = page.getByRole("list", { name: "Stops in order" });
+  await expect(order.getByRole("listitem").first()).toContainText("Square One");
+  await pick("Union Station Bus Terminal");
+  await button("Remove Union Station Bus Terminal").click();
+  await expect(page.getByText(/Road routing unavailable/)).toBeVisible();
+  const fleet = page.getByTitle("Planned capital · Details");
+  await expect(fleet).toHaveText("$2.10M");
+  await page.getByLabel("Frequency").selectOption("30");
+  await expect(fleet).toHaveText("$3.15M");
+  await page.getByLabel("Frequency").selectOption("60");
+  await button("Request council funding").click();
+  await expect(page.getByText("Council approved")).toBeVisible();
+  await expect(page.getByTitle("One-time purchases · Details")).toHaveText(
+    "$1.05M",
+  );
+  await page.reload();
+  await button(/Continue · Year 1/).click();
+  await page.getByText("Airport Express · 60 min").click();
+  await expect(page.getByText("Council approved")).toBeVisible();
+  await expect(button("Request council funding")).toHaveCount(0);
+  await button("Run weekday").click();
+  await button("Skip day").click();
+  await expect(page.getByTitle("Council grant · Details")).toHaveText("$1.05M");
+  await button("Plan year 2").click();
+  await expect(page.getByText("Airport Express · 60 min")).toBeVisible();
+  await button("Create line").click();
+  await pick("McMaster University");
+  await pick("University of Waterloo");
+  await button("Request council funding").click();
+  await expect(page.getByText("Council declined")).toBeVisible();
+  await expect(page.getByText(/You can fund the line yourself/)).toBeVisible();
+  await button("Remove route").click();
+  await expect(page.getByText(/Year 2 application used/)).toBeVisible();
+  await expect(button("Run weekday")).toBeEnabled();
 });

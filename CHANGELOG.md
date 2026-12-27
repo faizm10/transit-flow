@@ -10,6 +10,9 @@ Notable changes to TransitFlow. The format follows
 - **Career mode** at `/play` with a first-year guide, two funding levels,
   local autosave, bus planning and upgrades, weekday decisions, annual
   reports, rail construction, a ten-year grade and endless play.
+- **Create line** on the career street map. Name a service, search or tap
+  603 GO bus locations, arrange stops, choose a frequency and apply for
+  council funding once a year. Suggested routes remain optional.
 - **Live conditions** for sandbox playback with seeded passengers, boarding
   limits, queues, delays and events. Inspect and follow a vehicle, jump to
   an incident, speed up the day or enable sound.

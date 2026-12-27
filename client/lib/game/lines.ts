@@ -5,13 +5,43 @@ import { buildCustomRouteTrips } from "../simulation";
 import { lengthKm, proposed, runningTime, type Service } from "./economy";
 import roads from "./roads.json";
 import markets from "./markets.json";
+import locations from "./busStops.json";
 
 export const opportunities = gaps.gaps.map(proposed);
-export const busStops = Array.from(
-  new Map(
-    opportunities.flatMap((s) => s.stops).map((s) => [s.code, s]),
-  ).values(),
+export const busStops: GapEndpoint[] = locations.map(
+  ({ name, lat, lon, code }) => ({ name, lat, lon, code }),
 );
+const byCode = new Map(locations.map((stop) => [stop.code, stop]));
+export const busiestStops = [...busStops]
+  .sort((a, b) => byCode.get(b.code)!.calls - byCode.get(a.code)!.calls)
+  .slice(0, 6);
+export const isBusStop = (code: string) => byCode.has(code);
+export const isCustom = (s: Service) => s.id.includes(".");
+
+// The five researched markets anchor the activity proxy for unstudied pairs.
+const endpoints = opportunities.flatMap((s) => [s.stops[0], s.stops.at(-1)!]);
+function median(values: number[]) {
+  const ordered = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(ordered.length / 2);
+  return ordered.length % 2
+    ? ordered[mid]
+    : (ordered[mid - 1] + ordered[mid]) / 2;
+}
+const calls = endpoints.map((s) => byCode.get(s.code)!.calls);
+const referenceCalls = median(calls);
+const demands = opportunities.map((s) => s.demand);
+const typicalDemand = median(demands);
+function activityDemand(low: number) {
+  return Math.round(
+    Math.min(
+      Math.max(...demands),
+      typicalDemand * Math.sqrt(low / referenceCalls),
+    ),
+  );
+}
+export function hasFlow(stops: GapEndpoint[]) {
+  return Object.hasOwn(markets.matrix, marketId(stops));
+}
 export const palette = [
   "#087257",
   "#cb4d21",
@@ -47,7 +77,14 @@ export function customLine(stops: GapEndpoint[]): Service | null {
     return null;
   const key = marketId(stops);
   const market = markets.matrix[key as keyof typeof markets.matrix];
-  if (!market) return null;
+  const start = byCode.get(stops[0].code),
+    end = byCode.get(stops.at(-1)!.code);
+  if (!start || !end || !stops.every((s) => isBusStop(s.code))) return null;
+  const direct =
+    market?.direct ?? start.patterns.some((n) => end.patterns.includes(n));
+  const demand = market
+    ? (market.flow * market.shareSum) / 100
+    : activityDemand(Math.min(start.calls, end.calls));
   const match = opportunities.find((s) => marketId(s.stops) === key);
   return {
     id: stops.map((s) => s.code).join("."),
@@ -59,10 +96,10 @@ export function customLine(stops: GapEndpoint[]): Service | null {
     minutes:
       Math.ceil((lengthKm(stops) * 1.3 * 60) / 45) + 2 * (stops.length - 2),
     headway: 60,
-    demand: (market.flow * market.shareSum) / 100,
+    demand,
     transfers: match?.transfers ?? 0,
     comparison: match?.comparison ?? null,
-    diversion: market.direct ? 0.75 : 0.25,
+    diversion: direct ? 0.75 : 0.25,
     terminal: false,
     priority: false,
     tollKm: 0,

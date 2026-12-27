@@ -46,7 +46,7 @@
 ## Two ways to play
 
 - **Sandbox** at `/map` has no budget. Start with a Gap Finder proposal, design a route or load scheduled GO service. During playback, select a vehicle to follow it, inspect a disruption or change speed. Sound is optional and starts off.
-- **Career** at `/play` starts with a first-year guide. Choose Realistic or Relaxed, check a forecast, run a weekday and review the annual report. Tap dollar amounts for assumptions and sources. Capital carries over. Three consecutive operating deficits close the office. The street map shows GO rail, route previews and simulated vehicles. Choose stops on the map or from the list. The game saves one career in this browser. A new career replaces it after confirmation. Sandbox routes are separate.
+- **Career** at `/play` starts with a first-year guide. Choose Realistic or Relaxed, check a forecast, run a weekday and review the annual report. Tap dollar amounts for assumptions and sources. Capital carries over. Three consecutive operating deficits close the office. The street map shows GO rail, route previews and simulated vehicles. Choose **Create line** to name a bus service and connect two to six stops. Search 603 weekday GO locations or tap the map. You can fund the line yourself or request a council grant for new buses once a year. The five researched routes and town requests are optional. The game saves one career in this browser. A new career replaces it after confirmation. Sandbox routes are separate.
 
 TransitFlow is an independent simulation with no affiliation with GO Transit or Metrolinx. Passenger counts, proposed journey times and game finances are estimates. Timetables come from GTFS.
 

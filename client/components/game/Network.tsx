@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import type { MapMouseEvent } from "mapbox-gl";
 import { Scan } from "lucide-react";
 import { busStops, geometry, opportunities } from "@/lib/game/lines";
 import type { Service } from "@/lib/game/economy";
@@ -19,6 +20,10 @@ interface NetworkProps {
 }
 
 const noPicks: GapEndpoint[] = [];
+const region = opportunities.flatMap((service) =>
+  service.stops.map(coordinate),
+);
+const locations = new Map(busStops.map((stop) => [stop.code, stop]));
 
 export default function Network({
   lines,
@@ -36,15 +41,16 @@ export default function Network({
     [preview, visible],
   );
   // Camera updates follow route selection, never frequency edits or passenger ticks.
-  const frame =
-    drawing || !focus.length ? "all" : focus.map((s) => s.id).join(",");
-  const points = useMemo(
-    () =>
-      drawing || !focus.length
-        ? busStops.map(coordinate)
-        : focus.flatMap(geometry),
-    [drawing, focus],
-  );
+  const frame = drawing
+    ? "drawing:" + picks.map((stop) => stop.code).join(",")
+    : focus.map((s) => s.id).join(",");
+  const points = useMemo(() => {
+    if (drawing)
+      return picks.length
+        ? [...picks.map(coordinate), ...(path ?? [])]
+        : region;
+    return focus.length ? focus.flatMap(geometry) : region;
+  }, [drawing, picks, focus, path]);
   const bounds = useRef(points);
   useEffect(() => {
     bounds.current = points;
@@ -58,6 +64,12 @@ export default function Network({
         ys = coords.map((p) => p[1]);
       const small = map.getContainer().clientHeight < 350;
       map.resize();
+      if (coords.length === 1) {
+        // Keep the wider view when picking stops on the map.
+        if (!map.getBounds()?.contains(coords[0]))
+          map.jumpTo({ center: coords[0] });
+        return;
+      }
       map.fitBounds(
         [
           [Math.min(...xs), Math.min(...ys)],
@@ -79,7 +91,7 @@ export default function Network({
   );
   useEffect(() => {
     fit(true);
-  }, [fit, frame]);
+  }, [fit, frame, path]);
   useEffect(() => {
     if (!surface) return;
     const observer = new ResizeObserver(() => fit(false));
@@ -91,21 +103,86 @@ export default function Network({
       showRoutes(surface.map, visible, preview, drawing, picks, path);
   }, [surface, visible, preview, drawing, picks, path]);
 
-  // The button stays mounted between picks so keyboard focus survives a selection.
-  const buttons = useMemo(() => {
-    if (!surface || !drawing) return [];
-    return busStops.map((stop) => {
+  useEffect(() => {
+    if (!surface) return;
+    const { map } = surface;
+    for (const layer of ["bus-pins", "bus-labels"])
+      map.setLayoutProperty(layer, "visibility", drawing ? "visible" : "none");
+  }, [surface, drawing]);
+
+  useEffect(() => {
+    if (!surface || !drawing || !onStop) return;
+    const { map } = surface;
+    const canvas = map.getCanvas();
+    const tip = new surface.Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 12,
+      className: "bus-tip",
+    });
+    function nearest({ point }: MapMouseEvent) {
+      if (!map.getLayer("bus-pins")) return;
+      const { x, y } = point;
+      const matches = map.queryRenderedFeatures(
+        [
+          [x - 6, y - 6],
+          [x + 6, y + 6],
+        ],
+        { layers: ["bus-pins"] },
+      );
+      let best: GapEndpoint | undefined;
+      let distance = Infinity;
+      for (const match of matches) {
+        const stop = locations.get(match.properties?.code);
+        if (!stop) continue;
+        const d = map.project(coordinate(stop)).dist(point);
+        if (d < distance) {
+          best = stop;
+          distance = d;
+        }
+      }
+      return best;
+    }
+    function clear() {
+      canvas.style.cursor = "";
+      tip.remove();
+    }
+    function hover(event: MapMouseEvent) {
+      const stop = nearest(event);
+      if (!stop) return clear();
+      canvas.style.cursor = "pointer";
+      tip.setLngLat(coordinate(stop)).setText(stop.name).addTo(map);
+    }
+    function pick(event: MapMouseEvent) {
+      const stop = nearest(event);
+      if (stop) onStop?.(stop);
+    }
+    map.on("click", pick);
+    map.on("mousemove", hover);
+    map.on("mouseout", clear);
+    map.on("movestart", clear);
+    return () => {
+      map.off("click", pick);
+      map.off("mousemove", hover);
+      map.off("mouseout", clear);
+      map.off("movestart", clear);
+      clear();
+    };
+  }, [surface, drawing, onStop]);
+
+  // Only the selected stops need DOM markers. The full network is a map layer.
+  useEffect(() => {
+    if (!surface || !drawing) return;
+    const markers = picks.map((stop, i) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "stop-pin";
-      button.title = stop.name;
       button.setAttribute("aria-label", stop.name);
-      return { stop, button };
-    });
-  }, [surface, drawing]);
-  useEffect(() => {
-    if (!surface) return;
-    const markers = buttons.map(({ button, stop }) => {
+      button.textContent = String(i + 1);
+      button.onclick = (event) => {
+        event.stopPropagation();
+        onStop?.(stop);
+      };
       const marker = new surface.Marker({ element: button })
         .setLngLat(coordinate(stop))
         .addTo(surface.map);
@@ -115,15 +192,7 @@ export default function Network({
     return () => {
       for (const marker of markers) marker.remove();
     };
-  }, [buttons, surface]);
-  useEffect(() => {
-    for (const { button, stop } of buttons) {
-      const index = picks.indexOf(stop);
-      button.setAttribute("aria-pressed", String(index >= 0));
-      button.textContent = index < 0 ? "" : String(index + 1);
-      button.onclick = () => onStop?.(stop);
-    }
-  }, [buttons, picks, onStop]);
+  }, [surface, drawing, picks, onStop]);
   if (!surface) return null;
   return (
     <button

@@ -4,7 +4,7 @@ export function Tutorial({ game, update }: GameProps) {
   if (!game.tutorial || game.year !== 1) return null;
   let step = 1;
   let tip =
-    "Try the town request. Select a route name to preview its stops, then add it to your plan.";
+    "Choose Create line to connect your own stops and ask council for funding. Or start with a suggested route.";
   if (game.phase === "results") {
     step = 3;
     tip =
