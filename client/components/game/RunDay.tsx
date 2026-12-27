@@ -12,6 +12,7 @@ import { createOperations } from "@/lib/operations";
 import { formatSimTime } from "@/lib/simulation";
 import { Conditions } from "@/components/overlays/Conditions";
 import { useTransitSound } from "@/hooks/useTransitSound";
+import { Tutorial } from "./Tutorial";
 import Network, { moveMarkers, useBackgroundRail } from "./Network";
 import type { GameProps } from "./Plan";
 import { Money } from "./Money";
@@ -32,6 +33,13 @@ export function RunDay({ game: g, update }: GameProps) {
   const choice = decisions[g.actions.length];
   const route = g.lines[runs.target[g.actions.length]];
   const waiting = choice && time >= choice.time;
+  const response = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (waiting) {
+      response.current?.focus({ preventScroll: true });
+      response.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [waiting]);
   const sound = useTransitSound();
   const stopAt = choice?.time ?? endDay;
   const sounds = useRef(sound);
@@ -130,7 +138,13 @@ export function RunDay({ game: g, update }: GameProps) {
             </button>
           </div>
           {waiting && (
-            <section className="request" role="status">
+            <section
+              className="request"
+              ref={response}
+              tabIndex={-1}
+              aria-label="Incident response"
+              role="region"
+            >
               <h2>
                 {choice.issue} · {route.name}
               </h2>
@@ -170,6 +184,7 @@ export function RunDay({ game: g, update }: GameProps) {
           {!waiting && choice && (
             <p>Next decision at {formatSimTime(choice.time)}</p>
           )}
+          {!waiting && <Tutorial game={g} update={update} />}
           <h2>Modelled passengers</h2>
           {runs.day.map(({ line, engine }, i) => {
             const r = engine.results();

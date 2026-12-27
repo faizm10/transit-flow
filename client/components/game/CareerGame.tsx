@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { TrainFront, ArrowRight } from "lucide-react";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import {
@@ -57,6 +57,16 @@ export default function CareerGame() {
     setConfirm(false);
   }
   const g = menu ? null : save;
+  const board = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!g?.phase) return;
+    const title = board.current?.querySelector("h1");
+    if (title) {
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+      title.parentElement?.scrollTo(0, 0);
+    }
+  }, [g?.phase]);
   return (
     <main className="game marketing-shell">
       <header className="mast">
@@ -112,7 +122,7 @@ export default function CareerGame() {
           {notice}
         </div>
       )}
-      <div className={g ? "board" : "board intro"}>
+      <div ref={board} className={g ? "board" : "board intro"}>
         {!g ? (
           <>
             <Network intro lines={[]} />

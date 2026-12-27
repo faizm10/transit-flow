@@ -13,7 +13,7 @@ import {
   type Assets,
   type Service,
 } from "./economy";
-import { opportunities, palette, rail, scheduled } from "./lines";
+import { marketId, opportunities, palette, rail, scheduled } from "./lines";
 
 export type Difficulty = "Realistic" | "Relaxed";
 export type Phase = "plan" | "run" | "results" | "over" | "ending";
@@ -240,7 +240,8 @@ export function finish(g: Career, runs = prepareDay(g)): Career {
   const balance = g.operating + q.railGrant + revenue - q.expenses - response;
   const strikes = balance < 0 ? g.strikes + 1 : 0;
   const reliability = finished ? (100 * onTime) / finished : 0;
-  const request = g.lines.some((s) => s.id === town(g).id);
+  const requested = marketId(town(g).stops);
+  const request = g.lines.some((s) => marketId(s.stops) === requested);
   const change =
     (balance < 0 ? -16 : 3) +
     (reliability >= 95 ? 4 : -3) +
@@ -300,7 +301,7 @@ export function nextYear(g: Career): Career {
   const r = g.history.at(-1)!;
   const multiplier = g.difficulty === "Relaxed" ? 1.5 : 1;
   const operating = Math.round(
-    (3200000 + Math.min(12, g.year) * 600000 + r.net * 14 + g.approval * 6000) *
+    (3200000 + Math.min(12, g.year) * 440000 + r.net * 10 + g.approval * 6000) *
       multiplier,
   );
   const capital =
@@ -326,8 +327,11 @@ export function nextYear(g: Career): Career {
     tutorial: false,
   };
 }
+export function score(g: Career) {
+  const railYears = g.opening ? Math.max(0, g.year - g.opening + 1) : 0;
+  return g.approval + totalRiders(g) / 100000 + railYears * 22 - 15 * g.strikes;
+}
 export function grade(g: Career) {
-  const score =
-    g.approval + Math.min(80, totalRiders(g) / 60000) - 15 * g.strikes;
-  return score >= 155 ? "A" : score >= 130 ? "B" : score >= 100 ? "C" : "D";
+  const points = score(g);
+  return points >= 200 ? "A" : points >= 170 ? "B" : points >= 110 ? "C" : "D";
 }

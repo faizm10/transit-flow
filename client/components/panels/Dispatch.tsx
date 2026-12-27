@@ -136,7 +136,10 @@ export function Dispatch({
           className="min-h-8 w-full rounded-md border-l-2 border-[var(--landing-amber)] bg-[var(--landing-wash)] px-2 text-left"
           onClick={() => {
             setFollow(null);
-            map?.flyTo({ center: [event.stop.lon, event.stop.lat], zoom: 11 });
+            const center: [number, number] = [event.stop.lon, event.stop.lat];
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+              map?.jumpTo({ center, zoom: 11 });
+            else map?.flyTo({ center, zoom: 11 });
           }}
         >
           {recent ? "Now" : formatSimTime(event.start)} · {event.cause} at{" "}

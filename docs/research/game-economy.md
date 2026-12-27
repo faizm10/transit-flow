@@ -28,3 +28,24 @@ The [Barrie corridor study](https://assets.metrolinx.com/image/upload/v166323710
 Hourly 55-minute service gives a 130-minute cycle. Ceiling of 130/60 is three plus one spare. Four coaches cost **$4,200,000**. Annual hours = 16 × 130/60 × 1.10 × 312.5 = 11,916⅔. At $210 per hour the bill is **$2,502,500**. No toll or upgrades assumed.
 
 Gross weekday = round(707.85 × (1 − exp(−0.75)) × 117/85 × 1.2 × 0.95) = 586. Round 75% of 586 to 440 new rides. Annual new rides = 137,500. At $7.54 the forecast is $1,036,750 fares. With $3,550,000 first-year operating funding, the forecast surplus is **$2,084,250**. No vehicle purchases are subtracted from this figure.
+
+## Funding and ten-year goals
+
+These are scenario rules. The office starts with $3.55M for operations and $8.2M for capital. After each year, the next operating grant is $3.2M + $440,000 × years completed (up to 12) + $10 × last year's incremental rides + $6,000 × approval points. Add $3.5M + $52,000 × approval points + $7 × incremental rides to unspent capital. Relaxed multiplies grants by 1.5, including at launch. Balances and prices stay in constant dollars.
+
+Approval starts at 60. A positive or balanced operating result adds 3 points and a loss subtracts 16. At least 95% on-time trips adds 4, otherwise subtract 3. Serving the requested pair adds 4. Peak loads at or above 95% cost 6 and leaving anyone behind costs 3. Approval stays between 0 and 100. Two successive losses reset services to hourly and suspend the highest-cost bus line if there is another bus line. A player can choose to restore service at the risk of closure. A balanced year clears the deficit streak.
+
+The rail partnership opens for bids from year 4 with 350,000 cumulative new rides, 68 approval and $38,125,379 free capital after planned purchases. Commit by year 7 for rail service by year 10. Each year of operating the rail extension earns 22 points to reward earlier investment, alongside final approval, one point per 100,000 incremental rides (fractional) and a 15-point deduction per consecutive deficit still outstanding. A starts at 200, B at 170, C at 110 and D below 110. Endless play starts in year 11.
+
+## Balance check
+
+Run `npm run balance` in `client/` for 64 paired seeds from a stream initialized to 2026. Use `TRACE=1 npm run balance -- 1` for a yearly trace. This runs the full passenger engine and the same annual transitions as the browser. The first pass capped ridership points too early, causing ties, and operating grants covered almost every expansion. Tuning changed the grant growth and the score, leaving the cost book unchanged.
+
+| Strategy | Realistic survived / first / A | Relaxed survived / first / A |
+|---|---:|---:|
+| Careful, open at most one line a year, target 25% reserve | 64 / 29 / 23 | 64 / 27 / 64 |
+| Overspending, buy highest frequencies starting in the weakest market | 0 / 0 / 0 | 0 / 0 / 0 |
+| One high-demand hourly line, no interventions | 64 / 0 / 0 | 64 / 0 / 0 |
+| Balanced, follow requests, target 5% reserve and buy priority | 64 / 35 / 27 | 64 / 37 / 64 |
+
+Both expansion strategies fund rail when possible and pay for both incidents. They opened rail in every run. First place uses the unrounded ten-year score among surviving offices and includes any ties. The results describe these four policies on these seeds. They do not estimate how often people will win.

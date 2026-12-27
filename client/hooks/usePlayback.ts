@@ -22,7 +22,7 @@ export function usePlayback(
     const listeners = new Set<() => void>();
     let engine = createOperations([], { live: false, seed: 1 });
     let current = start;
-    let display = start;
+    let display = { time: start };
     let published = 0;
     let positions = engine.vehicles();
     return {
@@ -51,7 +51,9 @@ export function usePlayback(
         engine.advance(at);
         positions = engine.vehicles(at);
         if (force || performance.now() - published >= 250) {
-          display = at;
+          // A reload or a live-condition toggle replaces the engine even
+          // when the paused clock stays at exactly the same time.
+          display = { time: at };
           published = performance.now();
           for (const notify of listeners) notify();
         }

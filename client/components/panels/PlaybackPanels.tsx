@@ -22,7 +22,7 @@ export default function PlaybackPanels({
   setSelectedVehicleTripId: (id: string | null) => void;
   openRouteTest: (id: string) => void;
 }) {
-  const currentTime = useSyncExternalStore(
+  const { time: currentTime } = useSyncExternalStore(
     sim.clock.subscribe,
     sim.clock.snapshot,
     sim.clock.snapshot,

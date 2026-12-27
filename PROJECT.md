@@ -24,7 +24,9 @@ TransitFlow is a browser-based GO Transit network design simulator. Users can ex
 | **Explore** | Browse all 44 GO Transit train and bus routes on a live interactive map powered by real GTFS data |
 | **Design** | Draw custom bus or train routes — place stops, set frequency or fixed departure times, drop new stations |
 | **Schedules** | Inspect departure times for every GO line or view/edit your own route's timetable |
-| **Simulate** | Run a time-of-day simulation and watch ~900 trips animate across the GTHA in real time |
+| **Gap Finder** | Compare five [researched bus proposals](docs/research/gap-finder.md) and take every stop into the route builder |
+| **Simulate** | Watch scheduled trips or switch on Live conditions for [modelled demand, capacity and delays](docs/research/simulation.md) |
+| **Career** | Run an expansion office at `/play` for ten years with [separate capital and operating budgets](docs/research/game-economy.md), then continue in endless play |
 | **Community** | Share your network designs publicly, load routes created by other users |
 | **Service Updates** | Live GO Transit service alerts (delays, cancellations) scraped server-side |
 
@@ -105,11 +107,18 @@ Or from `client/`: `npm run gtfs:derive`
 
 ---
 
+## Research, playback and career
+
+- [Gap Finder](docs/research/gap-finder.md) ranks 32 corridors using `docs/research/corridors.json`. From the root, run `python3 scripts/build_network_gaps.py` to regenerate `client/public/gotransit/derived/network_gaps.json`. The five bus services supply the preview, the sandbox builder and the career office. Renew the source observations and the career stop matrix and road shapes together when endpoints change.
+- [Operations](docs/research/simulation.md) is a pure seeded engine in `client/lib/operations.ts`. It schedules stop calls on whole seconds, groups waiting riders by destination and infers vehicle reuse. Sandbox playback writes positions to Mapbox directly. `usePlayback` publishes snapshots for the panels at about 4 Hz. Live conditions is opt-in. The shared Web Audio preference uses `transitflow.sound`.
+- [Career](docs/research/game-economy.md) uses `client/lib/game/` for the cost book, service forecasts, scheduled trips, decisions, year transitions and validation. `components/game/` renders a tile-independent SVG diagram using GTFS coordinates and bundled OSRM paths for proposals. Grey background trains use the simulation endpoint. Drawn services use straight segments. The default 360× day lasts 185 seconds plus decision pauses. Skip resolves the same day, declining unanswered requests.
+- A single version 1 career lives at `transitflow.career` in local storage. Loading validates the save. Resuming operations replays the same seed up to the last answered decision. There are no career accounts, database migrations or writes to sandbox routes. Headless balance runs use `npm run balance` from `client/`. Add any new Node tests to the explicit `test:node` chain.
+
 ## Key Architectural Decisions
 
 - **The GO feed's data is pre-computed at build time** — no heavy processing at request time. Simulation runs entirely client-side from pre-built JSON artifacts. Imported *datasets* work the other way: normalized in Postgres and queried per request.
 - **The map loads a minified geometry layer.** `variant_lines.min.geojson` is 3.0 MB against the 59.3 MB full-precision file, same features, ≤6 m deviation. Regenerate with `npm run gtfs:minify`.
-- **Map state lives in a single page** (`/map/page.tsx`) — 2400+ lines managing Mapbox layers, draw mode, route builder, simulation, and GTFS overlays via custom events and `localStorage`.
+- **The sandbox page** coordinates Mapbox layers, draw mode, the route builder and GTFS overlays through hooks, custom events and `localStorage`. The simulation clock lives outside page state.
 - **Community routes use optimistic UI** — deletes and posts update the feed immediately before the DB confirms.
 - **Service alerts are scraped server-side** with a 5-minute cache — no client requests to gotransit.com.
 - **Bug reporting requires no GitHub account** — form POSTs to `/api/bug-report` which creates a GitHub issue via a server-side PAT.

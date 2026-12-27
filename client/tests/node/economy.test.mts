@@ -21,6 +21,7 @@ import {
   buildRail,
   railShare,
   grade,
+  score,
   prepareDay,
 } from "../../lib/game/career";
 import {
@@ -87,6 +88,19 @@ assert.ok(retention(1, 1, false) < retention(1, 0.7, false));
 assert.ok(retention(1, 0.7, true) < 1);
 const results = finish(begin(game));
 assert.deepEqual(results, finish(begin(game)));
+const firstReport = results.history[0];
+const second = nextYear(results);
+assert.equal(
+  second.operating,
+  3640000 + firstReport.net * 10 + results.approval * 6000,
+);
+assert.equal(
+  second.capital,
+  results.capital + 3500000 + results.approval * 52000 + firstReport.net * 7,
+);
+assert.equal(second.tutorial, false);
+const matched = customLine([...s.stops].reverse())!;
+assert.ok(finish(begin({ ...game, lines: [matched] })).history[0].request);
 assert.equal(results.capital, game.capital - q.capital.total);
 assert.equal(
   results.history[0].balance,
@@ -138,6 +152,16 @@ assert.equal(
 );
 const end = nextYear({ ...results, year: 10 });
 assert.equal(end.phase, "ending");
-assert.ok("ABCD".includes(grade(end)));
+assert.equal(score({ ...end, opening: 9 }), score(end) + 44);
+assert.equal(score({ ...end, strikes: 1 }), score(end) - 15);
+assert.equal(
+  grade({
+    ...end,
+    approval: 100,
+    history: [{ ...firstReport, net: 10000000 }],
+  }),
+  "A",
+);
+assert.equal(grade({ ...end, approval: 50 }), "D");
 assert.equal(nextYear(end).year, 11);
 console.log("Economy, decisions, recovery, rail and ending checks passed");

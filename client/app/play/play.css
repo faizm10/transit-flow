@@ -497,11 +497,15 @@
     right: 6px;
     bottom: 6px;
   }
+  .game .map-note span {
+    display: none;
+  }
   .game .map-note {
-    bottom: 6px;
+    top: 6px;
+    bottom: auto;
     left: 6px;
-    max-width: 50%;
-    font-size: 8px;
+    padding: 3px 6px;
+    font-size: 9px;
   }
   .game .desk footer {
     padding: 8px 16px;
@@ -536,5 +540,49 @@
   }
   .game .desk footer {
     max-height: 38%;
+  }
+}
+.game .tutorial {
+  margin: 0 0 12px;
+  border-left: 3px solid var(--landing-accent);
+  padding-left: 12px;
+  font-size: 14px;
+}
+.game .tutorial .fieldrow,
+.game .tutorial p {
+  margin: 0;
+}
+.game .tutorial .plain {
+  padding: 6px 0;
+}
+.game .line summary {
+  scroll-margin-top: 8px;
+}
+.game .request:focus {
+  outline: 2px solid var(--landing-accent);
+}
+.game .diagram-tools.expanded + .map-note {
+  bottom: auto;
+  top: 6px;
+}
+@media (max-width: 380px) {
+  .game .metrics {
+    gap: 3px;
+  }
+  .game .metrics strong,
+  .game .metrics .amount {
+    font-size: 12px;
+  }
+  .game .metrics small {
+    font-size: 8px;
+  }
+  .game .fieldrow {
+    flex-wrap: wrap;
+  }
+  .game .opportunity .fieldrow {
+    flex-wrap: nowrap;
+  }
+  .game .tabs button {
+    padding-inline: 2px;
   }
 }

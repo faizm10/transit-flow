@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "lint": "next typegen && tsc --noEmit",
+    "balance": "esbuild scripts/balance.mts --bundle --platform=node --format=esm --outfile=.test-build/balance.mjs --log-level=error && node .test-build/balance.mjs",
     "test:e2e": "playwright test",
     "build": "next build",
     "gtfs:derive": "python3 ../scripts/build_gtfs_derived.py",
