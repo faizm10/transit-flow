@@ -4,7 +4,7 @@
 
 # TransitFlow
 
-**A browser-based workspace for exploring GO Transit, designing custom routes, and running live simulations — no software to install.**
+**Explore GO Transit, design routes and run a regional transit network in your browser.**
 
 [![Live site](https://img.shields.io/badge/Live%20site-transit--flow--two.vercel.app-007A33?style=flat-square&logo=vercel&logoColor=white)](https://transit-flow-two.vercel.app)
 [![CI](https://img.shields.io/github/actions/workflow/status/faizm10/transit-flow/client-ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/faizm10/transit-flow/actions)
@@ -36,17 +36,26 @@
 | **Explore** | Browse all 44 GO Transit train and bus routes on a live interactive map powered by real GTFS data |
 | **Design** | Create a custom bus or train route — draw stops, set frequency or fixed departure times, and save |
 | **Schedules** | Inspect departure times for every GO line, or view and edit your own route's timetable |
-| **Simulate** | Run a time-of-day simulation and watch nearly 900 trips move across the GTHA in real time |
+| **Gap Finder** | Compare five [researched bus proposals](docs/research/gap-finder.md) and take every stop into the route builder |
+| **Simulate** | Watch scheduled trips or switch on Live conditions for [modelled demand, capacity and delays](docs/research/simulation.md) |
+| **Career** | Run an expansion office at `/play` for ten years with [separate capital and operating budgets](docs/research/game-economy.md), then continue in endless play |
 | **Community** | Share your network designs publicly and load routes created by other users |
 
 ---
+
+## Two ways to play
+
+- **Sandbox** at `/map` has no budget. Start with a Gap Finder proposal, design a route or load scheduled GO service. During playback, select a vehicle to follow it, inspect a disruption or change speed. Sound is optional and starts off.
+- **Career** at `/play` starts with a first-year guide. Choose Realistic or Relaxed, check a forecast, run a weekday and review the annual report. Tap dollar amounts for assumptions and sources. Capital carries over. Three consecutive operating deficits close the office. The game uses a schematic map and saves one career in this browser. A new career replaces it after confirmation. Sandbox routes are separate.
+
+TransitFlow is an independent simulation with no affiliation with GO Transit or Metrolinx. Passenger counts, proposed journey times and game finances are estimates. Timetables come from GTFS.
 
 ## Getting started
 
 ### Prerequisites
 
 - Node.js 20+
-- A [Mapbox](https://mapbox.com) public token (free tier is enough)
+- A [Mapbox](https://mapbox.com) public token for sandbox tiles. Career runs without tiles.
 
 ### Run locally
 
@@ -70,6 +79,12 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000).
 
 ---
+
+## Check changes
+
+From `client/`, run `npm run lint`, `npm run test:node`, `npm run build` and `npm run test:e2e` in order. Install the Chromium test browser once with `npx playwright install chromium`. Run `npm run balance` for 512 seeded career simulations. The [balance notes](docs/research/game-economy.md#balance-check) explain the four strategies and results.
+
+Regenerate Gap Finder from the [frozen research inputs](docs/research/corridors.json) with `python3 scripts/build_network_gaps.py` from the repository root.
 
 ## Tech stack
 

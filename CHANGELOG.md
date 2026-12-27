@@ -7,6 +7,15 @@ Notable changes to TransitFlow. The format follows
 
 ### Added
 
+- **Career mode** at `/play` with a first-year guide, two funding levels,
+  local autosave, bus planning and upgrades, weekday decisions, annual
+  reports, rail construction, a ten-year grade and endless play.
+- **Live conditions** for sandbox playback with seeded passengers, boarding
+  limits, queues, delays and events. Inspect and follow a vehicle, jump to
+  an incident, speed up the day or enable sound.
+- A [cost book and balance report](docs/research/game-economy.md) and a
+  reproducible `npm run balance` script for four career strategies.
+
 - **VIA Rail feed.** Tick **VIA Rail** in **Explore → Feeds** (formerly Cities)
   to draw its national network on the map, with no upload or account needed.
 - **Test this route.** Every saved route in **Browse → Mine** has a new route
@@ -48,6 +57,13 @@ Notable changes to TransitFlow. The format follows
 
 ### Changed
 
+- **Gap Finder** shows [five bus proposals](docs/research/gap-finder.md)
+  chosen from 32 candidates with the same scoring method. Each includes
+  stops, sources, comparison times and estimates. The builder imports all stops.
+- Playback updates vehicle positions directly and refreshes the panels
+  about four times a second. Scheduled playback stays available without
+  live conditions. The sandbox remains budget-free.
+
 - **Simpler map page built around Explore → Design → Test → Share.**
   - The top bar is now the four steps. On phones they move to a bottom tab bar,
     and panels open as bottom sheets so the map stays visible.
@@ -67,9 +83,12 @@ Notable changes to TransitFlow. The format follows
 
 - Custom-route schedule expansion is now shared between the simulation and the
   journey planner (`buildCustomRouteTrips` in `client/lib/simulation.ts`).
-  Simulation output is unchanged.
 
 ### Known limitations
+
+- Gap Finder baselines sample GO morning trips. Local connections may be
+  faster. Passenger counts and operating events are modelled. Career uses
+  a schematic diagram, selected bus stops and one rail expansion scenario.
 
 - GO times come from one representative day per weekday in the feed week;
   holidays and date-specific service changes aren't modelled.
