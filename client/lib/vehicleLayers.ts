@@ -40,6 +40,16 @@ export function vehicleSprite(
   return c.getImageData(0, 0, canvas.width, canvas.height);
 }
 
+/** Style changes drop images, so this also runs after one. */
+export function addVehicleImages(map: MapboxMap) {
+  for (const type of [2, 3])
+    for (let i = 0; i <= 3; i++) {
+      const id = "tf-" + type + "-" + i;
+      if (!map.hasImage(id))
+        map.addImage(id, vehicleSprite(type === 2, i), { pixelRatio: 3 });
+    }
+}
+
 export function addVehicleLayers(map: MapboxMap) {
   const empty = { type: "FeatureCollection" as const, features: [] };
   map.addSource("sim-vehicles", { type: "geojson", data: empty });
@@ -97,11 +107,7 @@ export function addVehicleLayers(map: MapboxMap) {
       "text-halo-color": "#fff",
     },
   });
-  for (const type of [2, 3])
-    for (let i = 0; i <= 3; i++)
-      map.addImage("tf-" + type + "-" + i, vehicleSprite(type === 2, i), {
-        pixelRatio: 3,
-      });
+  addVehicleImages(map);
   map.addLayer({
     id: "sim-vehicles-dot",
     type: "symbol",
@@ -143,12 +149,17 @@ export function addVehicleLayers(map: MapboxMap) {
     },
   });
 }
+/** Undefined once the map is removed, for example after a switch to career mode. */
+export const liveSource = (map: MapboxMap | null, id: string) =>
+  map?.getCanvas()?.isConnected
+    ? (map.getSource(id) as GeoJSONSource | undefined)
+    : undefined;
 export function drawCrowds(
   map: MapboxMap | null,
   engine?: Operations,
   now = 0,
 ) {
-  const source = map?.getSource("sim-crowds") as GeoJSONSource | undefined;
+  const source = liveSource(map, "sim-crowds");
   if (!source) return;
   const groups = new Map<
     string,
