@@ -1,3 +1,4 @@
+import type { Zone } from "@/lib/game/need";
 import type { Map as StreetMap, GeoJSONSource } from "mapbox-gl";
 import type { LiveVehicle } from "@/lib/operations";
 import type { Weekday, ScheduledVehicle } from "@/lib/game/weekday";
@@ -44,6 +45,30 @@ export function installLayers(map: StreetMap, dark: boolean) {
       "line-width": 2,
       "line-color": dark ? "#9caab9" : "#475569",
       "line-opacity": 0.58,
+    },
+  });
+  map.addLayer({
+    id: "need-areas",
+    type: "circle",
+    source: "need",
+    filter: [">=", ["get", "score"], 1000],
+    paint: {
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        7,
+        ["get", "size"],
+        10,
+        ["*", 2.5, ["get", "size"]],
+        14,
+        ["*", 7, ["get", "size"]],
+      ],
+      "circle-color": ["get", "color"],
+      "circle-opacity": 0.32,
+      "circle-stroke-width": 1.5,
+      "circle-stroke-color": ["get", "color"],
+      "circle-stroke-opacity": 0.8,
     },
   });
   map.addLayer({
@@ -253,7 +278,11 @@ export function showVehicles(
     type: "FeatureCollection",
     features: [],
   };
-  function add(v: Pick<ScheduledVehicle,"pos"|"bearing">, icon: string, background: boolean) {
+  function add(
+    v: Pick<ScheduledVehicle, "pos" | "bearing">,
+    icon: string,
+    background: boolean,
+  ) {
     data.features.push({
       type: "Feature",
       geometry: { type: "Point", coordinates: v.pos },
@@ -265,4 +294,25 @@ export function showVehicles(
   for (const v of players)
     add(v, v.routeType + "-" + Math.ceil((3 * v.load) / v.capacity), false);
   map.getSource<GeoJSONSource>("vehicles")?.setData(data);
+}
+
+export function showNeed(map: StreetMap, zones: Zone[]) {
+  map.getSource<GeoJSONSource>("need")?.setData({
+    type: "FeatureCollection",
+    features: [...zones].reverse().map(({ stop, score, level }) => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: coordinate(stop) },
+      properties: {
+        code: stop.code,
+        score,
+        size: Math.min(9, Math.sqrt(score) / 14 + 1.5),
+        color:
+          level === "High"
+            ? "#d52d54"
+            : level === "Medium"
+              ? "#ea8513"
+              : "#d7aa11",
+      },
+    })),
+  });
 }

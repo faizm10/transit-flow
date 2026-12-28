@@ -86,7 +86,7 @@ export default function CareerGame() {
               </strong>
             </div>
             <div>
-              <small>Operating</small>
+              <small>Yearly funds</small>
               <Money
                 amount={g.operating}
                 caption="Operating grant"
@@ -94,7 +94,7 @@ export default function CareerGame() {
               />
             </div>
             <div>
-              <small>Capital</small>
+              <small>For vehicles</small>
               <Money
                 amount={g.capital}
                 caption="Capital available"

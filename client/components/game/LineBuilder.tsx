@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Landmark, Plus, X } from "lucide-react";
 import type { GapEndpoint } from "@/lib/networkGaps";
 import { quote, type Career } from "@/lib/game/career";
@@ -80,6 +80,11 @@ export function LineBuilder({
 }: BuilderProps) {
   const [query, setQuery] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const ordered = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (ordered.current)
+      ordered.current.scrollTop = ordered.current.scrollHeight;
+  }, [picks.length]);
   const words = query.toLowerCase().trim().split(/\s+/);
   const results = query.trim()
     ? busStops.filter((stop) => {
@@ -132,7 +137,7 @@ export function LineBuilder({
           </button>
         )}
       </div>
-      <ol aria-label="Stops in order" aria-live="polite">
+      <ol ref={ordered} aria-label="Stops in order" aria-live="polite">
         {picks.map((stop, i) => (
           <li className="pick" key={stop.code}>
             <span className="stop-number">{i + 1}</span>

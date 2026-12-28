@@ -6,12 +6,14 @@ import { Scan } from "lucide-react";
 import { busStops, geometry, opportunities } from "@/lib/game/lines";
 import type { Service } from "@/lib/game/economy";
 import type { GapEndpoint } from "@/lib/networkGaps";
-import { coordinate, showRoutes } from "./mapLayers";
+import { zoneText, type Zone } from "@/lib/game/need";
+import { coordinate, showRoutes, showNeed } from "./mapLayers";
 import { useStreetMap } from "./CareerMap";
 
 interface NetworkProps {
   lines: Service[];
   preview?: Service;
+  zones?: Zone[];
   drawing?: boolean;
   picks?: GapEndpoint[];
   onStop?: (stop: GapEndpoint) => void;
@@ -27,6 +29,7 @@ const locations = new Map(busStops.map((stop) => [stop.code, stop]));
 export default function Network({
   lines,
   preview,
+  zones,
   drawing = false,
   picks = noPicks,
   onStop,
@@ -109,7 +112,11 @@ export default function Network({
   }, [surface, drawing]);
 
   useEffect(() => {
-    if (!surface || !drawing || !onStop) return;
+    if (surface) showNeed(surface.map, zones ?? []);
+  }, [surface, zones]);
+
+  useEffect(() => {
+    if (!surface || (!drawing && !zones) || !onStop) return;
     const { map } = surface;
     const canvas = map.getCanvas();
     const tip = new surface.Popup({
@@ -126,7 +133,7 @@ export default function Network({
           [x - 6, y - 6],
           [x + 6, y + 6],
         ],
-        { layers: ["bus-pins"] },
+        { layers: zones ? ["bus-pins", "need-areas"] : ["bus-pins"] },
       );
       let best: GapEndpoint | undefined;
       let distance = Infinity;
@@ -149,7 +156,15 @@ export default function Network({
       const stop = nearest(event);
       if (!stop) return clear();
       canvas.style.cursor = "pointer";
-      tip.setLngLat(coordinate(stop)).setText(stop.name).addTo(map);
+      const zone = zones?.find((z) => z.stop.code === stop.code);
+      tip
+        .setLngLat(coordinate(stop))
+        .setText(
+          zone
+            ? stop.name + " · " + zone.level + " need · " + zoneText(zone)
+            : stop.name,
+        )
+        .addTo(map);
     }
     function pick(event: MapMouseEvent) {
       const stop = nearest(event);
@@ -166,7 +181,7 @@ export default function Network({
       map.off("movestart", clear);
       clear();
     };
-  }, [surface, drawing, onStop]);
+  }, [surface, drawing, onStop, zones]);
 
   // Only the selected stops need DOM markers. The full network is a map layer.
   useEffect(() => {

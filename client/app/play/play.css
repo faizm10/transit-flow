@@ -657,3 +657,152 @@
     padding-inline: 2px;
   }
 }
+
+.game .welcome fieldset {
+  margin: 12px 0 6px;
+}
+.game .welcome fieldset + fieldset {
+  margin-bottom: 18px;
+}
+.game .welcome fieldset .tabs {
+  margin: 6px 0;
+}
+.game .welcome fieldset p {
+  margin: 0;
+}
+.game .map-note {
+  position: absolute;
+  bottom: 26px;
+  left: 12px;
+  background: var(--landing-bg);
+  padding: 6px 10px;
+}
+.game .need-key {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  justify-self: start;
+  margin: 10px 0 0 56px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  background: var(--landing-bg);
+  box-shadow: 0 1px 6px #0003;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.game .need-key button {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-weight: 650;
+}
+.game .need-key button[aria-pressed="true"] span {
+  color: var(--landing-accent);
+}
+.game .need-key div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px 0 3px;
+  font-size: 12px;
+}
+.game .level {
+  flex-shrink: 0;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.game .level.High {
+  background: #d52d54;
+}
+.game .level.Medium {
+  background: #ea8513;
+}
+.game .level.Lower {
+  background: #d7aa11;
+}
+.game .need-guide {
+  padding: 2px 12px;
+  border-radius: 8px;
+  background: var(--landing-wash);
+  margin: 0 0 12px;
+}
+.game .need-guide button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: var(--edge);
+  width: 100%;
+  text-align: left;
+  padding: 9px 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+.game .need-guide button span:first-of-type {
+  flex: 1;
+}
+.game .need-guide small {
+  display: block;
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+.game .extras {
+  font-size: 14px;
+  color: var(--secondary);
+}
+.game .extras summary {
+  font-weight: 500;
+}
+.game .extras ol {
+  padding-left: 24px;
+  list-style: decimal;
+}
+.game .extras li {
+  margin-bottom: 6px;
+}
+.game .suggestions > summary {
+  font-size: 18px;
+}
+.game .line .line-forecast {
+  border-top: var(--edge);
+  margin-top: 5px;
+  padding: 6px 0;
+}
+.game .line .line-forecast .fieldrow {
+  font-size: 14px;
+  min-height: 25px;
+  margin: 2px 0;
+}
+.game .builder ol {
+  max-height: clamp(150px, 28vh, 310px);
+  overflow-y: auto;
+  padding: 0 5px;
+}
+@media (max-width: 440px) {
+  .game .need-key {
+    font-size: 12px;
+  }
+  .game .need-key div {
+    font-size: 11px;
+    padding: 0 7px 0 0;
+    gap: 3px;
+  }
+  .game .need-key button {
+    padding: 6px;
+  }
+  .game .need-key .level {
+    width: 8px;
+    height: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .game .need-key {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .game .need-key div {
+    padding: 0 8px 6px;
+  }
+}

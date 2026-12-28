@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import {
   begin,
@@ -31,6 +31,8 @@ import { costs } from "@/lib/game/costs";
 import type { GapEndpoint } from "@/lib/networkGaps";
 import data from "../../public/gotransit/derived/network_gaps.json";
 import { CouncilRequest, LineBuilder } from "./LineBuilder";
+import { needZones } from "@/lib/game/need";
+import { NeedGuide } from "./NeedGuide";
 import { Tutorial } from "./Tutorial";
 import Network from "./Network";
 import { useDraftPath } from "./useDraftPath";
@@ -38,6 +40,12 @@ import { Money, currency } from "./Money";
 export type GameProps = { game: Career; update: (g: Career) => void };
 export function Plan({ game: g, update }: GameProps) {
   const [tab, setTab] = useState<"routes" | "build" | "rail">("routes");
+  const [showNeed, setShowNeed] = useState(!g.lines.length);
+  const zones = useMemo(
+    () => needZones(g.network, g.lines),
+    [g.network, g.lines],
+  );
+  const needVisible = showNeed && tab !== "rail";
   const [picks, setPicks] = useState<GapEndpoint[]>([]);
   const [name, setName] = useState("");
   const [headway, setHeadway] = useState(60);
@@ -49,7 +57,7 @@ export function Plan({ game: g, update }: GameProps) {
     if (!panel.current) return;
     if (added.current) {
       const summary = panel.current.querySelector<HTMLElement>(
-        "details[open] summary",
+        "details.line[open] > summary",
       );
       summary?.focus({ preventScroll: true });
       summary?.scrollIntoView({ block: "start" });
@@ -66,6 +74,12 @@ export function Plan({ game: g, update }: GameProps) {
   function select(stop: GapEndpoint) {
     if (picks.includes(stop)) setPicks(picks.filter((s) => s !== stop));
     else if (picks.length < maxStops) setPicks([...picks, stop]);
+  }
+  function chooseZone(stop: GapEndpoint) {
+    setPreview(undefined);
+    setTab("build");
+    if (!picks.includes(stop) && picks.length < maxStops)
+      setPicks([...picks, stop]);
   }
   function change(s: Service, edits: Partial<Service>) {
     update({
@@ -87,6 +101,7 @@ export function Plan({ game: g, update }: GameProps) {
     setName("");
     setHeadway(60);
     added.current = true;
+    setShowNeed(false);
     setTab("routes");
     setOpen(s.id);
     setPicks([]);
@@ -94,10 +109,7 @@ export function Plan({ game: g, update }: GameProps) {
   }
   const over = q.capital.total > g.capital;
   const request = town(g);
-  const active =
-    preview ??
-    g.lines.find((l) => l.id === open) ??
-    (!g.lines.length && g.network === "go" ? request : undefined);
+  const active = preview ?? g.lines.find((l) => l.id === open);
   return (
     <>
       <Network
@@ -105,9 +117,30 @@ export function Plan({ game: g, update }: GameProps) {
         preview={tab === "rail" ? rail : tab === "build" ? undefined : active}
         drawing={tab === "build"}
         picks={tab === "build" ? picks : []}
-        onStop={tab === "build" ? select : undefined}
+        zones={needVisible ? zones : undefined}
+        onStop={tab === "build" ? select : needVisible ? chooseZone : undefined}
         path={path}
       />
+      {tab !== "rail" && (
+        <div className="need-key">
+          <button
+            aria-pressed={showNeed}
+            onClick={() => setShowNeed(!showNeed)}
+          >
+            <span aria-hidden>{showNeed ? "✓" : "+"}</span> Transit need
+          </button>
+          {showNeed && (
+            <div>
+              <i className="level Lower" />
+              Low
+              <i className="level Medium" />
+              Med
+              <i className="level High" />
+              High
+            </div>
+          )}
+        </div>
+      )}
       <section className="desk">
         <div className="scroll" ref={panel}>
           <div className="eyebrow">
@@ -145,32 +178,38 @@ export function Plan({ game: g, update }: GameProps) {
               Rail
             </button>
           </div>
+          {tab === "routes" && needVisible && (
+            <NeedGuide zones={zones} choose={chooseZone} />
+          )}
           {tab === "routes" && (
             <>
               {g.lines.length > 0 && (
-                <div className="fieldrow">
-                  <label>
-                    Fare per ride{" "}
-                    <select
-                      value={g.fare}
-                      onChange={(e) =>
-                        update({ ...g, fare: Number(e.target.value) })
-                      }
-                    >
-                      {[5, costs.fare.value, 10].map((n) => (
-                        <option key={n} value={n}>
-                          {currency(n)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <Money
-                    amount={g.fare}
-                    caption="Fare"
-                    items={["fare"]}
-                    detail="Choose a model fare. Higher fares reduce demand."
-                  />
-                </div>
+                <details className="extras">
+                  <summary>Adjust fares</summary>
+                  <div className="fieldrow">
+                    <label>
+                      Fare per ride{" "}
+                      <select
+                        value={g.fare}
+                        onChange={(e) =>
+                          update({ ...g, fare: Number(e.target.value) })
+                        }
+                      >
+                        {[5, costs.fare.value, 10].map((n) => (
+                          <option key={n} value={n}>
+                            {currency(n)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Money
+                      amount={g.fare}
+                      caption="Fare"
+                      items={["fare"]}
+                      detail="Choose a model fare. Higher fares reduce demand."
+                    />
+                  </div>
+                </details>
               )}
               {q.rows.map(({ line: s, service, fleet, net }, i) => (
                 <details
@@ -178,6 +217,7 @@ export function Plan({ game: g, update }: GameProps) {
                   key={s.id}
                   open={open === s.id}
                   onToggle={(e) => {
+                    if (e.target !== e.currentTarget) return;
                     if (e.currentTarget.open) setOpen(s.id);
                     else if (open === s.id) setOpen("");
                   }}
@@ -216,7 +256,16 @@ export function Plan({ game: g, update }: GameProps) {
                     </div>
                   )}
                   {open === s.id && <Tutorial game={g} update={update} />}
-                  <p>{s.stops.map((stop) => stop.name).join(" → ")}</p>
+                  <details className="extras">
+                    <summary>
+                      {s.stops.length} stops · {runningTime(s)} min each way
+                    </summary>
+                    <ol>
+                      {s.stops.map((stop) => (
+                        <li key={stop.code}>{stop.name}</li>
+                      ))}
+                    </ol>
+                  </details>
                   {s.vehicle !== "rail" && (
                     <>
                       <div className="fieldrow">
@@ -263,83 +312,88 @@ export function Plan({ game: g, update }: GameProps) {
                           each
                         </div>
                       </div>
-                      {(["priority", "terminal"] as const).map((k) => (
-                        <div className="fieldrow" key={k}>
+                      <details className="extras">
+                        <summary>Upgrades and tolls</summary>
+                        {(["priority", "terminal"] as const).map((k) => (
+                          <div className="fieldrow" key={k}>
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={s[k]}
+                                disabled={g.assets[
+                                  k === "priority" ? "priority" : "terminals"
+                                ].includes(s.id)}
+                                onChange={(e) =>
+                                  change(s, { [k]: e.target.checked })
+                                }
+                              />
+                              {k === "terminal"
+                                ? "Terminal · shorter turns"
+                                : "Bus priority · 12% faster"}
+                            </label>
+                            <Money
+                              amount={costs[k].value}
+                              items={[k]}
+                              caption="One-time upgrade"
+                            />
+                          </div>
+                        ))}
+                        <div className="fieldrow">
                           <label>
+                            407 ETR km each way{" "}
                             <input
-                              type="checkbox"
-                              checked={s[k]}
-                              disabled={g.assets[
-                                k === "priority" ? "priority" : "terminals"
-                              ].includes(s.id)}
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={s.tollKm}
                               onChange={(e) =>
-                                change(s, { [k]: e.target.checked })
+                                change(s, {
+                                  tollKm: Math.min(
+                                    100,
+                                    Math.max(0, Number(e.target.value)),
+                                  ),
+                                })
                               }
                             />
-                            {k === "terminal"
-                              ? "Terminal · shorter turns"
-                              : "Bus priority · 12% faster"}
                           </label>
-                          <Money
-                            amount={costs[k].value}
-                            items={[k]}
-                            caption="One-time upgrade"
-                          />
+                          <div>
+                            <Money
+                              caption="Toll estimate"
+                              items={["toll"]}
+                              amount={costs.toll.value}
+                            />
+                            /km
+                          </div>
                         </div>
-                      ))}
-                      <div className="fieldrow">
-                        <label>
-                          407 ETR km each way{" "}
-                          <input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={s.tollKm}
-                            onChange={(e) =>
-                              change(s, {
-                                tollKm: Math.min(
-                                  100,
-                                  Math.max(0, Number(e.target.value)),
-                                ),
-                              })
-                            }
-                          />
-                        </label>
-                        <div>
-                          <Money
-                            caption="Toll estimate"
-                            items={["toll"]}
-                            amount={costs.toll.value}
-                          />
-                          /km
-                        </div>
-                      </div>
+                      </details>
                     </>
                   )}
-                  <div className="fieldrow">
-                    <strong>{annual(net).toLocaleString()} new rides/yr</strong>
-                    <Money
-                      amount={service.total}
-                      caption="Annual service"
-                      detail={
-                        service.hours.toFixed(1) +
-                        " hours including layover and empty running. " +
-                        currency(service.labour) +
-                        " service + " +
-                        currency(service.access) +
-                        " access."
-                      }
-                      items={
-                        s.vehicle === "rail"
-                          ? ["trainHour", "track"]
-                          : ["busHour", "toll"]
-                      }
-                    />
+                  <div className="line-forecast">
+                    <div className="fieldrow">
+                      New rides / year
+                      <strong>{annual(net).toLocaleString()}</strong>
+                    </div>
+                    <div className="fieldrow">
+                      Service / year
+                      <Money
+                        amount={service.total}
+                        caption="Annual service"
+                        detail={
+                          service.hours.toFixed(1) +
+                          " hours including layover and empty running. " +
+                          currency(service.labour) +
+                          " service + " +
+                          currency(service.access) +
+                          " access."
+                        }
+                        items={
+                          s.vehicle === "rail"
+                            ? ["trainHour", "track"]
+                            : ["busHour", "toll"]
+                        }
+                      />
+                    </div>
                   </div>
-                  <p>
-                    {runningTime(s)} min each way · Est.{" "}
-                    {Math.round(100 * s.diversion)}% diverted riders excluded
-                  </p>
                   {isCustom(s) && !g.council && !g.lastHeadways[s.id] && (
                     <CouncilRequest
                       apply={() => update(requestCouncil(g, s.id))}
@@ -357,59 +411,101 @@ export function Plan({ game: g, update }: GameProps) {
                   )}
                 </details>
               ))}
+              {!!g.lines.length && (
+                <details className="extras">
+                  <summary>Annual budget breakdown</summary>
+                  <div className="fieldrow">
+                    New rides<strong>{q.net.toLocaleString()}</strong>
+                  </div>
+                  <div className="fieldrow">
+                    <span>Service / year</span>
+                    <Money
+                      caption="Yearly service"
+                      amount={q.expenses}
+                      items={[
+                        "busHour",
+                        "toll",
+                        ...(q.railGrant
+                          ? ["trainHour" as const, "track" as const]
+                          : []),
+                      ]}
+                      detail={q.rows
+                        .map(
+                          (r) => r.line.name + " " + currency(r.service.total),
+                        )
+                        .join(" · ")}
+                    />
+                  </div>
+                  <div className="fieldrow">
+                    <span>Fare income / year</span>
+                    <Money
+                      amount={q.revenue}
+                      caption="Forecast fares"
+                      items={["fare"]}
+                      detail={
+                        q.net.toLocaleString() +
+                        " incremental trips × " +
+                        currency(g.fare)
+                      }
+                    />
+                  </div>
+                </details>
+              )}
               {g.council && !g.lines.some((s) => s.id === g.council?.id) && (
                 <p className="request">
                   Year {g.year} application used for {g.council.name}. No
                   council credit applies to this plan.
                 </p>
               )}
-              <h2>Suggested routes</h2>
-              <p className="request">
-                Optional town request · {request.name}{" "}
-                {hasLine(request) ? "✓" : "for +4 approval"}
-              </p>
-              {opportunities.map((s, i) => (
-                <div
-                  key={s.id}
-                  className="opportunity"
-                  onMouseEnter={() => setPreview(s)}
-                  onMouseLeave={() => setPreview(undefined)}
-                >
-                  <div className="fieldrow">
-                    <button
-                      className="routeName"
-                      onFocus={() => setPreview(s)}
-                      onBlur={() => setPreview(undefined)}
-                      onClick={() => setPreview(s)}
-                    >
-                      <small>{String(i + 1).padStart(2, "0")}</small>
-                      {s.name}
-                    </button>
-                    <button
-                      disabled={hasLine(s)}
-                      className="add"
-                      aria-label={"Add " + s.name}
-                      onClick={() => add(s)}
-                    >
-                      {hasLine(s) ? "Added" : "+ Add"}
-                    </button>
+              <details className="suggestions" open={!g.lines.length}>
+                <summary>Suggested routes</summary>
+                <p className="request">
+                  Optional town request · {request.name}{" "}
+                  {hasLine(request) ? "✓" : "for +4 approval"}
+                </p>
+                {opportunities.map((s, i) => (
+                  <div
+                    key={s.id}
+                    className="opportunity"
+                    onMouseEnter={() => setPreview(s)}
+                    onMouseLeave={() => setPreview(undefined)}
+                  >
+                    <div className="fieldrow">
+                      <button
+                        className="routeName"
+                        onFocus={() => setPreview(s)}
+                        onBlur={() => setPreview(undefined)}
+                        onClick={() => setPreview(s)}
+                      >
+                        <small>{String(i + 1).padStart(2, "0")}</small>
+                        {s.name}
+                      </button>
+                      <button
+                        disabled={hasLine(s)}
+                        className="add"
+                        aria-label={"Add " + s.name}
+                        onClick={() => add(s)}
+                      >
+                        {hasLine(s) ? "Added" : "+ Add"}
+                      </button>
+                    </div>
+                    <p>{data.gaps[i].note}</p>
+                    <div className="cost-note">
+                      {s.minutes} min · Hourly ·{" "}
+                      <Money
+                        amount={serviceCost(s).total}
+                        caption="Estimated annual operating cost"
+                        items={["busHour"]}
+                        detail={
+                          serviceCost(s).hours.toFixed(1) +
+                          " service hours × hourly cost"
+                        }
+                      />{" "}
+                      / year
+                    </div>
                   </div>
-                  <p>{data.gaps[i].note}</p>
-                  <div className="cost-note">
-                    {s.minutes} min · Hourly ·{" "}
-                    <Money
-                      amount={serviceCost(s).total}
-                      caption="Estimated annual operating cost"
-                      items={["busHour"]}
-                      detail={
-                        serviceCost(s).hours.toFixed(1) +
-                        " service hours × hourly cost"
-                      }
-                    />{" "}
-                    / year
-                  </div>
-                </div>
-              ))}
+                ))}
+              </details>
             </>
           )}
           {tab === "build" && (
@@ -508,9 +604,7 @@ export function Plan({ game: g, update }: GameProps) {
               <>
                 <div className="fieldrow">
                   <strong>
-                    {q.councilGrant
-                      ? "Fleet & upgrades after grant"
-                      : "Fleet & upgrades"}
+                    {q.councilGrant ? "Upfront after grant" : "Upfront cost"}
                   </strong>
                   <Money
                     amount={q.capital.total}
@@ -537,40 +631,14 @@ export function Plan({ game: g, update }: GameProps) {
                     }
                   />
                 </div>
-                <div className="fieldrow">
-                  <span>Service / year</span>
-                  <Money
-                    caption="Yearly service"
-                    amount={q.expenses}
-                    items={[
-                      "busHour",
-                      "toll",
-                      ...(q.railGrant
-                        ? ["trainHour" as const, "track" as const]
-                        : []),
-                    ]}
-                    detail={q.rows
-                      .map((r) => r.line.name + " " + currency(r.service.total))
-                      .join(" · ")}
-                  />
-                </div>
-                <div className="fieldrow">
-                  <span>{q.net.toLocaleString()} new rides / year</span>
-                  <Money
-                    amount={q.revenue}
-                    caption="Forecast fares"
-                    items={["fare"]}
-                    detail={
-                      q.net.toLocaleString() +
-                      " incremental trips × " +
-                      currency(g.fare)
-                    }
-                  />
-                </div>
                 <div
                   className={q.balance < 0 ? "fieldrow warning" : "fieldrow"}
                 >
-                  <span>Forecast balance</span>
+                  <span>
+                    {q.balance < 0
+                      ? "Yearly shortfall"
+                      : "Left after service / year"}
+                  </span>
                   <Money
                     amount={q.balance}
                     caption="Forecast operating balance"
@@ -595,7 +663,7 @@ export function Plan({ game: g, update }: GameProps) {
             ) : (
               q.balance < 0 && (
                 <p className="warning">
-                  Projected deficit. Three in a row end your career.
+                  Try fewer buses per hour to lower costs.
                 </p>
               )
             )}

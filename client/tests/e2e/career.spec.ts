@@ -40,7 +40,7 @@ test("first-year guide and priced decisions work on a phone with reduced motion"
   const button = (name: string | RegExp) => page.getByRole("button", { name });
   await button("New career").click();
   await button(/Add Confederation/).press("Enter");
-  await expect(page.locator("details[open] summary")).toBeFocused();
+  await expect(page.locator("details.line[open] > summary")).toBeFocused();
   await button("Skip tutorial").press("Enter");
   await page.getByTitle("Unit price · Details").press("Enter");
   await expect(page.getByRole("dialog")).toContainText("Highway coach");
