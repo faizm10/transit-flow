@@ -66,6 +66,7 @@ export default function MapPage() {
   const [unsaved, setUnsaved] = useState<string[]>([]);
   const [leaving, setLeaving] = useState(false);
   const [exit, setExit] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
   const blocked =
     unsaved.length > 0 &&
     !leaving &&
@@ -73,6 +74,7 @@ export default function MapPage() {
     modeIn(requested) !== "build";
   if (!blocked && shown !== requested) {
     setShown(requested);
+    if (modeIn(shown) !== modeIn(requested)) setCollapsed(false);
     if (leaving) setLeaving(false);
   }
 
@@ -93,7 +95,10 @@ export default function MapPage() {
     );
   }, []);
   const allowLeave = useCallback(() => setLeaving(true), []);
-  const shell = useMemo(() => ({ report, allowLeave }), [report, allowLeave]);
+  const shell = useMemo(
+    () => ({ report, allowLeave, collapsed, setCollapsed }),
+    [report, allowLeave, collapsed],
+  );
 
   const hasUnsaved = unsaved.length > 0;
   useEffect(() => {
@@ -116,6 +121,7 @@ export default function MapPage() {
     if (active === "design" && step !== active && hasUnsaved)
       setExit(links[step]);
     else if (step !== active) router.push(links[step]);
+    else if (collapsed) setCollapsed(false);
     else if (step !== "career") {
       panelClosed.current = true;
       router.replace("/map");
@@ -154,7 +160,10 @@ export default function MapPage() {
   };
   return (
     <ShellContext.Provider value={shell}>
-      <main className="one-map marketing-shell" onClickCapture={guardLinks}>
+      <main
+        className={`one-map marketing-shell${collapsed ? " panel-hidden" : ""}`}
+        onClickCapture={guardLinks}
+      >
         <MapHeader {...nav} />
         {mode === "career" ? (
           <CareerGame />

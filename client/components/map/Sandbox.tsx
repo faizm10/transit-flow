@@ -15,6 +15,7 @@ import ScheduleModal from "@/components/panels/ScheduleModal";
 import TestRouteModal from "@/components/panels/TestRouteModal";
 import TestPanel from "@/components/panels/TestPanel";
 import MapCameraControls from "@/components/map/MapCameraControls";
+import PanelToggle from "@/components/map/PanelToggle";
 import { useShell, useUnsaved } from "@/components/map/shellContext";
 import NetworkImpactModal from "@/components/panels/NetworkImpactModal";
 import JourneyTestMapBar from "@/components/overlays/JourneyTestMapBar";
@@ -126,7 +127,7 @@ export default function Sandbox({
 }: SandboxProps) {
   const router = useRouter();
   const searchParams = useMemo(() => new URLSearchParams(query), [query]);
-  const { allowLeave } = useShell();
+  const { allowLeave, collapsed, setCollapsed } = useShell();
 
   const mapRef = useRef<MapHandle | null>(null);
   /** The docked side panel. Simulation and Gap Finder render into it. */
@@ -304,11 +305,12 @@ export default function Sandbox({
       const qs = p.toString();
       const href = qs ? `/map?${qs}` : "/map";
       const from = searchParams.get("mode");
+      if (updates.mode) setCollapsed(false);
       // Moving between panels is a step Back can undo. Other changes are not.
       if (updates.mode && from && updates.mode !== from) router.push(href, { scroll: false });
       else router.replace(href, { scroll: false });
     },
-    [router, searchParams]
+    [router, searchParams, setCollapsed]
   );
 
 
@@ -1072,6 +1074,7 @@ export default function Sandbox({
         onError={setMapError}
       />
       {cameraMap && <MapCameraControls map={cameraMap} />}
+      <PanelToggle onOpen={docked ? undefined : () => handleModeToggle("browse")} />
 
       {/* ── Map loading / failure ───────────────────────────────────────── */}
       {mapError ? (
@@ -1097,7 +1100,7 @@ export default function Sandbox({
 
       {!isDrawing && (
         <ServiceStatusPill
-          className={panelOpen ? "max-md:hidden" : undefined}
+          className={panelOpen && !collapsed ? "max-md:hidden" : undefined}
           data={serviceAlerts}
           loaded={serviceAlertsLoaded}
           canToggle={railAlerts.length > 0}
@@ -1124,6 +1127,7 @@ export default function Sandbox({
           dock={dock}
           onOpenChange={(open) => {
             setGapOpen(open);
+            if (open) setCollapsed(false);
             if (open && panelOpen) {
               panelClosed.current = true;
               patchSearch({ mode: null, design: null, goRoute: null, entry: null });

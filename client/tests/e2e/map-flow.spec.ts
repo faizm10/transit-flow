@@ -361,3 +361,30 @@ test("leaving Design asks before discarding an unsaved route", async ({ page }) 
   await ask.getByRole("button", { name: "Discard" }).click();
   await expect(page.getByRole("heading", { name: "Career mode" })).toBeVisible();
 });
+
+test("the side panel hides to show the whole map and keeps a draft", async ({ page }) => {
+  await mockDesignStops(page);
+  await page.goto("/map?mode=build&design=new");
+  await page.getByRole("button", { name: /Bus route/ }).click();
+  await page.getByRole("textbox", { name: "Search stops…" }).fill("Alpha");
+  await page.getByRole("button", { name: "Alpha GO", exact: true }).click();
+  const stop = page.getByRole("button", { name: "Remove Alpha GO" });
+  const hide = page.getByRole("button", { name: "Hide panel" });
+  const show = page.getByRole("button", { name: "Show panel" });
+
+  await hide.click();
+  await expect(stop).toBeHidden();
+  const canvas = await page.locator(".canvas").boundingBox();
+  expect(canvas?.width).toBe(page.viewportSize()?.width);
+  await show.press("Enter");
+  await expect(stop).toBeVisible();
+
+  // Career has the same button, and changing tabs brings the panel back.
+  await page.goto("/map?mode=career");
+  const title = page.getByRole("heading", { name: "Career mode" });
+  await expect(title).toBeVisible();
+  await hide.click();
+  await expect(title).toBeHidden();
+  await steps(page).getByRole("button", { name: "Test" }).click();
+  await expect(page.getByRole("heading", { name: "Test your route" })).toBeVisible();
+});

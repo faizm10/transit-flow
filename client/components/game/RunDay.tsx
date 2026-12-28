@@ -23,6 +23,7 @@ import { Conditions } from "@/components/overlays/Conditions";
 import { useTransitSound } from "@/hooks/useTransitSound";
 import { Tutorial } from "./Tutorial";
 import Network from "./Network";
+import { useShell } from "@/components/map/shellContext";
 import { useStreetMap, useWeekday } from "./CareerMap";
 import { showVehicles } from "./mapLayers";
 import type { GameProps } from "./Plan";
@@ -30,6 +31,7 @@ import { Money } from "./Money";
 
 export function RunDay({ game: g, update }: GameProps) {
   const surface = useStreetMap();
+  const { setCollapsed } = useShell();
   useEffect(
     () => () => {
       if (surface?.map.getCanvas()?.isConnected)
@@ -100,6 +102,8 @@ export function RunDay({ game: g, update }: GameProps) {
           lastBoard.current = boards;
         }
       }
+      // Decisions and results need the panel.
+      if (t >= stopAt) setCollapsed(false);
       if (t >= endDay) {
         sounds.current.play("milestone");
         update(finish(g, runs));
@@ -113,7 +117,7 @@ export function RunDay({ game: g, update }: GameProps) {
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [go, g, runs, stopAt, speed, paused, update, surface]);
+  }, [go, g, runs, stopAt, speed, paused, update, surface, setCollapsed]);
   const events = runs.day.flatMap((r) =>
     r.engine.incidents.filter(
       (e) => time >= e.start && time < e.start + e.duration,
