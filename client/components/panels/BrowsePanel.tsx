@@ -68,9 +68,8 @@ function tripsLabel(route: EnrichedRoute) {
   return `${n.toLocaleString()}/wk`;
 }
 
-/** Caps list height on large screens; panel shrink-wraps when the list is short. */
-const ROUTE_LIST_BOX =
-  "mt-1 max-h-[min(26rem,calc(100dvh-11rem))] overflow-y-auto";
+/** The panel scrolls, so lists run at full height. */
+const ROUTE_LIST_BOX = "mt-1";
 
 export default function BrowsePanel({
   onRouteSelect,
@@ -354,7 +353,7 @@ export default function BrowsePanel({
       </div>
 
       {query ? (
-        <div className="min-h-0 space-y-3 overflow-y-auto px-3 pb-2" aria-label="Transit search results">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-2" aria-label="Transit search results">
           {exactRouteCode && goResults}
           <StationSearchResults
             key={query}
@@ -373,8 +372,8 @@ export default function BrowsePanel({
           )}
         </div>
       ) : (
-      <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-col overflow-y-auto">
-        <div className="shrink-0 space-y-1 px-3 pb-1 pt-1">
+      <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="sticky top-0 z-10 shrink-0 space-y-1 bg-[var(--landing-bg)] px-3 pb-1 pt-1">
           <TabsList aria-label="Browse transit" className="h-10 w-full rounded-none bg-[var(--landing-wash)] p-1 [&_.astryx-tab-strip]:grid [&_.astryx-tab-strip]:h-full [&_.astryx-tab-strip]:w-full [&_.astryx-tab-strip]:grid-cols-4 [&_.astryx-tab-strip]:gap-1 [&_[data-slot=tabs-trigger]]:rounded-none">
             <TabsTrigger value="trains" label="Train" icon={<Train className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />
             <TabsTrigger value="buses" label="Bus" icon={<Bus className="h-3.5 w-3.5 shrink-0" aria-hidden />} className="justify-center gap-1.5 px-2 text-xs font-medium" />

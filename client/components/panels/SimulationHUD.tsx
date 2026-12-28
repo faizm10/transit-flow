@@ -125,13 +125,9 @@ export default function SimulationHUD({
   const testableRoute = customRoutes.find((route) => selectedRoutes.includes(customRouteSelectionId(route.id)));
   const selectedHasBus = selectedRoutes.some((route) => /^\d/.test(route))
     || customRoutes.some((route) => route.type === "bus" && selectedRoutes.includes(customRouteSelectionId(route.id)));
-  // "dock" anchors to the same corner and top offset as the Explore and Design
-  // panels. Simulate used to open bottom-right while everything else opened
-  // top-left, so every mode switch cost a moment of hunting for the panel.
-  // The card keeps its own width — the setup form and the playback scrubber
-  // need more room than the 288px route dock — but it starts in the same place.
+  // "dock" fills the side panel that Explore, Design and Test also use.
   const baseShellClass = placement === "dock"
-    ? "absolute left-4 top-20 z-30 max-w-[calc(100vw-2rem)] max-md:inset-x-2 max-md:top-auto max-md:max-w-none max-md:bottom-[calc(3.75rem+env(safe-area-inset-bottom)+0.5rem)]"
+    ? "docked h-full overflow-y-auto"
     : placement === "bottom-right"
       ? "absolute bottom-4 left-4 right-4 z-30 sm:left-auto sm:right-4 sm:bottom-6"
       : "absolute bottom-6 left-1/2 -translate-x-1/2 z-30";
@@ -152,8 +148,8 @@ export default function SimulationHUD({
     const endWindow = formatEndWindow(startHour);
 
     return (
-      <div className={`${baseShellClass} w-[min(480px,calc(100vw-32px))] ${placement === "bottom-right" ? "w-auto sm:w-[min(480px,calc(100vw-32px))]" : ""}`}>
-        <Card padding={4} className="max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-md">
+      <div className={`${baseShellClass} ${placement === "dock" ? "" : "w-[min(480px,calc(100vw-32px))]"} ${placement === "bottom-right" ? "w-auto sm:w-[min(480px,calc(100vw-32px))]" : ""}`}>
+        <Card padding={4} className={placement === "dock" ? undefined : "max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-md"}>
           <div className="flex items-center gap-3 mb-3">
             <Train className={`size-5 shrink-0 ${noServiceOnDate ? "text-[var(--landing-amber)]" : "text-[var(--landing-accent)]"}`} />
             <div>
@@ -283,8 +279,8 @@ export default function SimulationHUD({
 
   // ── Active playback HUD ───────────────────────────────────────────────────
   return (
-    <div className={`${baseShellClass} w-[min(500px,calc(100vw-24px))] ${placement === "bottom-right" ? `w-auto ${cardWidthClass}` : ""}`}>
-      <Card padding={3} className="max-h-[63dvh] overflow-y-auto shadow-md">
+    <div className={`${baseShellClass} ${placement === "dock" ? "" : "w-[min(500px,calc(100vw-24px))]"} ${placement === "bottom-right" ? `w-auto ${cardWidthClass}` : ""}`}>
+      <Card padding={3} className={placement === "dock" ? undefined : "max-h-[63dvh] overflow-y-auto shadow-md"}>
         {/* Row 1: routes · clock · controls */}
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -327,7 +323,7 @@ export default function SimulationHUD({
           </BottomSheet>
 
           <div className="min-w-0 flex-1 text-center">
-            <p className="font-[family-name:var(--landing-mono)] whitespace-nowrap text-xl max-sm:text-sm font-medium leading-none text-[var(--landing-ink)] tabular-nums">
+            <p className="font-[family-name:var(--landing-mono)] whitespace-nowrap text-sm font-medium leading-none text-[var(--landing-ink)] tabular-nums">
               {formatSimTime(currentTime)}
             </p>
           </div>

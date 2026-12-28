@@ -4,7 +4,6 @@ import HeaderUserSection from "./HeaderUserSection";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 
 const NAV = [
-  { label: "Play", href: "/play" },
   { label: "Map", href: "/map" },
   { label: "Alerts", href: "/service-updates" },
   { label: "Blog", href: "/blog" },

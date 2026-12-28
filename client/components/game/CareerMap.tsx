@@ -14,13 +14,26 @@ import { dayType } from "@/lib/game/calendar";
 import type { StartingNetwork } from "@/lib/game/career";
 import type { Weekday } from "@/lib/game/weekday";
 import {
+  baseStyle,
+  isDark,
+  saveCamera,
+  savedCamera,
+  tintWater,
+} from "@/lib/mapView";
+import {
   installLayers,
   showExisting,
   showTtc,
   type TtcRoute,
 } from "./mapLayers";
 
-type Surface = { map: StreetMap; Marker: typeof Marker; Popup: typeof Popup };
+type Surface = {
+  map: StreetMap;
+  Marker: typeof Marker;
+  Popup: typeof Popup;
+  /** The view came from the sandbox. */
+  kept: boolean;
+};
 const MapContext = createContext<Surface | null>(null);
 const Timetable = createContext<Weekday | null>(null);
 export const useStreetMap = () => useContext(MapContext);
@@ -106,6 +119,7 @@ export function CareerMap({
     let map: StreetMap | undefined;
     let theme: MutationObserver | undefined;
     let styleReady = false;
+    let started = false;
     let timeout: number;
     function unavailable() {
       if (disposed) return;
@@ -116,17 +130,14 @@ export function CareerMap({
       const { default: gl } = await import("mapbox-gl");
       if (disposed) return;
       const root = document.documentElement;
-      let dark = root.classList.contains("dark");
-      const style = () =>
-        dark
-          ? "mapbox://styles/mapbox/dark-v11"
-          : "mapbox://styles/mapbox/light-v11";
+      let dark = isDark();
+      const camera = savedCamera();
       const instance = new gl.Map({
         container: element!,
         accessToken: token,
-        style: style(),
-        center: [-79.58, 43.62],
-        zoom: 8.5,
+        style: baseStyle(dark),
+        center: camera?.center ?? [-79.58, 43.62],
+        zoom: camera?.zoom ?? 8.5,
         minZoom: 5,
         maxZoom: 18,
         attributionControl: false,
@@ -155,23 +166,28 @@ export function CareerMap({
       instance.on("style.load", () => {
         if (disposed) return;
         styleReady = true;
-        if (!dark && instance.getLayer("water"))
-          instance.setPaintProperty("water", "fill-color", "#a7c7ca");
+        started = true;
+        tintWater(instance, dark);
         installLayers(instance, dark);
         window.clearTimeout(timeout);
         setFailed(false);
-        setSurface({ map: instance, Marker: gl.Marker, Popup: gl.Popup });
+        setSurface({
+          map: instance,
+          Marker: gl.Marker,
+          Popup: gl.Popup,
+          kept: camera !== null,
+        });
       });
       instance.on("webglcontextlost", unavailable);
       theme = new MutationObserver(() => {
-        const next = root.classList.contains("dark");
+        const next = isDark();
         if (next === dark) return;
         dark = next;
         styleReady = false;
         setSurface(null);
         window.clearTimeout(timeout);
         timeout = window.setTimeout(unavailable, 15000);
-        instance.setStyle(style(), {
+        instance.setStyle(baseStyle(dark), {
           diff: false,
           localFontFamily: undefined,
           localIdeographFontFamily: undefined,
@@ -185,6 +201,7 @@ export function CareerMap({
       disposed = true;
       window.clearTimeout(timeout);
       theme?.disconnect();
+      if (map && started) saveCamera(map);
       map?.remove();
     };
   }, [attempt]);

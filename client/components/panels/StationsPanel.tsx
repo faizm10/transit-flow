@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useUnsaved } from "@/components/map/shellContext";
 import { MapPin, Train, Bus, ArrowLeftRight, Plus, Pencil, Trash2, X } from "lucide-react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -57,6 +58,7 @@ export default function StationsPanel({
   const [editName, setEditName] = useState("");
   const [editCode, setEditCode] = useState("");
   const [editType, setEditType] = useState<CustomStation["type"]>("train");
+  useUnsaved("stations", pendingStation !== null || editingId !== null);
 
   function startPlacing() {
     setPlacingMode(true);

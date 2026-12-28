@@ -3,7 +3,8 @@
   --edge: 1px solid var(--landing-border);
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
   font-size: 15px;
   line-height: 1.42;
@@ -38,7 +39,7 @@
   letter-spacing: -0.025em;
   margin: 16px 0 8px;
 }
-.game a:not(.brand),
+.game a,
 .game .plain,
 .game .amount {
   text-decoration: underline;
@@ -50,9 +51,7 @@
   font-weight: 600;
   padding: 9px 0;
 }
-.game .mast,
-.game .brand,
-.game .tools,
+.game .status,
 .game .metrics,
 .game .fieldrow,
 .game .primary,
@@ -62,24 +61,14 @@
   gap: 10px;
   justify-content: space-between;
 }
-.game .mast {
+.game .status {
   padding: 4px 16px;
   border-bottom: var(--edge);
-  z-index: 4;
   background: var(--landing-bg);
 }
-.game .brand {
-  font-size: 19px;
-  font-weight: 650;
-  letter-spacing: -0.04em;
-}
-.game .brand svg {
-  background: var(--landing-accent);
-  color: var(--landing-bg);
-  width: 30px;
-  height: 30px;
-  padding: 5px;
-  border-radius: 4px;
+.game .status > button {
+  font-weight: 600;
+  padding: 8px 0;
 }
 .game .metrics {
   flex: 1;
@@ -251,9 +240,6 @@
 .game .desk footer > button:last-child {
   margin-top: 8px;
 }
-.game .intro {
-  grid-template-columns: clamp(390px, 32vw, 520px) 1fr;
-}
 .game .intro .network,
 .game .intro .fit-routes {
   grid-column: 2;
@@ -263,7 +249,7 @@
   grid-row: 1;
   border-left: none;
   border-right: var(--edge);
-  padding: clamp(22px, 3vw, 48px);
+  padding: clamp(22px, 2.4vw, 40px);
   justify-content: safe center;
 }
 .game .welcome h1 {
@@ -548,15 +534,8 @@
   margin-top: 8px;
 }
 @media (max-width: 800px) {
-  .game .mast {
-    padding: 5px 12px;
-    flex-wrap: wrap;
-    gap: 2px;
-  }
-  .game .metrics {
-    order: 3;
-    flex: 0 0 100%;
-    justify-content: space-between;
+  .game .status {
+    padding: 4px 12px;
   }
   .game .metrics small {
     font-size: 9px;
@@ -566,11 +545,7 @@
   .game .metrics .amount {
     font-size: 13px;
   }
-  .game .brand {
-    font-size: 17px;
-  }
-  .game .board,
-  .game .intro {
+  .game .board {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: clamp(125px, 29dvh, 300px) minmax(0, 1fr);
   }
@@ -630,9 +605,6 @@
 @media (max-height: 600px) and (max-width: 800px) {
   .game .board {
     grid-template-rows: 94px minmax(0, 1fr);
-  }
-  .game .mast .brand {
-    font-size: 14px;
   }
   .game .desk footer {
     max-height: 38%;
@@ -773,28 +745,6 @@
   padding: 0 5px;
 }
 
-.game.marketing-shell {
-  --landing-bg: #faf7f0;
-  --landing-ink: #38332f;
-  --landing-wash: #f0ebe3;
-  --landing-border: #d9d2c9;
-  --landing-accent: #9b3450;
-  --selection: #f8e2e4;
-  --plot: #ce506e;
-  border-top: 4px solid #364159;
-  color: var(--landing-ink);
-  background: var(--landing-bg);
-}
-.dark .game.marketing-shell {
-  --landing-bg: #212631;
-  --landing-ink: #faf3e7;
-  --landing-wash: #2e3441;
-  --landing-border: #494c58;
-  --landing-accent: #ff9eb6;
-  --selection: #51333f;
-  --plot: #ff90ac;
-  border-color: var(--plot);
-}
 .game .desk-title,
 .game .office-tools,
 .game .ledger > div,

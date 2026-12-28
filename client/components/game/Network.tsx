@@ -16,6 +16,8 @@ interface NetworkProps {
   zones?: Zone[];
   metric?: Metric;
   drawing?: boolean;
+  /** Keep a view carried over from the sandbox instead of fitting the region. */
+  hold?: boolean;
   available?: GapEndpoint[];
   onPlace?: (lat: number, lon: number) => void;
   picks?: GapEndpoint[];
@@ -34,6 +36,7 @@ export default function Network({
   zones,
   metric = "Off",
   drawing = false,
+  hold = false,
   available = busStops,
   onPlace,
   picks = noPicks,
@@ -99,15 +102,16 @@ export default function Network({
     },
     [surface],
   );
+  const held = hold && surface?.kept;
   useEffect(() => {
-    if (!drawing || !onPlace) fit(true);
-  }, [fit, frame, path, drawing, onPlace]);
+    if (!held && (!drawing || !onPlace)) fit(true);
+  }, [fit, frame, path, drawing, onPlace, held]);
   useEffect(() => {
-    if (!surface) return;
+    if (!surface || held) return;
     const observer = new ResizeObserver(() => fit(false));
     observer.observe(surface.map.getContainer());
     return () => observer.disconnect();
-  }, [fit, surface]);
+  }, [fit, surface, held]);
   useEffect(() => {
     if (surface)
       showRoutes(surface.map, visible, preview, drawing, picks, path);

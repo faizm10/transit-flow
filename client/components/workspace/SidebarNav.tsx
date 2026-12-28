@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
-  Gamepad2,
   Database,
   Map as MapIcon,
   Radio,
@@ -38,7 +37,6 @@ interface NavItem {
 const PRIMARY_NAV: NavItem[] = [
   { href: "/datasets", label: "Datasets", icon: Database, matchNested: true },
   { href: "/map", label: "Map", icon: MapIcon },
-  { href: "/play", label: "Play", icon: Gamepad2 },
   { href: "/community", label: "Community", icon: Users, matchNested: true },
   { href: "/service-updates", label: "Service updates", icon: Radio },
 ];

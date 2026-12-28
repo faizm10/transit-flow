@@ -1,8 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useState, useCallback, useRef } from "react";
-import { TrainFront, ArrowRight } from "lucide-react";
-import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { ArrowRight } from "lucide-react";
+import "./career.css";
 import {
   newCareer,
   totalRiders,
@@ -75,13 +74,9 @@ export default function CareerGame() {
     }
   }, [g?.phase]);
   return (
-    <main className="game marketing-shell">
-      <header className="mast">
-        <Link className="brand" href="/">
-          <TrainFront size={21} />
-          TransitFlow
-        </Link>
-        {g && (
+    <div className="game">
+      {g && (
+        <div className="status" role="group" aria-label="Career status">
           <div className="metrics">
             <div>
               <small>Day {g.day}</small>
@@ -113,16 +108,9 @@ export default function CareerGame() {
               </strong>
             </div>
           </div>
-        )}
-        <div className="tools">
-          {g ? (
-            <button onClick={() => setMenu(true)}>Menu</button>
-          ) : (
-            <Link href="/map">Sandbox ↗</Link>
-          )}
-          <AnimatedThemeToggler className="inline-flex items-center justify-center size-9 [&_svg]:size-4" />
+          <button onClick={() => setMenu(true)}>Menu</button>
         </div>
-      </header>
+      )}
       {notice && (
         <div className="warning" role="status">
           {notice}
@@ -136,7 +124,7 @@ export default function CareerGame() {
         >
           {!g ? (
             <>
-              <Network lines={[]} />
+              <Network lines={[]} hold />
               <section className="welcome">
                 <div className="eyebrow">Greater Toronto & Hamilton</div>
                 <h1>Career mode</h1>
@@ -252,6 +240,6 @@ export default function CareerGame() {
           )}
         </CareerMap>
       </div>
-    </main>
+    </div>
   );
 }
