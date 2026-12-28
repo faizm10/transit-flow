@@ -7,11 +7,16 @@ interface Shell {
   report: (source: string, unsaved: boolean) => void;
   /** Skip the next "discard changes?" question, for example after saving. */
   allowLeave: () => void;
+  /** The side panel is hidden to show the whole map. */
+  collapsed: boolean;
+  setCollapsed: (collapsed: boolean) => void;
 }
 
 export const ShellContext = createContext<Shell>({
   report: () => {},
   allowLeave: () => {},
+  collapsed: false,
+  setCollapsed: () => {},
 });
 export const useShell = () => useContext(ShellContext);
 

@@ -17,6 +17,7 @@ import Network from "./Network";
 import { CareerMap } from "./CareerMap";
 import { Money } from "./Money";
 import { Results } from "./Results";
+import { useShell } from "@/components/map/shellContext";
 
 export default function CareerGame() {
   const [save, setSave] = useState<Career | null>(null);
@@ -63,6 +64,7 @@ export default function CareerGame() {
     setConfirm(false);
   }
   const g = menu ? null : save;
+  const { setCollapsed } = useShell();
   const board = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!g?.phase) return;
@@ -108,7 +110,14 @@ export default function CareerGame() {
               </strong>
             </div>
           </div>
-          <button onClick={() => setMenu(true)}>Menu</button>
+          <button
+            onClick={() => {
+              setMenu(true);
+              setCollapsed(false);
+            }}
+          >
+            Menu
+          </button>
         </div>
       )}
       {notice && (

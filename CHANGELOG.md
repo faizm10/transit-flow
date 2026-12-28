@@ -77,6 +77,8 @@ Notable changes to TransitFlow. The format follows
   the same header, side panel, colours and base map. The map keeps its position
   when you switch, Back moves between tabs, and Design asks before discarding
   unsaved work. `/play` redirects to the Career tab.
+- **Hide the side panel** with the arrow on its edge to see the whole map in any
+  tab. Drafts stay as you left them, and the panel returns when it is needed.
 
 - **Career map** uses real Mapbox streets and GO rail shapes. Select stops
   on the map or in the list. Custom routes follow Mapbox Directions when available.

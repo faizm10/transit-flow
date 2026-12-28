@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { Map as StreetMap, Marker, Popup } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import PanelToggle from "@/components/map/PanelToggle";
 import { dayType } from "@/lib/game/calendar";
 import type { StartingNetwork } from "@/lib/game/career";
 import type { Weekday } from "@/lib/game/weekday";
@@ -118,6 +119,7 @@ export function CareerMap({
     let disposed = false;
     let map: StreetMap | undefined;
     let theme: MutationObserver | undefined;
+    let resize: ResizeObserver | undefined;
     let styleReady = false;
     let started = false;
     let timeout: number;
@@ -194,6 +196,9 @@ export function CareerMap({
         });
       });
       theme.observe(root, { attributes: true, attributeFilter: ["class"] });
+      // Hiding the side panel changes the map's width.
+      resize = new ResizeObserver(() => instance.resize());
+      resize.observe(instance.getContainer());
     }
     timeout = window.setTimeout(unavailable, 15000);
     start().catch(unavailable);
@@ -201,6 +206,7 @@ export function CareerMap({
       disposed = true;
       window.clearTimeout(timeout);
       theme?.disconnect();
+      resize?.disconnect();
       if (map && started) saveCamera(map);
       map?.remove();
     };
@@ -214,6 +220,7 @@ export function CareerMap({
         role="region"
       >
         <div className="street-map" ref={container} />
+        <PanelToggle />
         {surface && network === "go" && !day && missing && (
           <p className="map-note" role="status">
             GO timetable unavailable. Your own lines still work.
