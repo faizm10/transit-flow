@@ -7,6 +7,17 @@ export interface Weekday {
   lines: Record<string, { route: string; type: 2 | 3; path: Coord[] }>;
   trips: [string, Visit[]][];
 }
+/** The timetable without trips on the given paths. */
+export function withoutLines(day: Weekday, paths: Set<string>): Weekday {
+  if (!paths.size) return day;
+  return {
+    ...day,
+    lines: Object.fromEntries(
+      Object.entries(day.lines).filter(([id]) => !paths.has(id)),
+    ),
+    trips: day.trips.filter(([id]) => !paths.has(id)),
+  };
+}
 export interface ScheduledVehicle {
   pos: Coord;
   bearing: number;

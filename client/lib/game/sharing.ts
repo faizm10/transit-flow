@@ -1,6 +1,7 @@
 import { haversineM } from "../journey/network";
 import type { GapEndpoint } from "../networkGaps";
 import type { Service } from "./economy";
+import { goLines, goService } from "./goLines";
 
 // Match the residential catchments used by customLine, in kilometres.
 export const reach = (s: Service) => (s.vehicle === "rail" ? 2 : 1);
@@ -58,13 +59,28 @@ export function sharedFrequency(
   const rivals: string[] = [];
   const pairs = (line.stops.length * (line.stops.length - 1)) / 2;
   const departures = new Array<number>(pairs).fill(1 / line.headway);
-  for (const other of lines) {
+  // A GO line already splits its riders with the rest of GO's network.
+  const others = line.go
+    ? [
+        ...lines,
+        ...goLines
+          .filter(({ route }) => !lines.some((s) => s.go === route))
+          .map(({ route }) => goService(route)),
+      ]
+    : lines;
+  for (const other of others) {
     if (other.id === line.id) continue;
     const overlap = pairOverlap(line, other);
+    // To a new line, count only what the player added to GO's service.
+    const base = other.go && !line.go ? goService(other.go) : null;
+    const before = base && pairOverlap(line, base);
     let total = 0;
     for (let i = 0; i < pairs; i++) {
-      departures[i] += overlap[i] / other.headway;
-      total += overlap[i];
+      const rate = overlap[i] / other.headway;
+      const added =
+        base && before ? Math.max(0, rate - before[i] / base.headway) : rate;
+      departures[i] += added;
+      if (added > 0) total += overlap[i];
     }
     if (total / pairs >= 0.1) rivals.push(other.name);
   }

@@ -2,10 +2,13 @@ import type { GapEndpoint, NetworkGap } from "../networkGaps";
 import { haversineM } from "../journey/network";
 import type { VehicleType } from "../operations";
 import { costs } from "./costs";
+import { goService, onGoTrack } from "./goLines";
 import { placed } from "./places";
 
 export interface Service {
   id: string;
+  /** The GO route this line changes. GO still pays for its own service. */
+  go?: string;
   name: string;
   stops: GapEndpoint[];
   legSeconds?: number[];
@@ -114,6 +117,30 @@ export function serviceCost(s: Service) {
   );
   return { hours, labour, access, total: labour + access };
 }
+// GO funds its own service. The player pays for anything beyond it on a line
+// they change, and any savings stay with GO.
+export function addedCost(s: Service) {
+  const cost = serviceCost(s);
+  if (!s.go) return cost;
+  const base = serviceCost(goService(s.go));
+  const labour = Math.max(0, cost.labour - base.labour);
+  const access = Math.max(0, cost.access - base.access);
+  return {
+    hours: Math.max(0, cost.hours - base.hours),
+    labour,
+    access,
+    total: labour + access,
+  };
+}
+// Vehicles beyond those GO already runs on the line.
+export function addedFleet(s: Service) {
+  const { total } = fleetNeeded(s);
+  if (!s.go) return total;
+  const base = goService(s.go);
+  return s.vehicle === base.vehicle
+    ? Math.max(0, total - fleetNeeded(base).total)
+    : total;
+}
 // What a train line still needs before it can open. GO's own stations are
 // already there. Anything built stays with the player and can be shared.
 export function construction(services: Service[], owned: Assets) {
@@ -125,7 +152,7 @@ export function construction(services: Service[], owned: Assets) {
     s.stops.forEach((stop, i) => {
       if (placed(stop) && !stations.includes(stop.code))
         stations.push(stop.code);
-      if (!i) return;
+      if (!i || (s.go && onGoTrack(s.go, s.stops[i - 1], stop))) return;
       const segment = [s.stops[i - 1].code, stop.code].sort().join(":");
       if (track.includes(segment)) return;
       track.push(segment);
@@ -158,7 +185,7 @@ export function investment(services: Service[], owned: Assets) {
   const needed = { coach: 0, double: 0, rail: 0 };
   let upgrades = 0;
   for (const s of services) {
-    needed[s.vehicle] += fleetNeeded(s).total;
+    needed[s.vehicle] += addedFleet(s);
     if (s.terminal && !assets.terminals.includes(s.id)) {
       assets.terminals.push(s.id);
       upgrades += costs.terminal.value;

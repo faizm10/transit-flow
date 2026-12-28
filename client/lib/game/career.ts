@@ -8,6 +8,7 @@ import { commute } from "./commute";
 import { costs } from "./costs";
 import { anniversary, dayType, serviceDate } from "./calendar";
 import {
+  addedCost,
   departures,
   existingAssets,
   fleetNeeded,
@@ -15,11 +16,11 @@ import {
   investment,
   retention,
   ridership,
-  serviceCost,
   validFrequency,
   type Assets,
   type Service,
 } from "./economy";
+import { comparableMinutes, goLines, goService } from "./goLines";
 import { palette, scheduled } from "./lines";
 import { placed } from "./places";
 import { sharedFrequency } from "./sharing";
@@ -103,51 +104,71 @@ export const startDay = 5.5 * 3600,
   endDay = 24 * 3600;
 
 export function forecasts(game: Career) {
+  return game.lines.map((line) => {
+    const row = forecast(game, line);
+    const service = addedCost(line);
+    const fleet = fleetNeeded(line);
+    if (!line.go)
+      return {
+        ...row,
+        paid: row.gross,
+        // Share of completed rides that pay the player.
+        share: 1,
+        net: incremental(row.gross, row.diversion),
+        service,
+        fleet,
+      };
+    // GO keeps the fares its own service would earn today.
+    const extra = row.gross - forecast(game, goService(line.go)).gross;
+    const share = extra / Math.max(1, row.gross);
+    return { ...row, paid: extra, share, net: extra, service, fleet };
+  });
+}
+function forecast(game: Career, line: Service) {
   const reliability = (game.history.at(-1)?.reliability ?? 95) / 100;
   const weekend = dayType(game.day) !== "weekday";
-  return game.lines.map((line) => {
-    const empty = game.network === "empty";
-    const diversion = empty ? 0 : line.diversion;
-    const baseline = empty ? { ...line, comparison: null, transfers: 0 } : line;
-    // Commuter markets count people. Free placement uses a daily trip rate.
-    const tripsPerPerson =
-      line.vehicle === "rail" || line.stops.some(placed) ? 1 : 2;
-    const alone = sharedFrequency(line, game.lines);
-    const { rivals } = alone;
-    let { frequency } = alone;
-    let ttc = null;
-    if (game.ttc) {
-      frequency = sharedFrequency(
-        line,
-        game.lines,
-        ttcDepartures(line, game.day),
-      ).frequency;
-      const share = 1 - frequency / alone.frequency;
-      if (share >= 0.05) ttc = { share, routes: ttcRivals(line) };
-    }
-    const demand = Math.round(
-      ridership(baseline, game.fare, reliability, game.trust, frequency) *
-        tripsPerPerson *
-        (weekend ? 0.75 : 1),
-    );
-    const spec = fleet[line.vehicle];
-    const capacity = (spec.seats + spec.standing) * departures(line);
-    const gross = Math.min(
-      capacity,
-      Math.round(demand * Math.min(1, 90 / line.headway)),
-    );
-    return {
+  const empty = game.network === "empty";
+  const diversion = empty ? 0 : line.diversion;
+  const baseline = empty
+    ? { ...line, comparison: null, transfers: 0 }
+    : line.go
+      ? { ...line, minutes: comparableMinutes(line) }
+      : line;
+  // Commuter markets count people. Free placement uses a daily trip rate.
+  const tripsPerPerson =
+    line.go || line.vehicle === "rail" || line.stops.some(placed) ? 1 : 2;
+  const alone = sharedFrequency(line, game.lines);
+  const { rivals } = alone;
+  let { frequency } = alone;
+  let ttc = null;
+  if (game.ttc) {
+    frequency = sharedFrequency(
       line,
-      diversion,
-      demand,
-      rivals,
-      ttc,
-      gross,
-      net: incremental(gross, diversion),
-      service: serviceCost(line),
-      fleet: fleetNeeded(line),
-    };
-  });
+      game.lines,
+      ttcDepartures(line, game.day),
+    ).frequency;
+    const share = 1 - frequency / alone.frequency;
+    if (share >= 0.05) ttc = { share, routes: ttcRivals(line) };
+  }
+  const demand = Math.round(
+    ridership(baseline, game.fare, reliability, game.trust, frequency) *
+      tripsPerPerson *
+      (weekend ? 0.75 : 1),
+  );
+  const spec = fleet[line.vehicle];
+  const capacity = (spec.seats + spec.standing) * departures(line);
+  const gross = Math.min(
+    capacity,
+    Math.round(demand * Math.min(1, 90 / line.headway)),
+  );
+  return {
+    line,
+    diversion,
+    demand,
+    rivals,
+    ttc,
+    gross,
+  };
 }
 export function quote(g: Career) {
   const rows = forecasts(g);
@@ -157,7 +178,7 @@ export function quote(g: Career) {
     capital.rental,
   );
   const net = rows.reduce((sum, r) => sum + r.net, 0);
-  const gross = rows.reduce((sum, r) => sum + r.gross, 0);
+  const gross = rows.reduce((sum, r) => sum + r.paid, 0);
   const revenue = Math.round(gross * g.fare);
   return {
     rows,
@@ -256,7 +277,7 @@ export function prepareDay(g: Career) {
   const weather = 0.85 + random() * 0.3;
   const decisions = decisionsFor(g);
   const weekend = dayType(g.day) !== "weekday";
-  const day = forecasts(g).map(({ line, demand, diversion }, i) => {
+  const day = forecasts(g).map(({ line, demand, diversion, share }, i) => {
     const trips = timetable(line, palette[i % palette.length]);
     const events: Incident[] = [];
     decisions.forEach((d, j) => {
@@ -284,7 +305,7 @@ export function prepareDay(g: Career) {
       hourly: { [line.name]: (demand * weather) / 32 },
       vehicles: { [line.name]: line.vehicle },
     });
-    return { line, engine, diversion };
+    return { line, engine, diversion, share };
   });
   return {
     day,
@@ -300,15 +321,18 @@ export function finish(g: Career, runs = prepareDay(g)): Career {
   runs.advance(Math.max(endDay + 7200, 22 * 3600 + lastRun * 1.1 + 7200));
   let net = 0,
     gross = 0,
+    riders = 0,
     wait = 0,
     peak = 0,
     denied = 0,
     onTime = 0,
     finished = 0;
-  for (const { diversion, engine } of runs.day) {
+  for (const { line, share, diversion, engine } of runs.day) {
     const r = engine.results();
-    net += incremental(r.completed, diversion);
-    gross += r.completed;
+    const paid = Math.round(r.completed * share);
+    net += line.go ? paid : incremental(r.completed, diversion);
+    gross += paid;
+    riders += r.completed;
     wait += r.waitSeconds;
     peak = Math.max(peak, r.peak);
     denied += r.leftBehind;
@@ -321,10 +345,18 @@ export function finish(g: Career, runs = prepareDay(g)): Career {
   const balance = revenue - q.expenses - response;
   const capital = g.capital - q.capital.total + balance;
   const reliability = finished ? (100 * onTime) / finished : 0;
-  const cut = Object.entries(g.lastHeadways).some(
-    ([id, h]) => (g.lines.find((s) => s.id === id)?.headway ?? Infinity) > h,
+  // Riders compare today with yesterday, or with GO's own timetable.
+  const before: Record<string, number> = { ...g.lastHeadways };
+  for (const { go, id } of g.lines)
+    if (go) before[id] ??= goService(go).headway;
+  const restored = new Map(goLines.map((l) => ["go-" + l.route, l.headway]));
+  const cut = Object.entries(before).some(
+    ([id, h]) =>
+      (g.lines.find((s) => s.id === id)?.headway ??
+        restored.get(id) ??
+        Infinity) > h,
   );
-  const minutes = gross ? wait / gross / 60 : 0;
+  const minutes = riders ? wait / riders / 60 : 0;
   const target = Math.max(
     0,
     reliability -
@@ -369,8 +401,10 @@ export function finish(g: Career, runs = prepareDay(g)): Career {
     phase: capital < 0 ? "over" : "results",
     assets: q.capital.assets,
     capital,
-    lifetimeRides: g.lifetimeRides + net,
-    railDays: g.railDays + Number(g.lines.some((l) => l.vehicle === "rail")),
+    lifetimeRides: Math.max(0, g.lifetimeRides + net),
+    // Only new railways count, not trains GO already ran.
+    railDays:
+      g.railDays + Number(g.lines.some((l) => l.vehicle === "rail" && !l.go)),
     trust: retention(reliability / 100, peak, cut),
     lastHeadways: Object.fromEntries(g.lines.map((s) => [s.id, s.headway])),
     history: [...g.history, report].slice(-historyLimit),

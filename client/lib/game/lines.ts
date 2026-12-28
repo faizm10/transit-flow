@@ -1,4 +1,5 @@
-import { place, placed, catchment, trainStations } from "./places";
+import { catchmentDemand } from "./goLines";
+import { place, placed, trainStations } from "./places";
 import type { CustomRoute } from "../gtfs";
 import type { GapEndpoint } from "../networkGaps";
 import gaps from "../../public/gotransit/derived/network_gaps.json";
@@ -34,6 +35,7 @@ export function validStop(stop: GapEndpoint) {
   );
 }
 export function serviceKey(s: Service) {
+  if (s.go) return s.id;
   return (s.vehicle === "rail" ? "train:" : "bus:") + marketId(s.stops);
 }
 
@@ -108,12 +110,8 @@ export function customLine(
     (start && end && start.patterns.some((n) => end.patterns.includes(n)));
   const customArea =
     train || stops.some((s) => placed(s) || stations.has(s.code));
-  const peopleNearby = catchment(stops, train ? 2 : 1);
   const base = customArea
-    ? Math.min(
-        90000,
-        Math.round((train ? 800 : 150) + peopleNearby * (train ? 0.13 : 0.06)),
-      )
+    ? catchmentDemand(stops, train)
     : market
       ? (market.flow * market.shareSum) / 100
       : activityDemand(Math.min(start!.calls, end!.calls));
