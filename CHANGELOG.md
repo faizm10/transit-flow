@@ -7,16 +7,17 @@ Notable changes to TransitFlow. The format follows
 
 ### Added
 
-- **Career mode** at `/play` with a first-year guide, two funding levels,
-  local autosave, bus planning and upgrades, weekday decisions, annual
-  reports, rail construction, a ten-year grade and endless play.
-- **Create line** on the career street map. Name a service, search or tap
-  603 GO bus locations, arrange stops, choose a frequency and apply for
-  council funding once a year. Suggested routes remain optional.
+- **Career mode** at `/play` with two starting balances, a first-day guide,
+  local autosave, daily profit and cash, incident decisions, a ten-year
+  grade and endless play. Skip finishes one day. Fast-forward simulates
+  7, 30 or 365 days with a separate settlement for each.
+- **Bus and train builders** support free map placement, coordinates,
+  editable stop names, 603 existing bus locations and 71 rail stations.
+  Set 1–240 minutes between departures. Buy buses and rent trainsets.
 - **Starting network** lets players build from scratch or expand the GO
   timetable. Plan up to 25 stops using population, service and estimated
   need layers. Compare fare projections and watch rush-hour slowdowns
-  and directional commutes in the weekday simulation.
+  and directional commutes. Weekend demand and GO timetables change with the date.
 - **Live conditions** for sandbox playback with seeded passengers, boarding
   limits, queues, delays and events. Inspect and follow a vehicle, jump to
   an incident, speed up the day or enable sound.
