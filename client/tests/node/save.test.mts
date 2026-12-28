@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { commute } from "../../lib/game/commute";
 import { needZones, displayZones } from "../../lib/game/need";
 import { scheduledFleet, type Weekday } from "../../lib/game/weekday";
-import { costs } from "../../lib/game/costs";
-import { quote, requestCouncil } from "../../lib/game/career";
+import { place, trainStations } from "../../lib/game/places";
+import { quote } from "../../lib/game/career";
 import assert from "node:assert/strict";
-import { newCareer, begin, finish, nextYear } from "../../lib/game/career";
+import { newCareer, begin, finish, nextDay } from "../../lib/game/career";
 import {
   opportunities,
   busStops,
@@ -19,7 +19,7 @@ const start = newCareer("Relaxed", 52);
 start.lines = [opportunities[2]];
 const run = begin(start),
   report = finish(run);
-for (const g of [start, run, report, nextYear(report)])
+for (const g of [start, run, report, nextDay(report)])
   assert.deepEqual(readCareer(JSON.stringify(g)), g);
 for (const invalid of [
   null,
@@ -32,7 +32,10 @@ for (const invalid of [
   JSON.stringify({ ...report, history: [] }),
   JSON.stringify({ ...report, phase: "ending" }),
   JSON.stringify({ ...report, phase: "over" }),
-  JSON.stringify({ ...run, lines: [rail] }),
+  JSON.stringify({
+    ...run,
+    lines: [{ ...rail, stops: [...rail.stops].reverse() }],
+  }),
   JSON.stringify({
     ...run,
     lines: [
@@ -86,7 +89,7 @@ for (const line of [...opportunities, rail]) {
   );
 }
 
-// Custom routes and grants are saved independently of the five suggestions.
+// Custom routes are saved independently of the five suggestions.
 assert.equal(busStops.length, 603);
 assert.equal(new Set(busStops.map((s) => s.code)).size, busStops.length);
 const stop = (code: string) => busStops.find((s) => s.code === code)!;
@@ -102,47 +105,51 @@ assert.equal(
   null,
 );
 const plan = { ...newCareer("Realistic", 17), lines: [airport] };
-const funded = requestCouncil(plan, airport.id);
-const credit = costs.coach.value;
-assert.equal(funded.council?.grant, credit);
-assert.equal(quote(funded).capital.total, quote(plan).capital.total - credit);
-assert.equal(quote(funded).balance, quote(plan).balance);
-assert.equal(quote({ ...funded, lines: [opportunities[0]] }).councilGrant, 0);
-assert.equal(
-  quote({ ...funded, assets: { ...funded.assets, coach: 15 } }).councilGrant,
-  0,
-);
-assert.equal(requestCouncil(start, start.lines[0].id), start);
-const results = finish(begin(funded));
-assert.equal(results.history[0].councilGrant, credit);
-assert.equal(results.capital, plan.capital - quote(funded).capital.total);
-assert.equal(nextYear(results).council, undefined);
-const yearTwo = nextYear(results);
-assert.equal(requestCouncil(yearTwo, airport.id), yearTwo);
-for (const game of [funded, begin(funded), results, yearTwo])
-  assert.deepEqual(readCareer(JSON.stringify(game)), game);
-for (const edits of [
-  { approval: 49 },
-  { operating: 0 },
-  { capital: 0 },
-  { assets: { ...plan.assets, coach: 15 } },
-  { lines: [{ ...airport, demand: 1 }] },
-]) {
-  const rejected = requestCouncil({ ...plan, ...edits }, airport.id);
-  assert.ok(rejected.council?.reason);
-  assert.equal(rejected.council.grant, 0);
-  const retry = { ...rejected, approval: 100, lines: [airport, custom] };
-  assert.equal(requestCouncil(retry, custom.id), retry);
-  assert.equal(
-    quote(rejected).capital.total,
-    quote({ ...plan, ...edits }).capital.total,
-  );
-}
-assert.equal(
-  begin(requestCouncil({ ...plan, approval: 49 }, airport.id)).phase,
-  "run",
-);
 
+const customPins = [
+  place(43.638, -79.397, "Quay"),
+  place(43.673, -79.4, "Annex"),
+];
+const train = { ...customLine(customPins, undefined, true)!, headway: 31 };
+const bus = { ...customLine(customPins)!, headway: 23 };
+assert.equal(trainStations.length, 71);
+const both = { ...plan, lines: [train, bus] };
+const results = finish(begin(both));
+for (const game of [both, begin(both), results, nextDay(results)])
+  assert.deepEqual(readCareer(JSON.stringify(game)), game);
+assert.equal(
+  readCareer(
+    JSON.stringify({
+      ...both,
+      lines: [
+        { ...train, stops: [{ ...customPins[0], lat: 43 }, customPins[1]] },
+      ],
+    }),
+  ),
+  null,
+);
+assert.equal(
+  readCareer(
+    JSON.stringify({ ...both, lines: [train, { ...bus, headway: 14.7 }] }),
+  ),
+  null,
+);
+const old = {
+  ...plan,
+  version: 1,
+  year: 2,
+  history: [{ year: 1, net: 555, balance: 7 }],
+  operating: 12345,
+  opening: null,
+};
+const migrated = readCareer(JSON.stringify(old))!;
+assert.equal(migrated.day, 366);
+assert.equal(migrated.capital, plan.capital + old.operating);
+assert.equal(migrated.lifetimeRides, 555);
+assert.equal(migrated.history.length, 0);
+assert.deepEqual(migrated.lines, plan.lines);
+assert.deepEqual(readCareer(JSON.stringify(migrated)), migrated);
+assert.equal(readCareer(JSON.stringify({ ...old, year: 3 })), null);
 const ground = { ...newCareer("Realistic", 17, "empty"), lines: [airport] };
 assert.equal(quote(ground).rows[0].diversion, 0);
 assert.equal(quote(ground).rows[0].gross, quote(ground).rows[0].net);
@@ -152,7 +159,7 @@ assert.equal(
   "go",
 );
 assert.equal(readCareer(JSON.stringify({ ...plan, network: "invalid" })), null);
-assert.equal(nextYear(finish(begin(ground))).network, "empty");
+assert.equal(nextDay(finish(begin(ground))).network, "empty");
 const empty = needZones("empty", []),
   existing = needZones("go", []);
 assert.equal(
@@ -223,3 +230,19 @@ assert.ok(
 assert.ok(
   peak.every((v) => v.pos.every(Number.isFinite) && Number.isFinite(v.bearing)),
 );
+
+for (const [kind, trips] of [
+  ["saturday", 1249],
+  ["sunday", 1226],
+] as const) {
+  const weekend = JSON.parse(
+    readFileSync("public/gotransit/derived/career_" + kind + ".json", "utf8"),
+  ) as Weekday;
+  assert.equal(weekend.trips.length, trips);
+  const fleet = scheduledFleet(weekend)(12 * 3600);
+  assert.ok(
+    fleet.some((v) => v.routeType === 2) &&
+      fleet.some((v) => v.routeType === 3),
+  );
+  assert.ok(fleet.every((v) => v.pos.every(Number.isFinite)));
+}

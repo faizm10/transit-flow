@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("a tile-free career reaches year two and resumes separately from sandbox routes", async ({
+test("a tile-free career reaches day two and resumes separately from sandbox routes", async ({
   page,
 }) => {
   await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (r) => r.abort());
@@ -10,16 +10,16 @@ test("a tile-free career reaches year two and resumes separately from sandbox ro
   });
   await page.getByRole("button", { name: "New career" }).click();
   await page.getByRole("button", { name: /Add Confederation/ }).click();
-  await page.getByRole("button", { name: "Run weekday" }).click();
+  await page.getByRole("button", { name: "Run day" }).click();
   await page.getByRole("button", { name: "Skip day" }).click();
   await expect(
-    page.getByRole("heading", { name: "Year 1 results" }),
+    page.getByRole("heading", { name: "Day 1 results" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Plan year 2" }).click();
-  await expect(page.getByText(/Year 2 \/ Plan/)).toBeVisible();
+  await page.getByRole("button", { name: "Plan day 2" }).click();
+  await expect(page.getByText(/Day 2 \/ Plan/)).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: /Continue · Year 2/ }).click();
-  await expect(page.getByText(/Year 2 \/ Plan/)).toBeVisible();
+  await page.getByRole("button", { name: /Continue · Day 2/ }).click();
+  await expect(page.getByText(/Day 2 \/ Plan/)).toBeVisible();
   await expect(
     page.getByText(/Confederation ↔ Streetsville · 60 min/),
   ).toBeVisible();
@@ -30,7 +30,7 @@ test("a tile-free career reaches year two and resumes separately from sandbox ro
   ).toBeNull();
 });
 
-test("first-year guide and priced decisions work on a phone with reduced motion", async ({
+test("first-day guide and priced decisions work on a phone with reduced motion", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
@@ -45,7 +45,7 @@ test("first-year guide and priced decisions work on a phone with reduced motion"
   await page.getByTitle("Unit price · Details").press("Enter");
   await expect(page.getByRole("dialog")).toContainText("Highway coach");
   await page.keyboard.press("Escape");
-  await button("Run weekday").click();
+  await button("Run day").click();
   await expect(button("Skip tutorial")).toHaveCount(0);
   await page.clock.fastForward(26000);
   await expect(
@@ -58,7 +58,7 @@ test("first-year guide and priced decisions work on a phone with reduced motion"
   await expect(page.getByTitle("Responses · Details")).toHaveText("$6,900");
   await page.clock.fastForward(72000);
   await expect(
-    page.getByRole("heading", { name: "Year 1 results" }),
+    page.getByRole("heading", { name: "Day 1 results" }),
   ).toBeVisible();
   await expect(page.getByTitle("Incident response · Details")).toHaveText(
     "-$6,900",
@@ -72,7 +72,7 @@ test("first-year guide and priced decisions work on a phone with reduced motion"
   ).toBe(true);
 });
 
-test("a player designs a line and gets one council decision before running it", async ({
+test("a custom bus earns daily fares and keeps an edited interval", async ({
   page,
 }) => {
   await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (r) => r.abort());
@@ -80,9 +80,9 @@ test("a player designs a line and gets one council decision before running it", 
   await page.goto("/play");
   const button = (name: string | RegExp) => page.getByRole("button", { name });
   await button("New career").click();
-  await button("Create line").click();
+  await button(/Bus · Create/).click();
   await page.getByLabel("Line name").fill("Airport Express");
-  const search = page.getByRole("searchbox", { name: "Search GO bus stops" });
+  const search = page.getByRole("searchbox", { name: "Search bus stops" });
   async function pick(name: string) {
     await search.fill(name);
     await button(new RegExp("Add stop " + name))
@@ -97,35 +97,74 @@ test("a player designs a line and gets one council decision before running it", 
   await pick("Union Station Bus Terminal");
   await button("Remove Union Station Bus Terminal").click();
   await expect(page.getByText(/Road routing unavailable/)).toBeVisible();
-  const fleet = page.getByTitle("Planned capital · Details");
+  const fleet = page.getByTitle("Purchases · Details");
   await expect(fleet).toHaveText("$2.10M");
-  await page.getByLabel("Frequency").selectOption("30");
+  const interval = page.getByLabel("Minutes between departures");
+  await interval.fill("31");
   await expect(fleet).toHaveText("$3.15M");
-  await page.getByLabel("Frequency").selectOption("60");
-  await button("Request council funding").click();
-  await expect(page.getByText("Council approved")).toBeVisible();
-  await expect(page.getByTitle("One-time purchases · Details")).toHaveText(
-    "$1.05M",
-  );
+  await button("Add to plan").click();
+  await expect(page.getByText("Airport Express · 31 min")).toBeVisible();
+  await interval.fill("43");
   await page.reload();
-  await button(/Continue · Year 1/).click();
-  await page.getByText("Airport Express · 60 min").click();
-  await expect(page.getByText("Council approved")).toBeVisible();
-  await expect(button("Request council funding")).toHaveCount(0);
-  await button("Run weekday").click();
+  await button(/Continue · Day 1/).click();
+  await page.getByText("Airport Express · 43 min").click();
+  await expect(interval).toHaveValue("43");
+  await button("Run day").click();
   await button("Skip day").click();
-  await expect(page.getByTitle("Council grant · Details")).toHaveText("$1.05M");
-  await button("Plan year 2").click();
-  await expect(page.getByText("Airport Express · 60 min")).toBeVisible();
-  await button("Create line").click();
-  await pick("McMaster University");
-  await pick("University of Waterloo");
-  await button("Request council funding").click();
-  await expect(page.getByText("Council declined")).toBeVisible();
-  await expect(page.getByText(/You can fund the line yourself/)).toBeVisible();
-  await button("Remove route").click();
-  await expect(page.getByText(/Year 2 application used/)).toBeVisible();
-  await expect(button("Run weekday")).toBeEnabled();
+  const closing = await page.getByTitle("Closing cash · Details").innerText();
+  await button("Plan day 2").click();
+  await expect(page.getByTitle("Available cash · Details")).toHaveText(closing);
+  await expect(page.getByTitle("New buses and upgrades · Details")).toHaveText(
+    "$0",
+  );
+  await expect(page.getByText("Airport Express · 43 min")).toBeVisible();
+});
+
+test("place new train stations and bus stops offline and run both on day one", async ({
+  page,
+}) => {
+  await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (r) => r.abort());
+  await page.goto("/play");
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await button("Start from scratch").click();
+  await button("New career").click();
+  for (const train of [true, false]) {
+    await button(train ? /Train · Create/ : /Bus · Create/).click();
+    await page.getByLabel("Line name").fill(train ? "Metro" : "Connector");
+    await page.getByText("Place by coordinates").click();
+    for (const lat of ["43.640", "43.664"]) {
+      await page.getByLabel("Latitude").fill(lat);
+      await page.getByLabel("Longitude").fill("-79.389");
+      await button(train ? "Place station" : "Place bus stop").click();
+    }
+    if (train) await page.getByLabel("Station 1 name").fill("Lakefront");
+    await page
+      .getByLabel("Minutes between departures")
+      .fill(train ? "17" : "23");
+    await button("Add to plan").click();
+  }
+  await expect(page.getByText("Metro · 17 min")).toBeVisible();
+  await expect(page.getByText("Connector · 23 min")).toBeVisible();
+  await button("Budget").click();
+  await expect(page.getByTitle("Daily train rental · Details")).toBeVisible();
+  await button("Run day").click();
+  await button("Skip day").click();
+  await expect(
+    page.getByRole("heading", { name: "Day 1 results" }),
+  ).toBeVisible();
+  await button("Plan day 2").click();
+  await page.reload();
+  await button(/Continue · Day 2/).click();
+  await page.getByText("Metro · 17 min").click();
+  await page
+    .getByText(/^2 stops/)
+    .first()
+    .click();
+  await expect(
+    page.getByRole("list").getByText("Lakefront", { exact: true }),
+  ).toBeVisible();
+  await button("Remove route").first().click();
+  await expect(page.getByText("Connector · 23 min")).toBeVisible();
 });
 
 test("start from scratch, pick a need zone and save a long custom line", async ({
@@ -162,7 +201,7 @@ test("start from scratch, pick a need zone and save a long custom line", async (
   await button("Statistics").click();
   await expect(page.getByText("Active lines")).toContainText("1");
   await page.reload();
-  await page.getByRole("button", { name: /Continue · Year 1/ }).click();
+  await page.getByRole("button", { name: /Continue · Day 1/ }).click();
   await expect(button("GO rail")).toHaveCount(0);
   await page.getByText("Crosstown · 60 min").click();
   await page.getByText(/^7 stops/).click();
@@ -185,7 +224,7 @@ test("expansion map layers and the playback controls are independent", async ({
   await button("Service").click();
   await expect(page.getByText("Weekday visits within 500 m")).toBeVisible();
   await page.getByRole("button", { name: /Add Confederation/ }).click();
-  await button("Run weekday").click();
+  await button("Run day").click();
   await button("Pause").click();
   await button("Slower").click();
   await expect(page.getByText("180×")).toBeVisible();
@@ -193,6 +232,22 @@ test("expansion map layers and the playback controls are independent", async ({
   await button("Resume").click();
   await button("Skip day").click();
   await expect(
-    page.getByRole("heading", { name: "Year 1 results" }),
+    page.getByRole("heading", { name: "Day 1 results" }),
   ).toBeVisible();
+});
+
+test("fast-forward explicitly runs seven daily ledgers including a weekend", async ({
+  page,
+}) => {
+  await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (r) => r.abort());
+  await page.goto("/play");
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await button("New career").click();
+  await button(/Add Confederation/).click();
+  await button("Fast-forward").click();
+  await button("Simulate 7 days").click();
+  await expect(page.getByText("7 days simulated")).toBeVisible();
+  await button("Plan day 8").click();
+  await button("Statistics").click();
+  await expect(page.locator(".history tbody tr")).toHaveCount(7);
 });
