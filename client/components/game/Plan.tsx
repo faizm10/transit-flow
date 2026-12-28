@@ -12,13 +12,28 @@ import {
   opportunities,
   palette,
 } from "@/lib/game/lines";
-import { runningTime, serviceCost, type Service } from "@/lib/game/economy";
+import {
+  fleetNeeded,
+  runningTime,
+  serviceCost,
+  type Service,
+} from "@/lib/game/economy";
 import { costs } from "@/lib/game/costs";
 import type { GapEndpoint } from "@/lib/networkGaps";
 import data from "../../public/gotransit/derived/network_gaps.json";
 import { place, placed, trainStations } from "@/lib/game/places";
 import { Frequency } from "./Frequency";
 import { LineBuilder } from "./LineBuilder";
+import { GoLineList } from "./GoLineList";
+import { nameSome } from "./nameSome";
+import {
+  changed,
+  detour,
+  editGoLine,
+  goService,
+  insertStop,
+  maxGoStops,
+} from "@/lib/game/goLines";
 import { displayZones, needZones, type Metric } from "@/lib/game/need";
 import { NeedGuide } from "./NeedGuide";
 import { TtcRivals } from "./TtcRivals";
@@ -26,6 +41,7 @@ import { Tutorial } from "./Tutorial";
 import Network from "./Network";
 import { useDraftPath } from "./useDraftPath";
 import { Money, currency } from "./Money";
+const noPicks: GapEndpoint[] = [];
 export type GameProps = { game: Career; update: (g: Career) => void };
 export function Plan({ game: g, update }: GameProps) {
   const [tab, setTab] = useState<Tool>("routes");
@@ -38,6 +54,19 @@ export function Plan({ game: g, update }: GameProps) {
   const train = tab === "rail";
   const drawing = tab === "build" || train;
   const [snap, setSnap] = useState(false);
+  // Bus and Train can start a new line or change one of GO's.
+  const [source, setSource] = useState<"new" | "go">("new");
+  const [edit, setEdit] = useState<{
+    route: string;
+    stops: GapEndpoint[];
+    headway: number;
+  } | null>(null);
+  const choosing = drawing && source === "go";
+  const editing =
+    choosing && edit && (goService(edit.route).vehicle === "rail") === train
+      ? edit
+      : null;
+  const placing = drawing && (!choosing || !!editing);
   const available = useMemo(() => {
     if (!drawing) return busStops;
     const existing = train ? trainStations : busStops;
@@ -46,7 +75,11 @@ export function Plan({ game: g, update }: GameProps) {
       new Map([...mine, ...existing].map((s) => [s.code, s])).values(),
     );
   }, [drawing, train, g.lines]);
-  const [picks, setPicks] = useState<GapEndpoint[]>([]);
+  const [drafted, setDrafted] = useState<GapEndpoint[]>([]);
+  const picks = editing ? editing.stops : drafted;
+  const setPicks = (stops: GapEndpoint[]) =>
+    editing ? setEdit({ ...editing, stops }) : setDrafted(stops);
+  const limit = editing ? maxGoStops : maxStops;
   const [name, setName] = useState("");
   const [headway, setHeadway] = useState(60);
   const [preview, setPreview] = useState<Service | undefined>();
@@ -68,13 +101,36 @@ export function Plan({ game: g, update }: GameProps) {
   }, [tab, g.lines.length]);
   const q = quote(g);
   const { purchased, building } = q.capital;
-  const { pending, path, legSeconds } = useDraftPath(picks, tab === "build");
+  // Only the part of an edited bus line that leaves GO's route needs roads.
+  const road = useMemo(() => {
+    if (!edit) return [];
+    const part = detour(edit.route, edit.stops);
+    return part ? edit.stops.slice(part.from, part.to + 1) : [];
+  }, [edit]);
+  const { pending, path, legSeconds } = useDraftPath(
+    editing ? (road.length <= 25 ? road : []) : picks,
+    tab === "build",
+  );
+  const saved = editing && g.lines.find((l) => l.go === editing.route);
+  const vehicle = saved?.vehicle;
+  const revised = useMemo(() => {
+    const line =
+      editing &&
+      editGoLine(editing.route, editing.stops, editing.headway, {
+        path,
+        legSeconds,
+      });
+    return line && { ...line, vehicle: vehicle ?? line.vehicle };
+  }, [editing, path, legSeconds, vehicle]);
   const hasLine = (s: Service) =>
     g.lines.some((l) => serviceKey(l) === serviceKey(s));
   function select(stop: GapEndpoint) {
     if (picks.some((s) => s.code === stop.code))
       setPicks(picks.filter((s) => s.code !== stop.code));
-    else if (picks.length < maxStops) setPicks([...picks, stop]);
+    else if (picks.length < limit) append(stop);
+  }
+  function append(stop: GapEndpoint) {
+    setPicks(editing ? insertStop(picks, stop) : [...picks, stop]);
   }
   function drop(lat: number, lon: number) {
     const prefix = train ? "Station " : "Stop ";
@@ -82,15 +138,41 @@ export function Plan({ game: g, update }: GameProps) {
     let number = picks.length + 1;
     while (names.has(prefix + number)) number++;
     const point = place(lat, lon, prefix + number);
-    if (picks.length >= maxStops || picks.some((s) => s.code === point.code))
+    if (picks.length >= limit || picks.some((s) => s.code === point.code))
       return;
-    setPicks([...picks, available.find((s) => s.code === point.code) ?? point]);
+    append(available.find((s) => s.code === point.code) ?? point);
   }
   function chooseZone(stop: GapEndpoint) {
     setPreview(undefined);
     setTab("build");
-    if (!picks.some((s) => s.code === stop.code) && picks.length < maxStops)
-      setPicks([...picks, stop]);
+    setSource("new");
+    if (!drafted.some((s) => s.code === stop.code) && drafted.length < maxStops)
+      setDrafted([...drafted, stop]);
+  }
+  function openGoLine(route: string) {
+    const { stops, headway, vehicle } =
+      g.lines.find((l) => l.go === route) ?? goService(route);
+    setPreview(undefined);
+    setEdit({ route, stops, headway });
+    setSource("go");
+    setSnap(true);
+    setTab(vehicle === "rail" ? "rail" : "build");
+    if (panel.current) panel.current.scrollTop = 0;
+  }
+  function saveGoLine(s: Service) {
+    const others = g.lines.filter((l) => l.id !== s.id);
+    const lines = !changed(s)
+      ? others
+      : saved
+        ? g.lines.map((l) => (l.id === s.id ? s : l))
+        : [...others, s];
+    update({ ...g, lines });
+    added.current = lines.includes(s);
+    setEdit(null);
+    setSource("new");
+    setMetric("Off");
+    setTab("routes");
+    setOpen(s.id);
   }
   function change(s: Service, edits: Partial<Service>) {
     update({
@@ -115,7 +197,7 @@ export function Plan({ game: g, update }: GameProps) {
     setMetric("Off");
     setTab("routes");
     setOpen(s.id);
-    setPicks([]);
+    setDrafted([]);
     setPreview(undefined);
   }
   const over = q.capital.total > g.capital;
@@ -125,15 +207,21 @@ export function Plan({ game: g, update }: GameProps) {
     <>
       <Network
         lines={g.lines}
-        preview={tab === "routes" ? active : undefined}
-        drawing={drawing}
+        preview={tab === "routes" ? active : choosing ? preview : undefined}
+        drawing={placing}
         available={available}
-        onPlace={drawing && !snap ? drop : undefined}
-        picks={drawing ? picks : []}
+        onPlace={placing && !snap ? drop : undefined}
+        picks={placing ? picks : noPicks}
         zones={metric === "Off" ? undefined : layer}
         metric={metric}
-        onStop={drawing ? select : metric !== "Off" ? chooseZone : undefined}
-        path={path}
+        onStop={
+          placing
+            ? select
+            : metric !== "Off" && !choosing
+              ? chooseZone
+              : undefined
+        }
+        path={editing ? revised?.path : path}
       />
       <MapTools
         metric={metric}
@@ -157,20 +245,35 @@ export function Plan({ game: g, update }: GameProps) {
           </div>
           <div className="desk-title">
             <h1>
-              {
-                {
-                  routes: "My lines",
-                  build: "New bus line",
-                  rail: "New train line",
-                  budget: "Budget",
-                  stats: "Statistics",
-                }[tab]
-              }
+              {editing
+                ? goService(editing.route).name
+                : choosing
+                  ? train
+                    ? "Edit a GO train line"
+                    : "Edit a GO bus line"
+                  : {
+                      routes: "My lines",
+                      build: "New bus line",
+                      rail: "New train line",
+                      budget: "Budget",
+                      stats: "Statistics",
+                    }[tab]}
             </h1>
             {tab === "routes" && (
-              <button className="add" onClick={() => setTab("build")}>
+              <button
+                className="add"
+                onClick={() => {
+                  setSource("new");
+                  setTab("build");
+                }}
+              >
                 <Plus size={15} />
                 New line
+              </button>
+            )}
+            {editing && (
+              <button className="add" onClick={() => setEdit(null)}>
+                All GO lines
               </button>
             )}
           </div>
@@ -215,6 +318,22 @@ export function Plan({ game: g, update }: GameProps) {
                       value={s.headway}
                       change={(headway) => change(s, { headway })}
                     />
+                    {s.go && (
+                      <>
+                        <p>
+                          GO runs this about every {goService(s.go).headway} min
+                          with {fleetNeeded(goService(s.go)).total}{" "}
+                          {s.vehicle === "rail" ? "trains" : "coaches"}. You pay
+                          for anything beyond that.
+                        </p>
+                        <button
+                          className="secondary wide"
+                          onClick={() => openGoLine(s.go!)}
+                        >
+                          Edit stops
+                        </button>
+                      </>
+                    )}
                     {s.vehicle === "rail" ? (
                       <p>
                         Train · {fleet.scheduled} active + {fleet.spares} spare
@@ -255,18 +374,18 @@ export function Plan({ game: g, update }: GameProps) {
                     )}
                     <div className="line-forecast">
                       <div className="fieldrow">
-                        New rides today
+                        {s.go ? "Extra rides today" : "New rides today"}
                         <strong>{net.toLocaleString()}</strong>
                       </div>
                       {!!rivals.length && (
                         <p>
-                          Shares riders with {rivals.join(", ")}. Riders split
+                          Shares riders with {nameSome(rivals)}. Riders split
                           between nearby lines.
                         </p>
                       )}
                       {ttc && <TtcRivals {...ttc} />}
                       <div className="fieldrow">
-                        Service today
+                        {s.go ? "Added service today" : "Service today"}
                         <Money
                           amount={service.total}
                           caption="Daily service excluding rentals"
@@ -292,7 +411,7 @@ export function Plan({ game: g, update }: GameProps) {
                         update({ ...g, lines: g.lines.filter((l) => l !== s) })
                       }
                     >
-                      Remove route
+                      {s.go ? "Restore GO service" : "Remove route"}
                     </button>
                   </details>
                 ),
@@ -339,8 +458,43 @@ export function Plan({ game: g, update }: GameProps) {
               </details>
             </>
           )}
-          {drawing && (
+          {drawing && g.network === "go" && !editing && (
+            <div className="tabs" role="group" aria-label="Line type">
+              <button
+                aria-pressed={!choosing}
+                onClick={() => {
+                  setPreview(undefined);
+                  setSource("new");
+                }}
+              >
+                New line
+              </button>
+              <button aria-pressed={choosing} onClick={() => setSource("go")}>
+                Edit GO line
+              </button>
+            </div>
+          )}
+          {choosing && !editing && (
+            <GoLineList
+              key={tab}
+              train={train}
+              lines={g.lines}
+              open={openGoLine}
+              preview={setPreview}
+            />
+          )}
+          {placing && (
             <LineBuilder
+              key={editing?.route ?? "new"}
+              revised={editing && revised}
+              saveGoLine={saveGoLine}
+              limit={limit}
+              editing={editing?.route}
+              reset={() => {
+                if (!editing) return;
+                const { stops, headway } = goService(editing.route);
+                setEdit({ route: editing.route, stops, headway });
+              }}
               train={train}
               available={available}
               drop={drop}
@@ -357,8 +511,12 @@ export function Plan({ game: g, update }: GameProps) {
               add={add}
               name={name}
               setName={setName}
-              headway={headway}
-              setHeadway={setHeadway}
+              headway={editing ? editing.headway : headway}
+              setHeadway={(minutes) =>
+                editing
+                  ? setEdit({ ...editing, headway: minutes })
+                  : setHeadway(minutes)
+              }
             />
           )}
         </div>

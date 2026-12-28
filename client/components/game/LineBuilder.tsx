@@ -5,13 +5,21 @@ import { quote, maxRunMinutes, type Career } from "@/lib/game/career";
 import { placed } from "@/lib/game/places";
 import { Frequency } from "./Frequency";
 import { TtcRivals } from "./TtcRivals";
-import { runningTime, type Service } from "@/lib/game/economy";
-import { busiestStops, customLine, hasFlow, maxStops } from "@/lib/game/lines";
+import { fleetNeeded, runningTime, type Service } from "@/lib/game/economy";
+import { busiestStops, customLine, hasFlow } from "@/lib/game/lines";
 import { costs } from "@/lib/game/costs";
+import { changed, detour, goService } from "@/lib/game/goLines";
 import { Money } from "./Money";
+import { nameSome } from "./nameSome";
 
 interface BuilderProps {
   game: Career;
+  /** GO's line with the player's changes. Null when starting a new line. */
+  revised: Service | null;
+  saveGoLine: (line: Service) => void;
+  limit: number;
+  editing?: string;
+  reset: () => void;
   train: boolean;
   available: GapEndpoint[];
   snap: boolean;
@@ -34,6 +42,11 @@ interface BuilderProps {
 
 export function LineBuilder({
   game: g,
+  revised,
+  saveGoLine,
+  limit,
+  editing,
+  reset,
   available,
   train,
   snap,
@@ -56,9 +69,10 @@ export function LineBuilder({
   const input = useRef<HTMLInputElement>(null);
   const ordered = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    if (ordered.current)
+    // New stops join the end of a new line, but anywhere along GO's.
+    if (ordered.current && !editing)
       ordered.current.scrollTop = ordered.current.scrollHeight;
-  }, [picks.length]);
+  }, [picks.length, editing]);
   const words = query.toLowerCase().trim().split(/\s+/);
   const exact = available.find(
     (stop) => stop.code.toLowerCase() === query.trim().toLowerCase(),
@@ -74,19 +88,24 @@ export function LineBuilder({
     : (train ? available : busiestStops).filter(
         (stop) => !picks.some((s) => s.code === stop.code),
       );
-  const line = customLine(picks, legSeconds, train);
-  const draft = line && {
-    ...line,
-    path: train ? undefined : path,
-    name: name.trim() || line.name,
-    headway,
-    terminal: g.assets.terminals.includes(line.id),
-    priority: g.assets.priority.includes(line.id),
-  };
+  const base = editing ? goService(editing) : null;
+  const line = base ? revised : customLine(picks, legSeconds, train);
+  const draft = base
+    ? revised
+    : line && {
+        ...line,
+        path: train ? undefined : path,
+        name: name.trim() || line.name,
+        headway,
+        terminal: g.assets.terminals.includes(line.id),
+        priority: g.assets.priority.includes(line.id),
+      };
   const reused = new Set(g.lines.flatMap((s) => s.stops.map((p) => p.code)));
-  const duplicate = draft && hasLine(draft);
+  const duplicate = draft && !base && hasLine(draft);
+  const others = g.lines.filter((l) => l.id !== draft?.id);
   const q =
-    draft && !duplicate ? quote({ ...g, lines: [...g.lines, draft] }) : null;
+    draft && !duplicate ? quote({ ...g, lines: [...others, draft] }) : null;
+  const same = draft && base && !changed(draft);
   const row = q?.rows.at(-1);
   function choose(stop: GapEndpoint) {
     select(stop);
@@ -112,29 +131,41 @@ export function LineBuilder({
         {snap
           ? "Tap a marker or search below."
           : train
-            ? "Tap anywhere to place stations. Track connects them in order."
-            : "Tap anywhere to place bus stops. We’ll find roads between them."}{" "}
-        Pick 2–{maxStops}.
+            ? base
+              ? "Tap anywhere to add a station."
+              : "Tap anywhere to place stations. Track connects them in order."
+            : base
+              ? "Tap anywhere to add a stop."
+              : "Tap anywhere to place bus stops. We’ll find roads between them."}{" "}
+        {base ? "It joins the closest part of the line." : `Pick 2–${limit}.`}
       </p>
-      <label>
-        Line name
-        <input
-          type="text"
-          maxLength={48}
-          value={name}
-          placeholder={line?.name || "e.g. Airport Express"}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
+      {!base && (
+        <label>
+          Line name
+          <input
+            type="text"
+            maxLength={48}
+            value={name}
+            placeholder={line?.name || "e.g. Airport Express"}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+      )}
       <div className="fieldrow">
         <b>
-          Stops · {picks.length}/{maxStops}
+          Stops · {picks.length}/{limit}
         </b>
-        {!!picks.length && (
-          <button className="plain" onClick={() => setPicks([])}>
-            Clear stops
-          </button>
-        )}
+        {base
+          ? !(draft && same) && (
+              <button className="plain" onClick={reset}>
+                Reset to GO
+              </button>
+            )
+          : picks.length > 0 && (
+              <button className="plain" onClick={() => setPicks([])}>
+                Clear stops
+              </button>
+            )}
       </div>
       <ol ref={ordered} aria-label="Stops in order" aria-live="polite">
         {picks.map((stop, i) => (
@@ -174,7 +205,7 @@ export function LineBuilder({
           </li>
         ))}
       </ol>
-      {picks.length < maxStops && (
+      {picks.length < limit && (
         <>
           <label className="search-stop">
             {train ? "Search stations" : "Search bus stops"}
@@ -281,28 +312,53 @@ export function LineBuilder({
           <Frequency value={headway} change={setHeadway} />
           <p role="status">
             {train
-              ? "Direct track · rented trains · 2,400 riders per set"
+              ? base
+                ? "GO’s own track is free to use"
+                : "Direct track · rented trains · 2,400 riders per set"
               : pending
                 ? "Finding a road route…"
-                : path
-                  ? "Road route ready"
-                  : "Road routing unavailable. Stops will be linked directly."}
+                : base && !path
+                  ? detour(base.go!, picks)
+                    ? "Road routing unavailable. The detour uses an estimated time."
+                    : "Follows GO’s route"
+                  : path
+                    ? "Road route ready"
+                    : "Road routing unavailable. Stops will be linked directly."}
           </p>
           <div className="line-forecast">
             <strong>
               {runningTime(draft)} min each way · {row.fleet.total}{" "}
               {train ? "trainsets" : "coaches"}
             </strong>
+            {base && (
+              <p>
+                GO today: {runningTime(base)} min · {base.stops.length} stops ·
+                about every {base.headway} min · {fleetNeeded(base).total}{" "}
+                {train ? "trainsets" : "coaches"}
+              </p>
+            )}
             <div className="fieldrow">
-              Estimated rides today <b>{row.gross.toLocaleString()}</b>
+              {base ? "Extra rides today" : "Estimated rides today"}{" "}
+              <b>{row.paid.toLocaleString()}</b>
             </div>
+            {base && (
+              <div className="fieldrow">
+                Added service today{" "}
+                <Money
+                  amount={row.service.total}
+                  caption="Added service"
+                  items={train ? ["trainHour", "track"] : ["busHour"]}
+                  detail="Service beyond what GO already funds on this line."
+                />
+              </div>
+            )}
             <p>
-              {!train && hasFlow(picks) && !picks.some(placed)
+              {!base && !train && hasFlow(picks) && !picks.some(placed)
                 ? "Based on regional commuting flows."
                 : "Estimated using nearby residents and an assumed trip rate."}
             </p>
             {!!row.rivals.length && (
-              <p>Shares riders with {row.rivals.join(", ")}.</p>
+              <p>Shares riders with {nameSome(row.rivals)}.</p>
             )}
             {row.ttc && <TtcRivals {...row.ttc} />}
             {train && (
@@ -323,12 +379,18 @@ export function LineBuilder({
                     amount={costs.newTrack.value}
                     caption="Track per km"
                     items={["newTrack"]}
-                    detail="Charged on the straight-line distance between stations."
+                    detail={
+                      base
+                        ? "Only where the line leaves GO’s own track."
+                        : "Charged on the straight-line distance between stations."
+                    }
                   />
                 </div>
               </>
             )}
-            <div className="eyebrow">Network with this line</div>
+            <div className="eyebrow">
+              {base ? "Network with this change" : "Network with this line"}
+            </div>
             <div className="fieldrow">
               One-time purchases{" "}
               <Money
@@ -374,13 +436,23 @@ export function LineBuilder({
               </p>
             )}
           </div>
-          <button
-            className="primary wide add-draft"
-            disabled={pending || draft.minutes > maxRunMinutes}
-            onClick={() => add(draft)}
-          >
-            Add to plan
-          </button>
+          {same && others.length === g.lines.length ? (
+            <p role="status">
+              This matches GO’s service. Change stops or minutes to save it.
+            </p>
+          ) : (
+            <button
+              className="primary wide add-draft"
+              disabled={pending || draft.minutes > maxRunMinutes}
+              onClick={() => (base ? saveGoLine(draft) : add(draft))}
+            >
+              {!base
+                ? "Add to plan"
+                : same
+                  ? "Restore GO service"
+                  : "Save changes"}
+            </button>
+          )}
         </>
       )}
     </div>

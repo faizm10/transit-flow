@@ -4,7 +4,7 @@ export function Tutorial({ game, update }: GameProps) {
   if (!game.tutorial || game.day !== 1) return null;
   let step = 1;
   let tip =
-    "Choose Bus or Train to place stops on the map. Larger coral circles show areas with more unmet demand.";
+    "Choose Bus or Train to add a line or change one of GO’s. Larger coral circles show areas with more unmet demand.";
   if (game.phase === "results") {
     step = 3;
     tip =

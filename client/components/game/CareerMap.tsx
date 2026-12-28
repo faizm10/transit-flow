@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -13,7 +14,9 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import PanelToggle from "@/components/map/PanelToggle";
 import { dayType } from "@/lib/game/calendar";
 import type { StartingNetwork } from "@/lib/game/career";
-import type { Weekday } from "@/lib/game/weekday";
+import type { Service } from "@/lib/game/economy";
+import { replacedShapes } from "@/lib/game/goLines";
+import { withoutLines, type Weekday } from "@/lib/game/weekday";
 import {
   baseStyle,
   isDark,
@@ -46,11 +49,13 @@ export function CareerMap({
   network,
   serviceDay,
   ttc,
+  lines,
 }: {
   children: ReactNode;
   network: StartingNetwork;
   serviceDay: number;
   ttc: boolean;
+  lines: Service[];
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [surface, setSurface] = useState<Surface | null>(null);
@@ -62,7 +67,15 @@ export function CareerMap({
   >({});
   const day = days[kind] ?? null;
   const [missing, setMissing] = useState(false);
-  const timetable = network === "go" ? day : null;
+  // The player's version of a GO line takes the place of GO's own trips.
+  const edited = lines.flatMap((s) => s.go ?? []).join(",");
+  const timetable = useMemo(
+    () =>
+      network === "go" && day
+        ? withoutLines(day, replacedShapes(edited ? edited.split(",") : []))
+        : null,
+    [network, day, edited],
+  );
   useEffect(() => {
     if (network !== "go" || day) return;
     const controller = new AbortController();
