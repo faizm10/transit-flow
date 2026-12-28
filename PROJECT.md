@@ -117,6 +117,14 @@ Or from `client/`: `npm run gtfs:derive`
 
 ---
 
+## Vercel builds
+
+Production tracks `main`. `feat/career-mode` keeps its integration preview. For a separate hosted preview, push a branch named `preview/<name>` that includes the Vercel configuration. GitHub Actions still checks app changes on ordinary feature PRs.
+
+Vercel skips repository docs and README stats changes when the site matches the last successful deploy. Changes to the app, shared GTFS data or deployment configuration trigger a build. A first build, a same-commit redeploy or missing Git history also triggers a build. See [Vercel's build cost guide](https://vercel.com/docs/builds/reduce-build-costs).
+
+---
+
 ## Environment Variables
 
 ```env
