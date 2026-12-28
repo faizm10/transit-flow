@@ -22,6 +22,7 @@ import {
 } from "./economy";
 import { palette, scheduled } from "./lines";
 import { placed } from "./places";
+import { sharedFrequency } from "./sharing";
 
 export type Difficulty = "Realistic" | "Relaxed";
 export type StartingNetwork = "go" | "empty";
@@ -107,8 +108,9 @@ export function forecasts(game: Career) {
     // Commuter markets count people. Free placement uses a daily trip rate.
     const tripsPerPerson =
       line.vehicle === "rail" || line.stops.some(placed) ? 1 : 2;
+    const { frequency, rivals } = sharedFrequency(line, game.lines);
     const demand = Math.round(
-      ridership(baseline, game.fare, reliability, game.trust) *
+      ridership(baseline, game.fare, reliability, game.trust, frequency) *
         tripsPerPerson *
         (weekend ? 0.75 : 1),
     );
@@ -122,6 +124,7 @@ export function forecasts(game: Career) {
       line,
       diversion,
       demand,
+      rivals,
       gross,
       net: incremental(gross, diversion),
       service: serviceCost(line),

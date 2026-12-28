@@ -177,7 +177,7 @@ export function Plan({ game: g, update }: GameProps) {
           {tab === "routes" && (
             <>
               <NeedGuide zones={zones} choose={chooseZone} />
-              {q.rows.map(({ line: s, service, fleet, net }, i) => (
+              {q.rows.map(({ line: s, service, fleet, net, rivals }, i) => (
                 <details
                   className="line"
                   key={s.id}
@@ -308,6 +308,12 @@ export function Plan({ game: g, update }: GameProps) {
                       New rides today
                       <strong>{net.toLocaleString()}</strong>
                     </div>
+                    {!!rivals.length && (
+                      <p>
+                        Shares riders with {rivals.join(", ")}. Riders split
+                        between nearby lines.
+                      </p>
+                    )}
                     <div className="fieldrow">
                       Service today
                       <Money

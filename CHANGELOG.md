@@ -94,6 +94,12 @@ Notable changes to TransitFlow. The format follows
 - Custom-route schedule expansion is now shared between the simulation and the
   journey planner (`buildCustomRouteTrips` in `client/lib/simulation.ts`).
 
+### Fixed
+
+- **Overlapping career lines** now share riders. Copies of a busy line each
+  used to earn its full fares. The builder and line list name the lines that
+  compete for the same trips.
+
 ### Known limitations
 
 - Gap Finder baselines sample GO morning trips. Local connections may be

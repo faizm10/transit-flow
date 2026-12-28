@@ -299,6 +299,9 @@ export function LineBuilder({
                 ? "Based on regional commuting flows."
                 : "Estimated using nearby residents and an assumed trip rate."}
             </p>
+            {!!row.rivals.length && (
+              <p>Shares riders with {row.rivals.join(", ")}.</p>
+            )}
             <div className="eyebrow">Network with this line</div>
             <div className="fieldrow">
               One-time purchases{" "}
