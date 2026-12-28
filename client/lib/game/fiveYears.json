@@ -1,0 +1,1815 @@
+{
+  "start": "Wed, Jan 6, 2027",
+  "end": "Mon, Jan 5, 2032",
+  "days": 1826,
+  "stationBenchmark": 108478383,
+  "results": [
+    {
+      "name": "One bus route",
+      "runs": [
+        {
+          "seed": 92929102,
+          "survived": true,
+          "day": 1826,
+          "cash": 9081073,
+          "newRides": 1462692,
+          "approval": 70,
+          "score": 108.62692,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 8718255,
+              "rides": 389503,
+              "profit": 118255,
+              "onTime": 99.51198630136986,
+              "wait": 30.86425836217216,
+              "approval": 70,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 8771687,
+              "rides": 391161,
+              "profit": 53432,
+              "onTime": 99.4535519125683,
+              "wait": 30.924583196326786,
+              "approval": 70,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 8885073,
+              "rides": 388736,
+              "profit": 113386,
+              "onTime": 99.49486301369863,
+              "wait": 30.92654581000749,
+              "approval": 71,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 8990860,
+              "rides": 390236,
+              "profit": 105787,
+              "onTime": 99.54623287671232,
+              "wait": 30.959161564553217,
+              "approval": 72,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 9081073,
+              "rides": 390318,
+              "profit": 90213,
+              "onTime": 99.41780821917808,
+              "wait": 31.04959063273007,
+              "approval": 70,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 580245333,
+          "survived": true,
+          "day": 1826,
+          "cash": 9026389,
+          "newRides": 1458313,
+          "approval": 71,
+          "score": 109.58313,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 8659622,
+              "rides": 388090,
+              "profit": 59622,
+              "onTime": 99.36643835616438,
+              "wait": 30.863776691393166,
+              "approval": 69,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 8757854,
+              "rides": 390618,
+              "profit": 98232,
+              "onTime": 99.49624316939891,
+              "wait": 30.977780445726573,
+              "approval": 70,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 8852252,
+              "rides": 388724,
+              "profit": 94398,
+              "onTime": 99.46917808219177,
+              "wait": 30.92798262648449,
+              "approval": 72,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 8921560,
+              "rides": 388342,
+              "profit": 69308,
+              "onTime": 99.50342465753425,
+              "wait": 30.970434300028984,
+              "approval": 73,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 9026389,
+              "rides": 388278,
+              "profit": 104829,
+              "onTime": 99.4777397260274,
+              "wait": 30.946172351312022,
+              "approval": 71,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 3106128048,
+          "survived": true,
+          "day": 1826,
+          "cash": 9059299,
+          "newRides": 1460530,
+          "approval": 71,
+          "score": 109.6053,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 8706667,
+              "rides": 390232,
+              "profit": 106667,
+              "onTime": 99.54623287671232,
+              "wait": 30.91832911257931,
+              "approval": 70,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 8810880,
+              "rides": 389264,
+              "profit": 104213,
+              "onTime": 99.49624316939891,
+              "wait": 30.903349020263047,
+              "approval": 71,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 8862375,
+              "rides": 388485,
+              "profit": 51495,
+              "onTime": 99.56335616438356,
+              "wait": 30.91688544412427,
+              "approval": 73,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 8954499,
+              "rides": 389099,
+              "profit": 92124,
+              "onTime": 99.46917808219177,
+              "wait": 30.97654525947565,
+              "approval": 74,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 9059299,
+              "rides": 389986,
+              "profit": 104800,
+              "onTime": 99.50342465753425,
+              "wait": 30.89667561190814,
+              "approval": 71,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 3006651471,
+          "survived": true,
+          "day": 1826,
+          "cash": 9053865,
+          "newRides": 1459808,
+          "approval": 72,
+          "score": 110.59808,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 8658081,
+              "rides": 388682,
+              "profit": 58081,
+              "onTime": 99.41780821917808,
+              "wait": 30.92044673025402,
+              "approval": 69,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 8767349,
+              "rides": 389815,
+              "profit": 109268,
+              "onTime": 99.54747267759562,
+              "wait": 30.9319570868423,
+              "approval": 69,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 8865723,
+              "rides": 389132,
+              "profit": 98374,
+              "onTime": 99.46061643835617,
+              "wait": 31.041018870355966,
+              "approval": 70,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 8943354,
+              "rides": 388648,
+              "profit": 77631,
+              "onTime": 99.50342465753425,
+              "wait": 30.873716952981653,
+              "approval": 71,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 9053865,
+              "rides": 389828,
+              "profit": 110511,
+              "onTime": 99.45205479452055,
+              "wait": 30.959820154232943,
+              "approval": 72,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 1336515938,
+          "survived": true,
+          "day": 1826,
+          "cash": 9059722,
+          "newRides": 1460581,
+          "approval": 72,
+          "score": 110.60581,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 8666068,
+              "rides": 388828,
+              "profit": 66068,
+              "onTime": 99.4777397260274,
+              "wait": 30.939075501285647,
+              "approval": 71,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 8787749,
+              "rides": 390903,
+              "profit": 121681,
+              "onTime": 99.5389344262295,
+              "wait": 30.963880200436243,
+              "approval": 67,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 8818336,
+              "rides": 387184,
+              "profit": 30587,
+              "onTime": 99.375,
+              "wait": 30.850172075492722,
+              "approval": 71,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 8946183,
+              "rides": 389859,
+              "profit": 127847,
+              "onTime": 99.64041095890411,
+              "wait": 30.977262523521595,
+              "approval": 72,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 9059722,
+              "rides": 390348,
+              "profit": 113539,
+              "onTime": 99.50342465753425,
+              "wait": 30.911071443703143,
+              "approval": 72,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 995294553,
+          "survived": true,
+          "day": 1826,
+          "cash": 9039128,
+          "newRides": 1460313,
+          "approval": 71,
+          "score": 109.60313,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 8696075,
+              "rides": 389624,
+              "profit": 96075,
+              "onTime": 99.52054794520548,
+              "wait": 30.962282150158014,
+              "approval": 70,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 8774646,
+              "rides": 389841,
+              "profit": 78571,
+              "onTime": 99.41086065573771,
+              "wait": 30.92051052154349,
+              "approval": 71,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 8852017,
+              "rides": 388616,
+              "profit": 77371,
+              "onTime": 99.58047945205479,
+              "wait": 30.880214290157987,
+              "approval": 71,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 8946158,
+              "rides": 389487,
+              "profit": 94141,
+              "onTime": 99.49486301369863,
+              "wait": 30.96095760242942,
+              "approval": 72,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 9039128,
+              "rides": 389212,
+              "profit": 92970,
+              "onTime": 99.43493150684931,
+              "wait": 30.98502633465276,
+              "approval": 71,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 239617764,
+          "survived": true,
+          "day": 1826,
+          "cash": 9016665,
+          "newRides": 1461039,
+          "approval": 71,
+          "score": 109.61039,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 8707059,
+              "rides": 389608,
+              "profit": 107059,
+              "onTime": 99.46917808219177,
+              "wait": 30.935150196900935,
+              "approval": 69,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 8788121,
+              "rides": 390848,
+              "profit": 81062,
+              "onTime": 99.51331967213115,
+              "wait": 30.963963801642233,
+              "approval": 72,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 8855018,
+              "rides": 388261,
+              "profit": 66897,
+              "onTime": 99.40924657534246,
+              "wait": 30.947790707701564,
+              "approval": 73,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 8959724,
+              "rides": 389852,
+              "profit": 104706,
+              "onTime": 99.54623287671232,
+              "wait": 30.97209293190902,
+              "approval": 73,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 9016665,
+              "rides": 389208,
+              "profit": 56941,
+              "onTime": 99.40068493150685,
+              "wait": 30.907292924823526,
+              "approval": 71,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 2929550579,
+          "survived": true,
+          "day": 1826,
+          "cash": 9010450,
+          "newRides": 1461020,
+          "approval": 72,
+          "score": 110.6102,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 8711931,
+              "rides": 390255,
+              "profit": 111931,
+              "onTime": 99.48630136986301,
+              "wait": 30.95815661193249,
+              "approval": 69,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 8773967,
+              "rides": 389917,
+              "profit": 62036,
+              "onTime": 99.48770491803279,
+              "wait": 30.88694953952014,
+              "approval": 71,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 8853199,
+              "rides": 388304,
+              "profit": 79232,
+              "onTime": 99.48630136986301,
+              "wait": 30.94763240496953,
+              "approval": 73,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 8943355,
+              "rides": 389517,
+              "profit": 90156,
+              "onTime": 99.51198630136986,
+              "wait": 30.98842874108448,
+              "approval": 72,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 9010450,
+              "rides": 389758,
+              "profit": 67095,
+              "onTime": 99.48630136986301,
+              "wait": 30.930568733737434,
+              "approval": 72,
+              "lines": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bus network",
+      "runs": [
+        {
+          "seed": 92929102,
+          "survived": true,
+          "day": 1826,
+          "cash": 4169136,
+          "newRides": 2846617,
+          "approval": 70,
+          "score": 107.19606509391294,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Confederation ↔ Streetsville"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 4372626,
+              "rides": 757843,
+              "profit": -27374,
+              "onTime": 99.69606164383562,
+              "wait": 30.611821901264502,
+              "approval": 70,
+              "lines": 2
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 4280497,
+              "rides": 760575,
+              "profit": -92129,
+              "onTime": 99.66700819672131,
+              "wait": 30.642646398311527,
+              "approval": 69,
+              "lines": 2
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 4258436,
+              "rides": 758428,
+              "profit": -22061,
+              "onTime": 99.70034246575342,
+              "wait": 30.67018810352766,
+              "approval": 71,
+              "lines": 2
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 4218628,
+              "rides": 758580,
+              "profit": -39808,
+              "onTime": 99.72174657534246,
+              "wait": 30.721414339914904,
+              "approval": 72,
+              "lines": 2
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 4169136,
+              "rides": 759445,
+              "profit": -49492,
+              "onTime": 99.66181506849315,
+              "wait": 30.76094234830014,
+              "approval": 70,
+              "lines": 2
+            }
+          ]
+        },
+        {
+          "seed": 580245333,
+          "survived": true,
+          "day": 1826,
+          "cash": 4121170,
+          "newRides": 2842887,
+          "approval": 72,
+          "score": 109.06646641180416,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Confederation ↔ Streetsville"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 4310168,
+              "rides": 755925,
+              "profit": -89832,
+              "onTime": 99.61472602739725,
+              "wait": 30.629035791853482,
+              "approval": 69,
+              "lines": 2
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 4269146,
+              "rides": 760868,
+              "profit": -41022,
+              "onTime": 99.7096994535519,
+              "wait": 30.692894176120607,
+              "approval": 70,
+              "lines": 2
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 4220344,
+              "rides": 757389,
+              "profit": -48802,
+              "onTime": 99.6875,
+              "wait": 30.683944417488686,
+              "approval": 72,
+              "lines": 2
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 4147135,
+              "rides": 757095,
+              "profit": -73209,
+              "onTime": 99.70890410958904,
+              "wait": 30.705790509151413,
+              "approval": 73,
+              "lines": 2
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 4121170,
+              "rides": 758586,
+              "profit": -25965,
+              "onTime": 99.6917808219178,
+              "wait": 30.71862020958207,
+              "approval": 72,
+              "lines": 2
+            }
+          ]
+        },
+        {
+          "seed": 3106128048,
+          "survived": true,
+          "day": 1826,
+          "cash": 4159985,
+          "newRides": 2845695,
+          "approval": 71,
+          "score": 108.05960318361355,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Confederation ↔ Streetsville"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 4376063,
+              "rides": 760566,
+              "profit": -23937,
+              "onTime": 99.73030821917808,
+              "wait": 30.67853078768648,
+              "approval": 69,
+              "lines": 2
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 4328895,
+              "rides": 757904,
+              "profit": -47168,
+              "onTime": 99.69262295081967,
+              "wait": 30.678856491074054,
+              "approval": 71,
+              "lines": 2
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 4240894,
+              "rides": 757641,
+              "profit": -88001,
+              "onTime": 99.7431506849315,
+              "wait": 30.652278492579622,
+              "approval": 72,
+              "lines": 2
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 4196786,
+              "rides": 758687,
+              "profit": -44108,
+              "onTime": 99.67893835616438,
+              "wait": 30.732931837547405,
+              "approval": 72,
+              "lines": 2
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 4159985,
+              "rides": 758859,
+              "profit": -36801,
+              "onTime": 99.6875,
+              "wait": 30.63549238209667,
+              "approval": 71,
+              "lines": 2
+            }
+          ]
+        },
+        {
+          "seed": 3006651471,
+          "survived": true,
+          "day": 1826,
+          "cash": 4142969,
+          "newRides": 2843816,
+          "approval": 72,
+          "score": 109.06718815962675,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Confederation ↔ Streetsville"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 4311893,
+              "rides": 756949,
+              "profit": -88107,
+              "onTime": 99.6361301369863,
+              "wait": 30.64510842485215,
+              "approval": 71,
+              "lines": 2
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 4280797,
+              "rides": 759916,
+              "profit": -31096,
+              "onTime": 99.72677595628416,
+              "wait": 30.674065740139078,
+              "approval": 69,
+              "lines": 2
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 4240707,
+              "rides": 758425,
+              "profit": -40090,
+              "onTime": 99.66609589041096,
+              "wait": 30.766634023500398,
+              "approval": 70,
+              "lines": 2
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 4171974,
+              "rides": 756893,
+              "profit": -68733,
+              "onTime": 99.69606164383562,
+              "wait": 30.620304982909726,
+              "approval": 72,
+              "lines": 2
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 4142969,
+              "rides": 758979,
+              "profit": -29005,
+              "onTime": 99.67465753424658,
+              "wait": 30.674009694452597,
+              "approval": 72,
+              "lines": 2
+            }
+          ]
+        },
+        {
+          "seed": 1336515938,
+          "survived": true,
+          "day": 1826,
+          "cash": 4158557,
+          "newRides": 2845559,
+          "approval": 72,
+          "score": 109.21837947257518,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Confederation ↔ Streetsville"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 4319894,
+              "rides": 757095,
+              "profit": -80106,
+              "onTime": 99.67465753424658,
+              "wait": 30.666909934957758,
+              "approval": 70,
+              "lines": 2
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 4303773,
+              "rides": 761344,
+              "profit": -16121,
+              "onTime": 99.72250683060109,
+              "wait": 30.686600802932443,
+              "approval": 69,
+              "lines": 2
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 4185048,
+              "rides": 755037,
+              "profit": -118725,
+              "onTime": 99.61472602739725,
+              "wait": 30.636374746550104,
+              "approval": 70,
+              "lines": 2
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 4181483,
+              "rides": 760085,
+              "profit": -3565,
+              "onTime": 99.79452054794521,
+              "wait": 30.72729991930579,
+              "approval": 72,
+              "lines": 2
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 4158557,
+              "rides": 759905,
+              "profit": -22926,
+              "onTime": 99.69606164383562,
+              "wait": 30.6701582134853,
+              "approval": 72,
+              "lines": 2
+            }
+          ]
+        },
+        {
+          "seed": 995294553,
+          "survived": true,
+          "day": 1826,
+          "cash": 4149026,
+          "newRides": 2846389,
+          "approval": 71,
+          "score": 108.08936503222318,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Confederation ↔ Streetsville"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 4362713,
+              "rides": 759591,
+              "profit": -37287,
+              "onTime": 99.70890410958904,
+              "wait": 30.70474436349114,
+              "approval": 70,
+              "lines": 2
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 4295579,
+              "rides": 759235,
+              "profit": -67134,
+              "onTime": 99.64993169398907,
+              "wait": 30.712079299668815,
+              "approval": 69,
+              "lines": 2
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 4229098,
+              "rides": 757193,
+              "profit": -66481,
+              "onTime": 99.72602739726027,
+              "wait": 30.64936187479469,
+              "approval": 71,
+              "lines": 2
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 4188461,
+              "rides": 759267,
+              "profit": -40637,
+              "onTime": 99.70890410958904,
+              "wait": 30.725018662484995,
+              "approval": 72,
+              "lines": 2
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 4149026,
+              "rides": 759306,
+              "profit": -39435,
+              "onTime": 99.66609589041096,
+              "wait": 30.704583608158607,
+              "approval": 71,
+              "lines": 2
+            }
+          ]
+        },
+        {
+          "seed": 239617764,
+          "survived": true,
+          "day": 1826,
+          "cash": 4121467,
+          "newRides": 2846628,
+          "approval": 71,
+          "score": 108.05052352245272,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Confederation ↔ Streetsville"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 4367814,
+              "rides": 758797,
+              "profit": -32186,
+              "onTime": 99.6875,
+              "wait": 30.675807746844573,
+              "approval": 70,
+              "lines": 2
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 4306200,
+              "rides": 760643,
+              "profit": -61614,
+              "onTime": 99.69262295081967,
+              "wait": 30.69640039428246,
+              "approval": 70,
+              "lines": 2
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 4235018,
+              "rides": 757603,
+              "profit": -71182,
+              "onTime": 99.64469178082192,
+              "wait": 30.697702017168748,
+              "approval": 73,
+              "lines": 2
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 4201286,
+              "rides": 759148,
+              "profit": -33732,
+              "onTime": 99.70462328767124,
+              "wait": 30.721428792440292,
+              "approval": 72,
+              "lines": 2
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 4121467,
+              "rides": 758726,
+              "profit": -79819,
+              "onTime": 99.6361301369863,
+              "wait": 30.669356917941744,
+              "approval": 71,
+              "lines": 2
+            }
+          ]
+        },
+        {
+          "seed": 2929550579,
+          "survived": true,
+          "day": 1826,
+          "cash": 4102275,
+          "newRides": 2845315,
+          "approval": 72,
+          "score": 108.99742018245438,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Hwy 407 ↔ Port Credit"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Confederation ↔ Streetsville"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 4374748,
+              "rides": 759714,
+              "profit": -25252,
+              "onTime": 99.67037671232876,
+              "wait": 30.709777137937017,
+              "approval": 70,
+              "lines": 2
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 4298059,
+              "rides": 760235,
+              "profit": -76689,
+              "onTime": 99.68408469945355,
+              "wait": 30.648518578900898,
+              "approval": 71,
+              "lines": 2
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 4229754,
+              "rides": 756394,
+              "profit": -68305,
+              "onTime": 99.67037671232876,
+              "wait": 30.662242433500623,
+              "approval": 72,
+              "lines": 2
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 4181978,
+              "rides": 758877,
+              "profit": -47776,
+              "onTime": 99.69606164383562,
+              "wait": 30.705594802228493,
+              "approval": 72,
+              "lines": 2
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 4102275,
+              "rides": 757946,
+              "profit": -79703,
+              "onTime": 99.6832191780822,
+              "wait": 30.652839505034674,
+              "approval": 72,
+              "lines": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "One downtown train",
+      "runs": [
+        {
+          "seed": 92929102,
+          "survived": true,
+          "day": 1826,
+          "cash": 289341629,
+          "newRides": 41522247,
+          "approval": 88,
+          "score": 567.8002477777777,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Downtown ↔ North York"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 67124697,
+              "rides": 11048252,
+              "profit": 55374697,
+              "onTime": 100,
+              "wait": 14.689020206421215,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 122813545,
+              "rides": 11109299,
+              "profit": 55688848,
+              "onTime": 100,
+              "wait": 14.689780691672906,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 178383808,
+              "rides": 11074071,
+              "profit": 55570263,
+              "onTime": 100,
+              "wait": 14.688796577229597,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 233855625,
+              "rides": 11063520,
+              "profit": 55471817,
+              "onTime": 100,
+              "wait": 14.68892574757446,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 289341629,
+              "rides": 11067549,
+              "profit": 55486004,
+              "onTime": 100,
+              "wait": 14.689067870976071,
+              "approval": 88,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 580245333,
+          "survived": true,
+          "day": 1826,
+          "cash": 289331495,
+          "newRides": 41522257,
+          "approval": 88,
+          "score": 567.8003477777778,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Downtown ↔ North York"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 67145833,
+              "rides": 11057421,
+              "profit": 55395833,
+              "onTime": 100,
+              "wait": 14.689491091087257,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 122862922,
+              "rides": 11106559,
+              "profit": 55717089,
+              "onTime": 100,
+              "wait": 14.689507206625532,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 178417402,
+              "rides": 11074484,
+              "profit": 55554480,
+              "onTime": 100,
+              "wait": 14.688794438657455,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 233740843,
+              "rides": 11046787,
+              "profit": 55323441,
+              "onTime": 100,
+              "wait": 14.688930908070823,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 289331495,
+              "rides": 11077451,
+              "profit": 55590652,
+              "onTime": 100,
+              "wait": 14.68925135331709,
+              "approval": 88,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 3106128048,
+          "survived": true,
+          "day": 1826,
+          "cash": 289409821,
+          "newRides": 41529033,
+          "approval": 88,
+          "score": 567.8681077777777,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Downtown ↔ North York"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 67435236,
+              "rides": 11091706,
+              "profit": 55685236,
+              "onTime": 100,
+              "wait": 14.689428347619327,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 122992027,
+              "rides": 11083150,
+              "profit": 55556791,
+              "onTime": 100,
+              "wait": 14.68979001661928,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 178405608,
+              "rides": 11061248,
+              "profit": 55413581,
+              "onTime": 100,
+              "wait": 14.690021150347043,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 234004813,
+              "rides": 11081090,
+              "profit": 55599205,
+              "onTime": 100,
+              "wait": 14.688985630507458,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 289409821,
+              "rides": 11054540,
+              "profit": 55405008,
+              "onTime": 100,
+              "wait": 14.689368449166203,
+              "approval": 88,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 3006651471,
+          "survived": true,
+          "day": 1826,
+          "cash": 289287309,
+          "newRides": 41516690,
+          "approval": 88,
+          "score": 567.7446777777777,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Downtown ↔ North York"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 67077715,
+              "rides": 11049184,
+              "profit": 55327715,
+              "onTime": 100,
+              "wait": 14.689492493841179,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 122840075,
+              "rides": 11110295,
+              "profit": 55762360,
+              "onTime": 100,
+              "wait": 14.689685489836267,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 178571281,
+              "rides": 11097803,
+              "profit": 55731206,
+              "onTime": 100,
+              "wait": 14.68834110747331,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 233765840,
+              "rides": 11028898,
+              "profit": 55194559,
+              "onTime": 100,
+              "wait": 14.689172717846292,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 289287309,
+              "rides": 11069071,
+              "profit": 55521469,
+              "onTime": 100,
+              "wait": 14.690006312206586,
+              "approval": 88,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 1336515938,
+          "survived": true,
+          "day": 1826,
+          "cash": 289473249,
+          "newRides": 41535359,
+          "approval": 88,
+          "score": 567.9313677777777,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Downtown ↔ North York"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 67129826,
+              "rides": 11055179,
+              "profit": 55379826,
+              "onTime": 100,
+              "wait": 14.689663977535352,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 123010153,
+              "rides": 11125384,
+              "profit": 55880327,
+              "onTime": 100,
+              "wait": 14.689524001021752,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 178421145,
+              "rides": 11062376,
+              "profit": 55410992,
+              "onTime": 100,
+              "wait": 14.689154298979796,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 233914151,
+              "rides": 11063029,
+              "profit": 55493006,
+              "onTime": 100,
+              "wait": 14.689586834584025,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 289473249,
+              "rides": 11074181,
+              "profit": 55559098,
+              "onTime": 100,
+              "wait": 14.688386743751591,
+              "approval": 88,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 995294553,
+          "survived": true,
+          "day": 1826,
+          "cash": 289533000,
+          "newRides": 41543087,
+          "approval": 88,
+          "score": 568.0086477777778,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Downtown ↔ North York"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 67276018,
+              "rides": 11071385,
+              "profit": 55526018,
+              "onTime": 100,
+              "wait": 14.688317702324012,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 122998759,
+              "rides": 11109140,
+              "profit": 55722741,
+              "onTime": 100,
+              "wait": 14.689766270733138,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 178322760,
+              "rides": 11046064,
+              "profit": 55324001,
+              "onTime": 100,
+              "wait": 14.690009261966972,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 233907690,
+              "rides": 11079317,
+              "profit": 55584930,
+              "onTime": 100,
+              "wait": 14.689300431436727,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 289533000,
+              "rides": 11084554,
+              "profit": 55625310,
+              "onTime": 100,
+              "wait": 14.689030182150336,
+              "approval": 88,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 239617764,
+          "survived": true,
+          "day": 1826,
+          "cash": 289461980,
+          "newRides": 41538998,
+          "approval": 88,
+          "score": 567.9677577777777,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Downtown ↔ North York"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 67265233,
+              "rides": 11068482,
+              "profit": 55515233,
+              "onTime": 100,
+              "wait": 14.689434255267832,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 122996625,
+              "rides": 11110962,
+              "profit": 55731392,
+              "onTime": 100,
+              "wait": 14.690253486460028,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 178381415,
+              "rides": 11055161,
+              "profit": 55384790,
+              "onTime": 100,
+              "wait": 14.689765650199513,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 233845577,
+              "rides": 11062267,
+              "profit": 55464162,
+              "onTime": 100,
+              "wait": 14.68877905501653,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 289461980,
+              "rides": 11088147,
+              "profit": 55616403,
+              "onTime": 100,
+              "wait": 14.689519741030312,
+              "approval": 88,
+              "lines": 1
+            }
+          ]
+        },
+        {
+          "seed": 2929550579,
+          "survived": true,
+          "day": 1826,
+          "cash": 289444376,
+          "newRides": 41537826,
+          "approval": 88,
+          "score": 567.9560377777777,
+          "purchases": [
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Downtown ↔ North York"
+            }
+          ],
+          "annual": [
+            {
+              "year": 1,
+              "days": 365,
+              "cash": 67374117,
+              "rides": 11082923,
+              "profit": 55624117,
+              "onTime": 100,
+              "wait": 14.689382407336335,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 2,
+              "days": 366,
+              "cash": 123020150,
+              "rides": 11101233,
+              "profit": 55646033,
+              "onTime": 100,
+              "wait": 14.68925478947639,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 3,
+              "days": 365,
+              "cash": 178400398,
+              "rides": 11052967,
+              "profit": 55380248,
+              "onTime": 100,
+              "wait": 14.689841197752504,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 4,
+              "days": 365,
+              "cash": 233959778,
+              "rides": 11076487,
+              "profit": 55559380,
+              "onTime": 100,
+              "wait": 14.688793150955206,
+              "approval": 88,
+              "lines": 1
+            },
+            {
+              "year": 5,
+              "days": 365,
+              "cash": 289444376,
+              "rides": 11069870,
+              "profit": 55484598,
+              "onTime": 100,
+              "wait": 14.689426010300602,
+              "approval": 88,
+              "lines": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
