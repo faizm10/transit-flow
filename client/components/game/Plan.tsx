@@ -247,60 +247,6 @@ export function Plan({ game: g, update }: GameProps) {
                           each
                         </div>
                       </div>
-                      <details className="extras">
-                        <summary>Upgrades and tolls</summary>
-                        {(["priority", "terminal"] as const).map((k) => (
-                          <div className="fieldrow" key={k}>
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={s[k]}
-                                disabled={g.assets[
-                                  k === "priority" ? "priority" : "terminals"
-                                ].includes(s.id)}
-                                onChange={(e) =>
-                                  change(s, { [k]: e.target.checked })
-                                }
-                              />
-                              {k === "terminal"
-                                ? "Terminal · shorter turns"
-                                : "Bus priority · 12% faster"}
-                            </label>
-                            <Money
-                              amount={costs[k].value}
-                              items={[k]}
-                              caption="One-time upgrade"
-                            />
-                          </div>
-                        ))}
-                        <div className="fieldrow">
-                          <label>
-                            407 ETR km each way{" "}
-                            <input
-                              type="number"
-                              min={0}
-                              max={100}
-                              value={s.tollKm}
-                              onChange={(e) =>
-                                change(s, {
-                                  tollKm: Math.min(
-                                    100,
-                                    Math.max(0, Number(e.target.value)),
-                                  ),
-                                })
-                              }
-                            />
-                          </label>
-                          <div>
-                            <Money
-                              caption="Toll estimate"
-                              items={["toll"]}
-                              amount={costs.toll.value}
-                            />
-                            /km
-                          </div>
-                        </div>
-                      </details>
                     </>
                   )}
                   <div className="line-forecast">
@@ -330,7 +276,7 @@ export function Plan({ game: g, update }: GameProps) {
                         items={
                           s.vehicle === "rail"
                             ? ["trainHour", "track"]
-                            : ["busHour", "toll"]
+                            : ["busHour"]
                         }
                       />
                     </div>
@@ -418,15 +364,13 @@ export function Plan({ game: g, update }: GameProps) {
                   One-time purchases
                   <Money
                     amount={q.capital.total}
-                    caption="New buses and upgrades"
-                    items={["coach", "double", "priority", "terminal"]}
+                    caption="New buses"
+                    items={["coach", "double"]}
                     detail={
                       purchased.coach +
                       " coaches and " +
                       purchased.double +
-                      " double-deckers, plus " +
-                      currency(q.capital.upgrades) +
-                      " in upgrades."
+                      " double-deckers."
                     }
                   />
                 </div>
@@ -450,7 +394,7 @@ export function Plan({ game: g, update }: GameProps) {
             {over && (
               <p role="alert" className="warning">
                 Purchases exceed available cash. Increase minutes between
-                departures or remove upgrades.
+                departures or remove a line.
               </p>
             )}
             <Advance

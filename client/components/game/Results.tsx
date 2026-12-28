@@ -48,7 +48,7 @@ export function Results({
                 <Money
                   amount={-g.period.purchases}
                   caption="Period purchases"
-                  detail="New buses and upgrades, counted once."
+                  detail="New buses, counted once."
                 />
               </div>
               <p>Below are the final day’s results.</p>
@@ -122,7 +122,7 @@ export function Results({
               detail={q.rows
                 .map((row) => row.line.name + " " + currency(row.service.total))
                 .join(" · ")}
-              items={["busHour", "toll", "trainHour", "track"]}
+              items={["busHour", "trainHour", "track"]}
             />
           </div>
           {!!r.rental && (
@@ -158,14 +158,7 @@ export function Results({
             <Money
               amount={-r.capitalSpent}
               caption="One-time investments"
-              items={[
-                "coach",
-                "double",
-                "terminal",
-                "priority",
-                "coachRail",
-                "locomotive",
-              ]}
+              items={["coach", "double", "coachRail", "locomotive"]}
             />
           </div>
         </div>

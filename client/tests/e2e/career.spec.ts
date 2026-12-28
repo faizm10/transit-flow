@@ -114,9 +114,7 @@ test("a custom bus earns daily fares and keeps an edited interval", async ({
   const closing = await page.getByTitle("Closing cash · Details").innerText();
   await button("Plan day 2").click();
   await expect(page.getByTitle("Available cash · Details")).toHaveText(closing);
-  await expect(page.getByTitle("New buses and upgrades · Details")).toHaveText(
-    "$0",
-  );
+  await expect(page.getByTitle("New buses · Details")).toHaveText("$0");
   await expect(page.getByText("Airport Express · 43 min")).toBeVisible();
 });
 

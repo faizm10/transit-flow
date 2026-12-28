@@ -179,6 +179,15 @@ export function readCareer(raw: string | null): Career | null {
     }
     if (new Set(g.lines.map((s) => s.id)).size !== g.lines.length) return null;
     if (new Set(g.lines.map(serviceKey)).size !== g.lines.length) return null;
+    // Upgrades and tolls can no longer be edited. Keep what was paid for and
+    // clear the rest so an old plan can't be stuck with an unwanted cost.
+    if (g.phase === "plan")
+      g.lines = g.lines.map((line) => ({
+        ...line,
+        tollKm: 0,
+        terminal: g.assets.terminals.includes(line.id),
+        priority: g.assets.priority.includes(line.id),
+      }));
     return g;
   } catch {
     return null;

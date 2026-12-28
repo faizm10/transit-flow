@@ -94,6 +94,11 @@ Notable changes to TransitFlow. The format follows
 - Custom-route schedule expansion is now shared between the simulation and the
   journey planner (`buildCustomRouteTrips` in `client/lib/simulation.ts`).
 
+### Removed
+
+- **Upgrades and tolls** on career bus lines. Older saves keep upgrades
+  already bought. Unpaid upgrades and tolls are cleared.
+
 ### Fixed
 
 - **Overlapping career lines** now share riders. Copies of a busy line each
