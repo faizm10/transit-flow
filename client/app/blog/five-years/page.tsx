@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { SpecMeta } from "@/components/marketing/spec";
+import { CashChart } from "./CashChart";
 import data from "@/lib/game/fiveYears.json";
 
 const SITE_URL =
@@ -17,6 +19,7 @@ export const metadata: Metadata = {
     title: `${title} — TransitFlow`,
     description,
     url: `${SITE_URL}/blog/five-years`,
+    images: [`${SITE_URL}/blog/five-years/yonge-after.webp`],
   },
 };
 
@@ -47,6 +50,59 @@ const around = rows[3];
 const profitIn = (plan: number, year: number) =>
   mean(data.results[plan].runs.map((r) => r.annual[year - 1].profit));
 
+const cashLines = [
+  {
+    name: "Busy streets, no TTC",
+    color: "var(--c1)",
+    points: data.results[1].cash,
+  },
+  {
+    name: "Busy streets, TTC",
+    color: "var(--c2)",
+    points: data.results[2].cash,
+  },
+  { name: "Around the TTC", color: "var(--c3)", points: data.results[3].cash },
+];
+const dollars = (n: number) =>
+  (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("en-CA");
+
+const caption = "mt-3 text-sm leading-normal text-[var(--landing-muted)]";
+function Shot({
+  file,
+  alt,
+  label,
+  children,
+}: {
+  file: string;
+  alt: string;
+  label?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <figure>
+      {label && (
+        <div className="mb-2 font-semibold text-[var(--landing-ink)]">
+          {label}
+        </div>
+      )}
+      <a
+        href={`/blog/five-years/${file}.webp`}
+        aria-label={`Open full-size picture: ${alt}`}
+      >
+        <Image
+          src={`/blog/five-years/${file}.webp`}
+          alt={alt}
+          width={2000}
+          height={1280}
+          sizes="(min-width: 46rem) 42rem, 100vw"
+          className="h-auto w-full rounded-lg border border-[var(--landing-border)]"
+        />
+      </a>
+      <figcaption className={caption}>{children}</figcaption>
+    </figure>
+  );
+}
+
 export default function FiveYearsPost() {
   return (
     <article className="mx-auto w-full max-w-[46rem] flex-1 px-5 pb-32 pt-14 lg:px-8">
@@ -59,7 +115,7 @@ export default function FiveYearsPost() {
 
       <header className="mb-12 mt-8 flex flex-col gap-4 border-b border-[var(--landing-border)] pb-10">
         <SpecMeta
-          items={["27.12.26", "Faiz Mustansar", "Simulation", "4 min"]}
+          items={["27.12.26", "Faiz Mustansar", "Simulation", "5 min"]}
         />
         <h1 className="font-[family-name:var(--font-hanken)] text-[2.6rem] font-normal leading-[1.05] tracking-[-0.028em] text-[var(--landing-ink)] sm:text-[3.1rem]">
           {title}
@@ -119,6 +175,16 @@ export default function FiveYearsPost() {
           Averages of eight runs. Profit is fares less service, train rental and
           incident costs. Final cash also subtracts buses and track.
         </p>
+        <figure className="[--c1:#257de0] [--c2:#f47230] [--c3:#00b894] dark:[--c1:#338ced] dark:[--c2:#e76624] dark:[--c3:#00a888]">
+          <div className="mb-2 font-semibold text-[var(--landing-ink)]">
+            Cash in the bank
+          </div>
+          <CashChart lines={cashLines} />
+          <figcaption className={caption}>
+            Average of eight runs. The drop in 2031 is the{" "}
+            {millions(data.firstTrainBuild)} train.
+          </figcaption>
+        </figure>
         <p>
           <strong>Suggested buses</strong> ran two of our researched routes,
           Highway 407 to Port Credit and Confederation to Streetsville. Weekdays
@@ -131,6 +197,13 @@ export default function FiveYearsPost() {
           {millions(data.firstTrainBuild)} train from Union to Exhibition on
           June 13, 2031.
         </p>
+        <Shot
+          file="busy-streets"
+          alt="Career mode on January 6, 2032 with $28,100,839 in cash. Four bus lines cross Toronto and Mississauga, and a dashed train line joins Union and Exhibition."
+        >
+          One Busy streets run after five years. The dashed purple line is the
+          train.
+        </Shot>
 
         <h2 className={h2}>Then we added the TTC</h2>
         <p>
@@ -139,11 +212,76 @@ export default function FiveYearsPost() {
           has an optional <strong>Include the TTC</strong> setting that adds 218
           routes from the TTC’s published timetable.
         </p>
+        <Shot
+          file="yonge-before"
+          label="Before: no TTC"
+          alt="The Yonge bus from Union to North York on day one without the TTC. Forecast daily profit is $16,931."
+        >
+          The Yonge bus on day one. It’s forecast to make{" "}
+          {dollars(data.compare[0].before.profit)} a day.
+        </Shot>
+        <Shot
+          file="yonge-after"
+          label="After: TTC included"
+          alt="The same Yonge bus with TTC subway, streetcar and bus routes on the map. Forecast daily profit is minus $4,355."
+        >
+          The same bus on the same day, now losing{" "}
+          {dollars(-data.compare[0].after.profit)}. Line 1, in yellow, runs
+          along the same street.
+        </Shot>
+        <p>Here is the first weekday for three 30-minute bus lines.</p>
+        <div
+          className="overflow-x-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="Three bus lines before and after adding the TTC"
+        >
+          <table className="w-full text-left text-[0.9375rem] tabular-nums">
+            <thead>
+              <tr>
+                {[
+                  "Line",
+                  "Rides before",
+                  "Rides after",
+                  "Profit before",
+                  "Profit after",
+                ].map((label) => (
+                  <th key={label} scope="col" className={cell}>
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.compare.map(({ name, before, after }) => (
+                <tr key={name}>
+                  <th scope="row" className={cell + " font-medium"}>
+                    {name}
+                  </th>
+                  <td className={cell}>
+                    {before.rides.toLocaleString("en-CA")}
+                  </td>
+                  <td className={cell}>
+                    {after.rides.toLocaleString("en-CA")}
+                  </td>
+                  <td className={cell}>{dollars(before.profit)}</td>
+                  <td className={cell}>{dollars(after.profit)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p>
-          We opened the same Yonge and Bloor West buses again. The subway took
-          about 86% of their riders. All eight careers ran out of money in May
-          2028.
+          The subway took most of the riders on Yonge and Bloor West. Hamilton
+          is beyond the TTC’s reach, so nothing changed there. When we repeated
+          the Busy streets plan, all eight careers ran out of money in May 2028.
         </p>
+        <Shot
+          file="bankrupt"
+          alt="The Office closed screen on May 11, 2028, day 492, with a closing balance of minus $2,164."
+        >
+          One of the eight careers on its last day, May 11, 2028.
+        </Shot>
         <p>
           <strong>Around the TTC</strong> started in Hamilton instead, then
           added Oshawa, Mississauga and Richmond Hill. From year two its seven
@@ -152,6 +290,52 @@ export default function FiveYearsPost() {
           {millions(data.suburbanTrainBuild)} needed for a train between
           Erindale and Cooksville.
         </p>
+        <Shot
+          file="around-ttc"
+          alt="Career mode on January 6, 2032 with $63,692,525 in cash and bus lines in Hamilton, Mississauga, Markham and Oshawa, mostly outside the TTC network."
+        >
+          One Around the TTC run after five years, with its lines mostly outside
+          Toronto.
+        </Shot>
+        <details className="text-[0.9375rem]">
+          <summary className="cursor-pointer font-medium">
+            Cash at the end of each year
+          </summary>
+          <div
+            className="overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Average cash at the end of each year"
+          >
+            <table className="mt-3 w-full text-left tabular-nums">
+              <thead>
+                <tr>
+                  {["Plan", "1", "2", "3", "4", "5"].map((label) => (
+                    <th key={label} scope="col" className={cell}>
+                      {label === "Plan" ? label : `Year ${label}`}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {data.results.slice(1).map(({ runs }, i) => (
+                  <tr key={cashLines[i].name}>
+                    <th scope="row" className={cell + " font-medium"}>
+                      {cashLines[i].name}
+                    </th>
+                    {[0, 1, 2, 3, 4].map((year) => (
+                      <td key={year} className={cell}>
+                        {runs.every((r) => r.survived || year === 0)
+                          ? millions(mean(runs.map((r) => r.annual[year].cash)))
+                          : "Bankrupt"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
 
         <h2 className={h2}>Why trains now cost money to build</h2>
         <p>

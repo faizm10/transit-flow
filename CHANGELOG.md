@@ -68,7 +68,8 @@ Notable changes to TransitFlow. The format follows
   the simulation dock has a test button when a custom route is playing.
 
 - **Five-year results.** A [blog post](client/app/blog/five-years/page.tsx) compares
-  four career plans from 2027 to 2032, with and without the TTC. Reproduce it with `npm run five-years`.
+  four career plans from 2027 to 2032, with and without the TTC. It has a cash chart and before and after screenshots of the TTC setting.
+  Reproduce it with `npm run five-years`.
 
 ### Changed
 
