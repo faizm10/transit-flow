@@ -63,6 +63,9 @@ Notable changes to TransitFlow. The format follows
 - **More ways in.** Saving a route shows a "Test this route" toast action, and
   the simulation dock has a test button when a custom route is playing.
 
+- **Five-year results.** A [blog post](client/app/blog/five-years/page.tsx) compares
+  three career plans from 2027 to 2032. Reproduce it with `npm run five-years`.
+
 ### Changed
 
 - **Career map** uses real Mapbox streets and GO rail shapes. Select stops
