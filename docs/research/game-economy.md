@@ -42,6 +42,10 @@ The clock starts Wednesday, January 6, 2027. One service day includes completion
 
 **Overlapping lines.** Player lines that link the same places split riders. For each pair of stops on a line, find the nearest stop to each on every other player line. Closeness falls evenly from 1 at the same point to 0 when the two catchments no longer touch, using 1 km per bus line and 2 km per train line. Multiply the closeness at both ends, or use 0 when both ends match the same stop. Add that share of the other line’s departures to the pair’s total rate, F per minute. The frequency term 1 − exp(−45 / headway) then becomes the average over stop pairs of (1 − exp(−45 F)) / (F × headway). Without overlap it is unchanged. Two hourly copies attract what one 30-minute line does and each carries half. The split ignores differences in speed and is a game assumption. Each line still keeps its own queues.
 
+**TTC competition (optional).** Career mode can include the TTC, using its [complete GTFS feed](https://open.toronto.ca/dataset/merged-gtfs-ttc-routes-and-schedules/) under the Open Government Licence – Toronto. The build used the file refreshed December 22, 2026 (SHA-256 `5f31680b378b95b62f17432301f9e0208c05788e4f96df062692018856117a46`). It takes Wednesday December 23, Saturday January 2 and Sunday December 27, avoiding holiday schedules, and counts trips starting from 06:00 to before 22:00. Patterns with under 5% of a route’s trips are dropped, about 3% of all trips.
+
+For each pair of stops on a player line, match nearby TTC stops with the closeness rule above, using 2 km for subway lines and Lines 5 and 6, and 1 km for other routes. Add the direct TTC departures per minute, multiplied by closeness and by (60 + player minutes) / (60 + TTC minutes). If one transfer beats all direct trips, use the best such trip instead, at the rate of its less frequent leg, with five extra minutes and 10% less appeal. These departures join F in the overlap formula. Rail and bus fares, crowding, comfort and trips with two transfers are ignored. TTC visits within 500 m also lower need scores. Other local operators, including MiWay, HSR and York Region Transit, are not modelled, so suburban results are generous.
+
 ### Running time and ridership
 
 Use [Mapbox Directions](https://docs.mapbox.com/api/navigation/directions/) driving time for each custom leg plus a modelled 12% bus allowance, a 30-second minimum and one minute per intermediate stop. Mirror times on the return. Save the leg timings with the path. When unavailable, use 1.3 times stop-to-stop great-circle distance at 45 km/h plus two minutes per intermediate stop. Previous saves keep their original time estimate. The five proposals use full [OSRM](https://project-osrm.org/) paths over [OpenStreetMap](https://www.openstreetmap.org/copyright) from the [research inputs](corridors.json), requested with `overview=full&geometries=geojson` on 2026-12-27. Charge only for the expansion. The underlying GO timetable is unchanged. Assume 25% diversion from GO, 75% for custom markets with a scheduled GO trip serving both endpoint areas within 500 m (January 6 sample), and 70% for the legacy Barrie service. These shares reduce the incremental ride count used in scoring. All completed paid rides on player lines earn revenue. They are estimates, not individual journey assignments.
@@ -70,13 +74,14 @@ Save version 2 keeps cumulative rides, rail days and the last 60 daily reports. 
 
 Run `npm run five-years` in `client/` for eight Expand GO seeds on Realistic, January 6, 2027 to January 5, 2032. Every incident is paid for and plans are reviewed every 90 days, keeping $1.5M in reserve.
 
-| Plan | Profit | Final cash |
-|---|---:|---:|
-| One suggested bus route | $0.4M | $9.0M |
-| Two suggested bus routes | −$0.3M | $4.1M |
-| Four busy streets, then trains | $88.3M | $28.1M |
+| Plan | TTC | Profit | Final cash |
+|---|---|---:|---:|
+| Suggested buses | Off | −$0.3M | $4.1M |
+| Busy streets, then trains | Off | $88.3M | $28.1M |
+| Same busy streets | On | −$4.4M | Closed May 2028 |
+| Around the TTC | On | $74.9M | $63.6M |
 
-The third plan opens a $56.2M Union to Exhibition train on June 13, 2031 with every seed. Before construction costs, one downtown to North York train opened on day one and earned $277.7M. It now costs $552.1M to build. Bus demand on Yonge and Bloor ignores the TTC.
+Without the TTC, a $56.2M Union to Exhibition train opens on June 13, 2031 with every seed. With it, Yonge and Bloor West buses lose most riders to the subway and every career goes bankrupt between May 8 and 12, 2028. Seven lines in Hamilton, Mississauga, Oshawa and York Region survive, but don’t reach the $69.0M needed for an Erindale to Cooksville train by the end. Before construction costs, one downtown to North York train opened on day one and earned $277.7M. It now costs $552.1M to build.
 
 ## Balance check
 
