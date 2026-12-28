@@ -154,13 +154,13 @@ export function ridership(
   fare: number,
   reliability: number,
   trust: number,
+  frequency = 1 - Math.exp(-45 / s.headway),
 ) {
   const minutes = runningTime(s);
   const timeFactor =
     s.comparison === null
       ? 60 / (60 + minutes)
       : Math.min(1.4, s.comparison / (minutes + 30));
-  const frequency = 1 - Math.exp(-45 / s.headway);
   const fareFactor = Math.exp(-0.075 * (fare - costs.fare.value));
   return Math.round(
     s.demand *
