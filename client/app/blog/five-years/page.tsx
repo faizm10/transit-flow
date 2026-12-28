@@ -5,7 +5,7 @@ import data from "@/lib/game/fiveYears.json";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://transit-flow-two.vercel.app";
-const title = "Two buses, one train, five years";
+const title = "How long does it take to earn a train?";
 const description =
   "Results from a five-year run of TransitFlow career mode, and how the simulation reached them.";
 
@@ -45,8 +45,9 @@ const rows = data.results.map(({ name, runs }) => {
     ),
   };
 });
-const [single, network, train] = rows;
-const stations = 3 * data.stationBenchmark;
+const [single, suggested, streets] = rows;
+const profitIn = (year: number) =>
+  mean(data.results[2].runs.map((r) => r.annual[year - 1].profit));
 
 export default function FiveYearsPost() {
   return (
@@ -66,9 +67,9 @@ export default function FiveYearsPost() {
           {title}
         </h1>
         <p className="text-[1.15rem] leading-[1.55] text-[var(--landing-muted)]">
-          We ran career mode from January 2027 to January 2032. The buses
-          roughly broke even. The train made so much money that it showed us
-          what the game is missing.
+          We ran career mode from January 2027 to January 2032. Players now pay
+          to build stations and track. The best plan needed almost four and a
+          half years of bus profits to open its first train.
         </p>
       </header>
 
@@ -113,7 +114,7 @@ export default function FiveYearsPost() {
         </div>
         <p className="text-sm text-[var(--landing-muted)]">
           Averages of eight runs. Profit is fares less service, train rental and
-          incident costs. Final cash also subtracts the buses bought.
+          incident costs. Final cash also subtracts buses and track.
         </p>
         <p>
           <strong>One bus route</strong> ran hourly between Highway 407 and Port
@@ -122,36 +123,40 @@ export default function FiveYearsPost() {
           {Math.round(single.approval)}% approval.
         </p>
         <p>
-          <strong>The bus network</strong> added Confederation to Streetsville
-          on day one. It carried nearly twice as many riders and slowly lost
-          money. In the run we broke down, weekdays made about $2.2M. Weekend
-          losses and incident callouts took back roughly $1.2M each. We checked
-          for a third route every 90 days, but never had the cash to buy its
-          coaches and keep $1.5M in reserve.
+          <strong>Two suggested buses</strong> added Confederation to
+          Streetsville on day one. The pair carried nearly twice as many riders
+          and slowly lost money. In the run we broke down, weekdays made about
+          $2.2M. Weekend losses and incident callouts took back roughly $1.2M
+          each. There was never enough cash for a third route plus $1.5M in
+          reserve.
         </p>
         <p>
-          <strong>One train</strong> ran every 30 minutes between downtown
-          Toronto, midtown and North York. It ended with {millions(train.cash)}.
+          <strong>Busy streets, then trains</strong> started with 30-minute
+          buses on Yonge and Bloor West, then added Mississauga and Finch within
+          six months. Together they made about {millions(profitIn(4))} a year.
+          Every run opened a train from Union to Exhibition on June 13, 2031.
+          Building it cost {millions(data.firstTrainBuild)}. Even with less than
+          seven months of trains, profit in year five rose to{" "}
+          {millions(profitIn(5))}.
         </p>
 
-        <h2 className={h2}>Why the train result is wrong</h2>
+        <h2 className={h2}>Why trains now cost money to build</h2>
         <p>
-          The game puts about 374,000 people within 2 km of those three stations
-          and assumes 13% of that number ride each weekday. It doesn’t know the
-          TTC subway already serves that corridor, because the model leaves out
-          local transit.
+          In our first run, trains only paid rent. One line from downtown to
+          North York opened on day one and made $278M in five years. That was a
+          balance bug, so we changed the rules and ran everything again.
         </p>
         <p>
-          It also builds the line for free. Players rent trains and pay for
-          track access, but not for stations or construction. Three stations at
-          the price of GO’s Bloomington station would cost about{" "}
-          {millions(stations)} in 2026 dollars. That is more than the train’s
-          entire five-year profit of {millions(train.profit)}, before laying any
-          track.
-        </p>
-        <p>
-          So treat this as a balance bug, not a business case. The bus results
-          are closer to what we intended, though they rest on estimates too.
+          A new station now costs {millions(data.stationCost)}, based on GO’s
+          Bloomington station. Track costs {millions(data.trackPerKm)} per
+          kilometre. We estimated that from the{" "}
+          <a href="https://www.cbc.ca/news/canada/toronto/bowmanville-go-train-expansion-1.6877350">
+            $730M Bowmanville extension
+          </a>
+          , which adds four stations and almost 20 km. That same North York line
+          would cost {millions(data.northYorkBuild)} up front. Starting from
+          existing GO stations saves the station cost, which is why Union to
+          Exhibition came first.
         </p>
 
         <h2 className={h2}>How the simulation decides</h2>
@@ -184,7 +189,7 @@ export default function FiveYearsPost() {
         </ol>
         <p>
           Some inputs are published figures. Others, including the $210 bus hour
-          and the 13% train ridership rate, are our own estimates.{" "}
+          and the share of nearby residents who ride, are our own estimates.{" "}
           <a href="https://github.com/faizm10/transit-flow/blob/feat/career-mode/docs/research/game-economy.md">
             See every formula and source
           </a>
@@ -196,22 +201,25 @@ export default function FiveYearsPost() {
           GPT-6.3 Astra, running in Codex at extra-high reasoning effort, wrote
           most of career mode. Claude Opus 5.6, in Claude Code, then found that
           copies of the same line could each collect the full fares, and fixed
-          it. Claude also wrote the script for this experiment, ran it and
-          drafted this post.
+          it. Claude also added the construction costs, wrote the script for
+          this experiment, ran it and drafted this post.
         </p>
 
         <h2 className={h2}>What five years leaves out</h2>
         <p>
           This isn’t a forecast. Population, fares, costs and the GO timetable
           stay frozen for all five years, so each year looks much like the last.
-          The bus network’s cash went from {millions(network.yearly[0])} after
-          year one to {millions(network.yearly[4])} after year five. Holidays
-          and transfers between player lines aren’t modelled either.
+          Holidays and transfers between player lines aren’t modelled either.
         </p>
         <p>
-          Charging for stations and track would be the obvious fix.{" "}
-          <Link href="/play">Try career mode</Link> and see if you can beat the
-          buses.
+          Local transit is missing too. The TTC already runs subways along Yonge
+          and Bloor, so our bus profits there are far too high. The track price
+          is a rough average and ignores land and tunnels.
+        </p>
+        <p>
+          Four and a half years is our time to beat.{" "}
+          <Link href="/play">Try career mode</Link> and see if you can open a
+          train sooner.
         </p>
       </div>
     </article>
