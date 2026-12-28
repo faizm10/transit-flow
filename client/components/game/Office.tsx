@@ -226,6 +226,34 @@ export function Budget({ game: g, update }: GameProps) {
           items={["coach", "double"]}
         />
       </div>
+      {q.capital.building.total > 0 && (
+        <>
+          <div className="fieldrow">
+            New stations
+            <Money
+              caption="New stations"
+              amount={q.capital.building.stationCost}
+              items={["station"]}
+              detail={
+                q.capital.building.newStations +
+                " to build. Existing GO stations need no payment."
+              }
+            />
+          </div>
+          <div className="fieldrow">
+            New track
+            <Money
+              caption="New track"
+              amount={q.capital.building.trackCost}
+              items={["newTrack"]}
+              detail={
+                q.capital.building.km.toFixed(1) +
+                " km between stations, paid once."
+              }
+            />
+          </div>
+        </>
+      )}
       <div className="fieldrow">
         Cash after purchases
         <Money

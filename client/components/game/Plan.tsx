@@ -66,7 +66,7 @@ export function Plan({ game: g, update }: GameProps) {
     }
   }, [tab, g.lines.length]);
   const q = quote(g);
-  const purchased = q.capital.purchased;
+  const { purchased, building } = q.capital;
   const { pending, path, legSeconds } = useDraftPath(picks, tab === "build");
   const hasLine = (s: Service) =>
     g.lines.some((l) => serviceKey(l) === serviceKey(s));
@@ -364,13 +364,24 @@ export function Plan({ game: g, update }: GameProps) {
                   One-time purchases
                   <Money
                     amount={q.capital.total}
-                    caption="New buses"
-                    items={["coach", "double"]}
+                    caption="One-time purchases"
+                    items={
+                      building.total
+                        ? ["coach", "double", "station", "newTrack"]
+                        : ["coach", "double"]
+                    }
                     detail={
                       purchased.coach +
                       " coaches and " +
                       purchased.double +
-                      " double-deckers."
+                      " double-deckers." +
+                      (building.total
+                        ? " " +
+                          building.newStations +
+                          " new stations and " +
+                          building.km.toFixed(1) +
+                          " km of track."
+                        : "")
                     }
                   />
                 </div>
@@ -393,8 +404,9 @@ export function Plan({ game: g, update }: GameProps) {
             )}
             {over && (
               <p role="alert" className="warning">
-                Purchases exceed available cash. Increase minutes between
-                departures or remove a line.
+                {building.total
+                  ? "Not enough cash to build this train line. Remove it, or run bus lines to save up."
+                  : "Purchases exceed available cash. Increase minutes between departures or remove a line."}
               </p>
             )}
             <Advance

@@ -6,6 +6,7 @@ import { placed } from "@/lib/game/places";
 import { Frequency } from "./Frequency";
 import { runningTime, type Service } from "@/lib/game/economy";
 import { busiestStops, customLine, hasFlow, maxStops } from "@/lib/game/lines";
+import { costs } from "@/lib/game/costs";
 import { Money } from "./Money";
 
 interface BuilderProps {
@@ -302,14 +303,41 @@ export function LineBuilder({
             {!!row.rivals.length && (
               <p>Shares riders with {row.rivals.join(", ")}.</p>
             )}
+            {train && (
+              <>
+                <div className="eyebrow">Pay once to build</div>
+                <div className="fieldrow">
+                  New station{" "}
+                  <Money
+                    amount={costs.station.value}
+                    caption="New station"
+                    items={["station"]}
+                    detail="Existing GO stations need no payment."
+                  />
+                </div>
+                <div className="fieldrow">
+                  Track per km{" "}
+                  <Money
+                    amount={costs.newTrack.value}
+                    caption="Track per km"
+                    items={["newTrack"]}
+                    detail="Charged on the straight-line distance between stations."
+                  />
+                </div>
+              </>
+            )}
             <div className="eyebrow">Network with this line</div>
             <div className="fieldrow">
               One-time purchases{" "}
               <Money
                 amount={q.capital.total}
                 caption="Purchases"
-                items={["coach", "double"]}
-                detail="Buses stay with you. Rent trains by the day."
+                items={
+                  q.capital.building.total
+                    ? ["station", "newTrack"]
+                    : ["coach", "double"]
+                }
+                detail="Buses, stations and track stay with you. Rent trains by the day."
               />
             </div>
             {!!q.capital.rental && (
@@ -333,7 +361,9 @@ export function LineBuilder({
             </div>
             {q.capital.total > g.capital && (
               <p className="warning">
-                Purchases exceed cash. Try more minutes between departures.
+                {q.capital.building.total
+                  ? "Not enough cash to build this yet. Save up with bus lines, start from existing stations or shorten the track."
+                  : "Purchases exceed cash. Try more minutes between departures."}
               </p>
             )}
             {draft.minutes > maxRunMinutes && (

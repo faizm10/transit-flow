@@ -210,9 +210,10 @@ export default function CareerGame() {
                   <p>
                     Choose Bus or Train and tap the map in order. Set minutes
                     between departures, then add the line. Buy buses once and
-                    rent trains by the day. Check Budget to change fares. Run a
-                    day or skip to its results. Keep cash above zero to expand.
-                    Get a grade after ten years and keep playing.{" "}
+                    rent trains by the day. New stations and track are paid for
+                    once. Check Budget to change fares. Run a day or skip to its
+                    results. Keep cash above zero to expand. Get a grade after
+                    ten years and keep playing.{" "}
                   </p>
                 </details>
                 <p className="fine">

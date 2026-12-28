@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { historyLimit, maxRunMinutes, type Career } from "./career";
 import { maxStops, validStop, serviceKey, rail } from "./lines";
-import { minHeadway, maxHeadway } from "./economy";
+import { construction, minHeadway, maxHeadway } from "./economy";
 import { anniversary } from "./calendar";
 
 export const saveKey = "transitflow.career";
@@ -77,6 +77,8 @@ const common = z.object({
     rail: count,
     terminals: names,
     priority: names,
+    stations: names.default([]),
+    track: names.default([]),
   }),
 
   trust: n.max(1),
@@ -179,6 +181,18 @@ export function readCareer(raw: string | null): Career | null {
     }
     if (new Set(g.lines.map((s) => s.id)).size !== g.lines.length) return null;
     if (new Set(g.lines.map(serviceKey)).size !== g.lines.length) return null;
+    // Stations and track were free in earlier saves. Don't bill a train that
+    // already runs. One still being planned pays like any other.
+    if (!input.assets.track) {
+      const running = g.lines.filter(
+        (line) =>
+          line.id === rail.id ||
+          g.phase !== "plan" ||
+          Object.hasOwn(g.lastHeadways, line.id),
+      );
+      const { stations, track } = construction(running, g.assets);
+      g.assets = { ...g.assets, stations, track };
+    }
     // Upgrades and tolls can no longer be edited. Keep what was paid for and
     // clear the rest so an old plan can't be stuck with an unwanted cost.
     if (g.phase === "plan")

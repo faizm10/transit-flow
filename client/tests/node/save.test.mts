@@ -122,7 +122,7 @@ const customPins = [
 const train = { ...customLine(customPins, undefined, true)!, headway: 31 };
 const bus = { ...customLine(customPins)!, headway: 23 };
 assert.equal(trainStations.length, 71);
-const both = { ...plan, lines: [train, bus] };
+const both = { ...plan, capital: 1e9, lines: [train, bus] };
 const results = finish(begin(both));
 for (const game of [both, begin(both), results, nextDay(results)])
   assert.deepEqual(readCareer(JSON.stringify(game)), game);
@@ -142,6 +142,21 @@ assert.equal(
     JSON.stringify({ ...both, lines: [train, { ...bus, headway: 14.7 }] }),
   ),
   null,
+);
+// Trains that ran before construction costs are not billed for it.
+const withoutTrack = (assets: typeof both.assets) => ({
+  ...assets,
+  stations: undefined,
+  track: undefined,
+});
+const running = {
+  ...nextDay(results),
+  assets: withoutTrack(results.assets),
+};
+assert.equal(quote(readCareer(JSON.stringify(running))!).capital.total, 0);
+const planned = { ...both, assets: withoutTrack(both.assets) };
+assert.ok(
+  quote(readCareer(JSON.stringify(planned))!).capital.building.total > 0,
 );
 const old = {
   ...plan,

@@ -15,6 +15,7 @@ export const novemberCpi = {
   2016: 128.6,
   2018: 133.5,
   2019: 136.4,
+  2023: 158.8,
   2025: 165.4,
   2026: 169.3,
 };
@@ -55,6 +56,11 @@ function historical(
 const fare = 613900000,
   subsidy = 1215200000,
   trips = 81400000;
+// Ontario's $730M Bowmanville extension adds about 20 km and four stations.
+// Remove the stations at the benchmark used below, leaving track and bridges.
+const bloomington = 82400000;
+const bowmanvilleTrack =
+  (adjust(730000000, 2023) - 4 * adjust(bloomington, 2016)) / 20;
 export const costs = {
   expenses: price(
     2098100000,
@@ -136,11 +142,18 @@ export const costs = {
     "Hamilton GO facility benchmark",
   ),
   station: historical(
-    82400000,
+    bloomington,
     2016,
     "CAD/station",
     "https://news.ontario.ca/en/release/44090/ontario-building-more-transit-for-york-region-families-with-new-go-station",
     "Bloomington contract benchmark",
+  ),
+  newTrack: price(
+    Math.round(bowmanvilleTrack / 100000) * 100000,
+    "CAD/km of new track",
+    "https://www.cbc.ca/news/canada/toronto/bowmanville-go-train-expansion-1.6877350",
+    "low",
+    "Bowmanville extension budget less four benchmark stations",
   ),
   terminal: historical(
     6500000,
