@@ -3,7 +3,7 @@ import type { GapEndpoint } from "../networkGaps";
 import type { Service } from "./economy";
 
 // Match the residential catchments used by customLine, in kilometres.
-const reach = (s: Service) => (s.vehicle === "rail" ? 2 : 1);
+export const reach = (s: Service) => (s.vehicle === "rail" ? 2 : 1);
 
 // Stop objects are replaced on edits and reused across simulated days.
 const cache = new WeakMap<
@@ -49,7 +49,12 @@ function pairOverlap(line: Service, other: Service) {
 
 // Riders choose between every departure on their corridor. Two hourly copies
 // attract what one half-hourly line would, and split it between them.
-export function sharedFrequency(line: Service, lines: Service[]) {
+// `outside` adds departures by other operators for each pair of stops.
+export function sharedFrequency(
+  line: Service,
+  lines: Service[],
+  outside?: number[],
+) {
   const rivals: string[] = [];
   const pairs = (line.stops.length * (line.stops.length - 1)) / 2;
   const departures = new Array<number>(pairs).fill(1 / line.headway);
@@ -63,6 +68,7 @@ export function sharedFrequency(line: Service, lines: Service[]) {
     }
     if (total / pairs >= 0.1) rivals.push(other.name);
   }
+  outside?.forEach((rate, i) => (departures[i] += rate));
   let frequency = 0;
   for (const rate of departures)
     frequency += (1 - Math.exp(-45 * rate)) / (rate * line.headway);

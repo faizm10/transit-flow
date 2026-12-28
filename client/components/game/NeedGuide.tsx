@@ -4,9 +4,11 @@ import { zoneText, type Zone } from "@/lib/game/need";
 export function NeedGuide({
   zones,
   choose,
+  ttc,
 }: {
   zones: Zone[];
   choose: (s: GapEndpoint) => void;
+  ttc: boolean;
 }) {
   return (
     <details className="need-guide">
@@ -27,8 +29,8 @@ export function NeedGuide({
       ))}
       <p>
         Game estimate using 2021 Census areas within 2 km of a GO bus stop.
-        Counts scheduled GO and planned visits within 500 m. Local transit is
-        excluded.
+        Counts scheduled GO{ttc && ", TTC"} and planned visits within 500 m.{" "}
+        {ttc ? "Other local transit is" : "Local transit is"} excluded.
       </p>
     </details>
   );

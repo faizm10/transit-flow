@@ -31,23 +31,21 @@ const millions = (n: number) =>
   (n < 0 ? "−" : "") + "$" + (Math.abs(n) / 1e6).toFixed(1) + "M";
 
 // Every figure below averages the same eight seeded careers.
-const rows = data.results.map(({ name, runs }) => {
+const rows = data.results.map(({ name, ttc, runs }) => {
   const total = (key: "rides" | "profit") =>
     mean(runs.map((r) => r.annual.reduce((sum, y) => sum + y[key], 0)));
   return {
     name,
+    ttc,
+    open: runs.every((r) => r.survived),
     cash: mean(runs.map((r) => r.cash)),
     rides: total("rides"),
     profit: total("profit"),
-    approval: mean(runs.map((r) => r.approval)),
-    yearly: runs[0].annual.map((_, i) =>
-      mean(runs.map((r) => r.annual[i].cash)),
-    ),
   };
 });
-const [single, suggested, streets] = rows;
-const profitIn = (year: number) =>
-  mean(data.results[2].runs.map((r) => r.annual[year - 1].profit));
+const around = rows[3];
+const profitIn = (plan: number, year: number) =>
+  mean(data.results[plan].runs.map((r) => r.annual[year - 1].profit));
 
 export default function FiveYearsPost() {
   return (
@@ -61,24 +59,24 @@ export default function FiveYearsPost() {
 
       <header className="mb-12 mt-8 flex flex-col gap-4 border-b border-[var(--landing-border)] pb-10">
         <SpecMeta
-          items={["27.12.26", "Faiz Mustansar", "Simulation", "3 min"]}
+          items={["27.12.26", "Faiz Mustansar", "Simulation", "4 min"]}
         />
         <h1 className="font-[family-name:var(--font-hanken)] text-[2.6rem] font-normal leading-[1.05] tracking-[-0.028em] text-[var(--landing-ink)] sm:text-[3.1rem]">
           {title}
         </h1>
         <p className="text-[1.15rem] leading-[1.55] text-[var(--landing-muted)]">
-          We ran career mode from January 2027 to January 2032. Players now pay
-          to build stations and track. The best plan needed almost four and a
-          half years of bus profits to open its first train.
+          We ran career mode from January 2027 to January 2032. Without the TTC,
+          the best plan opened a train in under four and a half years. With the
+          TTC, the same plan went bankrupt.
         </p>
       </header>
 
       <div className="flex min-w-0 flex-col gap-6 text-[1.0625rem] leading-[1.72] text-[var(--landing-fg)] [&_p:not(.text-sm)]:text-[1.0625rem]! [&_p:not(.text-sm)]:leading-[1.72]! [&_p:not(.text-sm)]:text-[var(--landing-fg)]! [&_a]:font-medium [&_a]:text-[var(--landing-accent)] [&_a:hover]:underline [&_strong]:font-semibold [&_strong]:text-[var(--landing-ink)]">
         <p>
           Each career started with $11.75M and today’s GO network running in the
-          background. We tried three plans, eight times each, with different
-          weather, breakdowns and passenger arrivals. That is{" "}
-          {data.days.toLocaleString("en-CA")} simulated days per career.
+          background. We tried four plans, eight times each, with different
+          weather, breakdowns and passenger arrivals. A full career is{" "}
+          {data.days.toLocaleString("en-CA")} simulated days.
         </p>
 
         <h2 className={h2}>The results</h2>
@@ -91,22 +89,27 @@ export default function FiveYearsPost() {
           <table className="w-full text-left text-[0.9375rem] tabular-nums">
             <thead>
               <tr>
-                {["Plan", "Paid rides", "Profit", "Final cash"].map((label) => (
-                  <th key={label} scope="col" className={cell}>
-                    {label}
-                  </th>
-                ))}
+                {["Plan", "TTC", "Paid rides", "Profit", "Final cash"].map(
+                  (label) => (
+                    <th key={label} scope="col" className={cell}>
+                      {label}
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.name}>
+                <tr key={r.name + r.ttc}>
                   <th scope="row" className={cell + " font-medium"}>
                     {r.name}
                   </th>
+                  <td className={cell}>{r.ttc ? "On" : "Off"}</td>
                   <td className={cell}>{(r.rides / 1e6).toFixed(1)}M</td>
                   <td className={cell}>{millions(r.profit)}</td>
-                  <td className={cell}>{millions(r.cash)}</td>
+                  <td className={cell}>
+                    {r.open ? millions(r.cash) : "Bankrupt"}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -117,27 +120,37 @@ export default function FiveYearsPost() {
           incident costs. Final cash also subtracts buses and track.
         </p>
         <p>
-          <strong>One bus route</strong> ran hourly between Highway 407 and Port
-          Credit. It earned {millions(single.profit)} over five years, which
-          doesn’t pay back its $3.2M in coaches. It finished with{" "}
-          {Math.round(single.approval)}% approval.
+          <strong>Suggested buses</strong> ran two of our researched routes,
+          Highway 407 to Port Credit and Confederation to Streetsville. Weekdays
+          made money, but weekend losses and incident callouts used it up.
         </p>
         <p>
-          <strong>Two suggested buses</strong> added Confederation to
-          Streetsville on day one. The pair carried nearly twice as many riders
-          and slowly lost money. In the run we broke down, weekdays made about
-          $2.2M. Weekend losses and incident callouts took back roughly $1.2M
-          each. There was never enough cash for a third route plus $1.5M in
-          reserve.
+          <strong>Busy streets</strong> put 30-minute buses on Yonge and Bloor
+          West, then in Mississauga and on Finch. They made about{" "}
+          {millions(profitIn(1, 4))} a year. Every run opened a{" "}
+          {millions(data.firstTrainBuild)} train from Union to Exhibition on
+          June 13, 2031.
+        </p>
+
+        <h2 className={h2}>Then we added the TTC</h2>
+        <p>
+          The first version of the game ignored local transit, so a new Yonge
+          bus never had to compete with the subway beneath it. Career mode now
+          has an optional <strong>Include the TTC</strong> setting that adds 218
+          routes from the TTC’s published timetable.
         </p>
         <p>
-          <strong>Busy streets, then trains</strong> started with 30-minute
-          buses on Yonge and Bloor West, then added Mississauga and Finch within
-          six months. Together they made about {millions(profitIn(4))} a year.
-          Every run opened a train from Union to Exhibition on June 13, 2031.
-          Building it cost {millions(data.firstTrainBuild)}. Even with less than
-          seven months of trains, profit in year five rose to{" "}
-          {millions(profitIn(5))}.
+          We opened the same Yonge and Bloor West buses again. The subway took
+          about 86% of their riders. All eight careers ran out of money in May
+          2028.
+        </p>
+        <p>
+          <strong>Around the TTC</strong> started in Hamilton instead, then
+          added Oshawa, Mississauga and Richmond Hill. From year two its seven
+          lines made about {millions(profitIn(3, 4))} a year. It finished with{" "}
+          {millions(around.cash)}, a few months short of the{" "}
+          {millions(data.suburbanTrainBuild)} needed for a train between
+          Erindale and Cooksville.
         </p>
 
         <h2 className={h2}>Why trains now cost money to build</h2>
@@ -155,8 +168,7 @@ export default function FiveYearsPost() {
           </a>
           , which adds four stations and almost 20 km. That same North York line
           would cost {millions(data.northYorkBuild)} up front. Starting from
-          existing GO stations saves the station cost, which is why Union to
-          Exhibition came first.
+          existing GO stations saves the station cost.
         </p>
 
         <h2 className={h2}>How the simulation decides</h2>
@@ -169,7 +181,8 @@ export default function FiveYearsPost() {
           <li>
             <strong>Estimates riders.</strong> It starts with commuting flows or
             nearby residents, then adjusts for travel time, frequency, fare and
-            how reliable the service has been.
+            how reliable the service has been. Nearby lines and, if you include
+            it, the TTC split those riders.
           </li>
           <li>
             <strong>Runs the timetable.</strong> Passengers arrive through the
@@ -201,8 +214,8 @@ export default function FiveYearsPost() {
           GPT-6.3 Astra, running in Codex at extra-high reasoning effort, wrote
           most of career mode. Claude Opus 5.6, in Claude Code, then found that
           copies of the same line could each collect the full fares, and fixed
-          it. Claude also added the construction costs, wrote the script for
-          this experiment, ran it and drafted this post.
+          it. Claude also added the construction costs and the TTC, wrote the
+          script for this experiment, ran it and drafted this post.
         </p>
 
         <h2 className={h2}>What five years leaves out</h2>
@@ -212,14 +225,14 @@ export default function FiveYearsPost() {
           Holidays and transfers between player lines aren’t modelled either.
         </p>
         <p>
-          Local transit is missing too. The TTC already runs subways along Yonge
-          and Bloor, so our bus profits there are far too high. The track price
-          is a rough average and ignores land and tunnels.
+          Only the TTC competes. Hamilton, Mississauga, Durham and York Region
+          have their own buses, which the game still ignores, so our suburban
+          profits are too high. The track price is a rough average and leaves
+          out tunnels.
         </p>
         <p>
-          Four and a half years is our time to beat.{" "}
-          <Link href="/play">Try career mode</Link> and see if you can open a
-          train sooner.
+          None of our careers opened a train with the TTC included.{" "}
+          <Link href="/play">Try career mode</Link> and see if you can.
         </p>
       </div>
     </article>

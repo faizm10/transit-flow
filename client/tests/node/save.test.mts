@@ -174,6 +174,13 @@ assert.equal(migrated.history.length, 0);
 assert.deepEqual(migrated.lines, plan.lines);
 assert.deepEqual(readCareer(JSON.stringify(migrated)), migrated);
 assert.equal(readCareer(JSON.stringify({ ...old, year: 3 })), null);
+// Careers saved before the TTC option keep playing without it.
+assert.equal(
+  readCareer(JSON.stringify({ ...plan, ttc: undefined }))?.ttc,
+  false,
+);
+const local = { ...plan, ttc: true };
+assert.deepEqual(readCareer(JSON.stringify(local)), local);
 const ground = { ...newCareer("Realistic", 17, "empty"), lines: [airport] };
 assert.equal(quote(ground).rows[0].diversion, 0);
 assert.equal(quote(ground).rows[0].gross, quote(ground).rows[0].net);
@@ -184,6 +191,9 @@ assert.equal(
 );
 assert.equal(readCareer(JSON.stringify({ ...plan, network: "invalid" })), null);
 assert.equal(nextDay(finish(begin(ground))).network, "empty");
+const totalNeed = (ttc: boolean) =>
+  needZones("empty", [], ttc).reduce((n, z) => n + z.score, 0);
+assert.ok(totalNeed(true) < totalNeed(false));
 const empty = needZones("empty", []),
   existing = needZones("go", []);
 assert.equal(

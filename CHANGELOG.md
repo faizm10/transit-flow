@@ -15,6 +15,9 @@ Notable changes to TransitFlow. The format follows
   editable stop names, 603 existing bus locations and 71 rail stations.
   Set 1–240 minutes between departures. Buy buses and rent trainsets.
   New stations and track are paid for once. GO stations need no payment.
+- **Include the TTC** is an optional, harder career setting. Toronto’s subways,
+  streetcars and buses appear on the map, lower estimated need and compete for
+  riders. Each line shows how many riders the TTC takes and on which routes.
 - **Starting network** lets players build from scratch or expand the GO
   timetable. Plan up to 25 stops using population, service and estimated
   need layers. Compare fare projections and watch rush-hour slowdowns
@@ -65,7 +68,7 @@ Notable changes to TransitFlow. The format follows
   the simulation dock has a test button when a custom route is playing.
 
 - **Five-year results.** A [blog post](client/app/blog/five-years/page.tsx) compares
-  three career plans from 2027 to 2032. Reproduce it with `npm run five-years`.
+  four career plans from 2027 to 2032, with and without the TTC. Reproduce it with `npm run five-years`.
 
 ### Changed
 

@@ -15,6 +15,7 @@ export function installLayers(map: StreetMap, dark: boolean) {
     "bus-locations",
     "go-tracks",
     "go-buses",
+    "ttc",
     "need",
     "routes",
     "stops",
@@ -26,6 +27,21 @@ export function installLayers(map: StreetMap, dark: boolean) {
     });
   }
   const smooth = { "line-cap": "round", "line-join": "round" } as const;
+  map.addLayer({
+    id: "career-ttc",
+    type: "line",
+    source: "ttc",
+    layout: { ...smooth, "line-sort-key": ["case", ["get", "rapid"], 1, 0] },
+    paint: {
+      "line-width": ["case", ["get", "rapid"], 3.5, 1],
+      "line-color": [
+        "coalesce",
+        ["get", "color"],
+        dark ? "#f19a9c" : "#c4373b",
+      ],
+      "line-opacity": ["case", ["get", "rapid"], 0.85, 0.35],
+    },
+  });
   map.addLayer({
     id: "career-bus",
     type: "line",
@@ -224,6 +240,21 @@ export function showExisting(map: StreetMap, day: Weekday | null) {
         coordinates: lines.filter((l) => l.type === type).map((l) => l.path),
       });
   }
+}
+export interface TtcRoute {
+  rapid: boolean;
+  color: string | null;
+  path: Coord[];
+}
+export function showTtc(map: StreetMap, routes: TtcRoute[]) {
+  map.getSource<GeoJSONSource>("ttc")?.setData({
+    type: "FeatureCollection",
+    features: routes.map(({ rapid, color, path }) => ({
+      type: "Feature",
+      geometry: { type: "LineString", coordinates: path },
+      properties: { rapid, color },
+    })),
+  });
 }
 export function showRoutes(
   map: StreetMap,

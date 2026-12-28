@@ -286,3 +286,27 @@ for (const row of suggested.rows) {
   assert.deepEqual(row.rivals, []);
 }
 console.log("Overlapping line checks passed");
+
+// With the TTC on, riders choose between its routes and the player's line.
+const withTtc = (...lines: ReturnType<typeof trainAt>[]) =>
+  quote({ ...newCareer("Realistic", 1, "empty", true), lines }).rows[0];
+const subway = withTtc(trainAt(0, 30));
+assert.ok(subway.gross < half.rows[0].gross / 3);
+assert.ok(subway.ttc!.share > 0.5 && subway.ttc!.routes.includes("Line 1"));
+assert.equal(half.rows[0].ttc, null);
+// Union to Mount Dennis has no direct route. Line 1 then Line 5 still counts.
+const byStation = (code: string) => trainStations.find((s) => s.code === code)!;
+const diagonal = withTtc({
+  ...customLine([byStation("go-UN"), byStation("go-MD")], undefined, true)!,
+  headway: 30,
+});
+assert.ok(diagonal.ttc!.share > 0.3);
+assert.deepEqual(diagonal.ttc!.routes, ["Line 1", "Line 5"]);
+// Hamilton is far beyond the TTC, so nothing changes there.
+const hamilton = customLine([
+  place(43.257, -79.87, "Downtown"),
+  place(43.235, -79.77, "Stoney Creek"),
+])!;
+assert.equal(withTtc(hamilton).gross, plan(hamilton).gross);
+assert.equal(withTtc(hamilton).ttc, null);
+console.log("TTC competition checks passed");

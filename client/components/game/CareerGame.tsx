@@ -27,6 +27,7 @@ export default function CareerGame() {
   const [confirm, setConfirm] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>("Realistic");
   const [network, setNetwork] = useState<StartingNetwork>("go");
+  const [ttc, setTtc] = useState(false);
   const [notice, setNotice] = useState("");
   useEffect(() => {
     try {
@@ -56,7 +57,9 @@ export default function CareerGame() {
       setConfirm(true);
       return;
     }
-    update(newCareer(difficulty, Math.floor(Math.random() * 1e8), network));
+    update(
+      newCareer(difficulty, Math.floor(Math.random() * 1e8), network, ttc),
+    );
     setMenu(false);
     setConfirm(false);
   }
@@ -126,7 +129,11 @@ export default function CareerGame() {
         </div>
       )}
       <div ref={board} className={g ? "board" : "board intro"}>
-        <CareerMap serviceDay={g?.day ?? 1} network={g?.network ?? network}>
+        <CareerMap
+          serviceDay={g?.day ?? 1}
+          network={g?.network ?? network}
+          ttc={g?.ttc ?? ttc}
+        >
           {!g ? (
             <>
               <Network lines={[]} />
@@ -159,6 +166,20 @@ export default function CareerGame() {
                       : "Keep scheduled GO buses and trains. Pay only for lines you add."}
                   </p>
                 </fieldset>
+                <label className="option">
+                  <input
+                    type="checkbox"
+                    checked={ttc}
+                    onChange={(e) => setTtc(e.target.checked)}
+                  />
+                  <span>
+                    <b>Include the TTC</b> · harder
+                    <small>
+                      Subways, streetcars and buses compete for riders in
+                      Toronto.
+                    </small>
+                  </span>
+                </label>
                 <fieldset>
                   <legend>Starting cash</legend>
                   <div className="tabs">

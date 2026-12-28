@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BusFront, Layers, TrainFront } from "lucide-react";
+import { BusFront, Layers, TrainFront, TramFront } from "lucide-react";
 import { useStreetMap } from "./CareerMap";
 import type { Metric } from "@/lib/game/need";
 
@@ -8,14 +8,17 @@ export default function MapTools({
   metric,
   setMetric,
   existing,
+  ttc,
 }: {
   metric: Metric;
   setMetric: (m: Metric) => void;
   existing: boolean;
+  ttc: boolean;
 }) {
   const surface = useStreetMap();
   const [rail, setRail] = useState(true);
   const [bus, setBus] = useState(true);
+  const [local, setLocal] = useState(true);
   useEffect(() => {
     if (!surface) return;
     const { map } = surface;
@@ -25,13 +28,19 @@ export default function MapTools({
       "visibility",
       rail ? "visible" : "none",
     );
+    map.setLayoutProperty(
+      "career-ttc",
+      "visibility",
+      local ? "visible" : "none",
+    );
     return () => {
       if (map.getCanvas().isConnected && map.getLayer("career-bus")) {
         map.setLayoutProperty("career-bus", "visibility", "visible");
         map.setLayoutProperty("career-rail", "visibility", "visible");
+        map.setLayoutProperty("career-ttc", "visibility", "visible");
       }
     };
-  }, [surface, bus, rail]);
+  }, [surface, bus, rail, local]);
   return (
     <div className="map-tools" role="group" aria-label="Map layers">
       <div className="tool-strip">
@@ -49,14 +58,23 @@ export default function MapTools({
           </button>
         ))}
       </div>
-      {existing && (
+      {(existing || ttc) && (
         <div className="tool-strip">
-          <button onClick={() => setBus(!bus)} aria-pressed={bus}>
-            <BusFront size={14} /> GO bus
-          </button>
-          <button onClick={() => setRail(!rail)} aria-pressed={rail}>
-            <TrainFront size={14} /> GO rail
-          </button>
+          {existing && (
+            <>
+              <button onClick={() => setBus(!bus)} aria-pressed={bus}>
+                <BusFront size={14} /> GO bus
+              </button>
+              <button onClick={() => setRail(!rail)} aria-pressed={rail}>
+                <TrainFront size={14} /> GO rail
+              </button>
+            </>
+          )}
+          {ttc && (
+            <button onClick={() => setLocal(!local)} aria-pressed={local}>
+              <TramFront size={14} /> TTC
+            </button>
+          )}
         </div>
       )}
       {metric !== "Off" && (

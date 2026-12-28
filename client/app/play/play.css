@@ -282,6 +282,22 @@
 .game .welcome legend {
   font-weight: 700;
 }
+.game .welcome .option {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 18px 0;
+  cursor: pointer;
+}
+.game .welcome .option input {
+  flex: none;
+  margin-top: 3px;
+}
+.game .welcome .option small {
+  display: block;
+  font-weight: 400;
+  color: var(--landing-muted);
+}
 .game .welcome details {
   margin: 12px 0 20px;
 }
