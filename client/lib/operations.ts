@@ -117,9 +117,8 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
   const trips = input
     .filter((t) => t.stops.length >= 2)
     .sort((a, b) => a.departSec - b.departSec);
-  const caches = new Map(
-    trips.map((t) => [t.trip_id, buildShapeCache(t.shape)]),
-  );
+  // Fast-forward never draws vehicles. Build geometry only when rendered.
+  const caches = new Map<string, ReturnType<typeof buildShapeCache>>();
   const random = randomStream(options.seed);
   const incidents = options.live
     ? (options.incidents ?? incidentsFor(trips, options.seed))
@@ -194,8 +193,10 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
   const active = new Set<Run>();
   const next = new Map<Run, Run>();
   const calls = new Map<number, Run[]>();
+  let nextCall = Infinity;
   function schedule(run: Run) {
     const due = run.trip.stops[run.index].t + run.delay;
+    if (due > time && Number.isInteger(due)) nextCall = Math.min(nextCall, due);
     if (!calls.has(due)) calls.set(due, []);
     calls.get(due)!.push(run);
   }
@@ -342,13 +343,26 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
     // Fixed one-second grid. Empty ticks have no side effects.
     const end = Math.floor(target);
     while (time < end) {
-      time++;
+      // No passenger draws or vehicle calls occur between these boundaries.
+      const nextMinute = options.live
+        ? (Math.floor(time / 60) + 1) * 60
+        : Infinity;
+      time = Math.min(end, nextMinute, nextCall);
       if (options.live && time % 60 === 0)
         for (const q of platforms.values()) arrivals(q);
       const due = calls.get(time);
       if (due) {
         for (const run of due) visit(run);
         calls.delete(time);
+      }
+      if (time >= nextCall) {
+        // Small fleets have relatively sparse calls. Step through dense
+        // timetables on the original one-second grid.
+        nextCall = calls.size > 48 ? time + 1 : Infinity;
+        if (calls.size <= 48)
+          for (const t of calls.keys())
+            if (t > time && Number.isInteger(t))
+              nextCall = Math.min(nextCall, t);
       }
     }
   }
@@ -364,6 +378,8 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
       const t = r.traffic
         ? a.t + (elapsed * duration) / (duration + r.traffic)
         : Math.max(a.t, at - r.delay);
+      if (!caches.has(r.trip.trip_id))
+        caches.set(r.trip.trip_id, buildShapeCache(r.trip.shape));
       const v = getActiveVehicles([r.trip], caches, t)[0];
       if (!v) continue;
       const ahead =

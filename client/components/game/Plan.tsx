@@ -1,9 +1,10 @@
 "use client";
 import { useMemo, useState, useRef, useEffect } from "react";
-import { Play, Plus } from "lucide-react";
+import { Advance } from "./Advance";
+import { Plus } from "lucide-react";
 import { Budget, Tools, Stats, type Tool } from "./Office";
 import MapTools from "./MapTools";
-import { begin, quote, type Career } from "@/lib/game/career";
+import { quote, type Career } from "@/lib/game/career";
 import {
   maxStops,
   serviceKey,
@@ -75,11 +76,11 @@ export function Plan({ game: g, update }: GameProps) {
     else if (picks.length < maxStops) setPicks([...picks, stop]);
   }
   function drop(lat: number, lon: number) {
-    const point = place(
-      lat,
-      lon,
-      (train ? "Station " : "Stop ") + (picks.length + 1),
-    );
+    const prefix = train ? "Station " : "Stop ";
+    const names = new Set([...picks, ...available].map((p) => p.name));
+    let number = picks.length + 1;
+    while (names.has(prefix + number)) number++;
+    const point = place(lat, lon, prefix + number);
     if (picks.length >= maxStops || picks.some((s) => s.code === point.code))
       return;
     setPicks([...picks, available.find((s) => s.code === point.code) ?? point]);
@@ -446,14 +447,11 @@ export function Plan({ game: g, update }: GameProps) {
                 departures or remove upgrades.
               </p>
             )}
-            <button
-              className="primary wide"
+            <Advance
+              game={g}
+              update={update}
               disabled={over || !g.lines.length}
-              onClick={() => update(begin(g))}
-            >
-              <Play size={15} fill="currentColor" />
-              Run day
-            </button>
+            />
           </footer>
         )}
       </section>

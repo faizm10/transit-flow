@@ -28,12 +28,39 @@ export function Results({
                 ? "Ten years · Grade " + grade(g)
                 : "Day " + g.day + " results"}
           </h1>
+          {g.period && (
+            <div className="request">
+              <b>{g.period.days} days simulated</b>
+              <div className="fieldrow">
+                Paid rides <strong>{g.period.rides.toLocaleString()}</strong>
+              </div>
+              <div className="fieldrow">
+                Total profit{" "}
+                <Money
+                  full
+                  amount={g.period.profit}
+                  caption="Period profit"
+                  detail="Total fares less daily service, rentals and responses."
+                />
+              </div>
+              <div className="fieldrow">
+                Purchases{" "}
+                <Money
+                  amount={-g.period.purchases}
+                  caption="Period purchases"
+                  detail="New buses and upgrades, counted once."
+                />
+              </div>
+              <p>Below are the final day’s results.</p>
+            </div>
+          )}
           <Tutorial game={g} update={update} />
           {ending && (
             <p>
               {score(g).toFixed(1)} points · Final approval + one per 100,000
-              new rides + one per 45 days of rail service, up to 80. A from 200,
-              B from 170, C from 110.
+              new rides + one per 45 days of rail service (up to 80) + one per
+              30 days of operating costs held in cash (up to 24). A from 200, B
+              from 170, C from 110.
             </p>
           )}
           {over && (
@@ -68,7 +95,7 @@ export function Results({
           </p>
           <p>
             Approval {r.approval}% · {change >= 0 ? "+" : ""}
-            {change} points today
+            {change} {Math.abs(change) === 1 ? "point" : "points"} today
           </p>
           <div className="request">
             <b>Highlight</b>

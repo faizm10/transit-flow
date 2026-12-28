@@ -110,8 +110,8 @@ export function LineBuilder({
         {snap
           ? "Tap a marker or search below."
           : train
-            ? "Click the map to place stations. Track connects them in order."
-            : "Click the map to place bus stops. We’ll find roads between them."}{" "}
+            ? "Tap anywhere to place stations. Track connects them in order."
+            : "Tap anywhere to place bus stops. We’ll find roads between them."}{" "}
         Pick 2–{maxStops}.
       </p>
       <label>
@@ -340,7 +340,7 @@ export function LineBuilder({
             )}
           </div>
           <button
-            className="primary wide"
+            className="primary wide add-draft"
             disabled={pending || draft.minutes > maxRunMinutes}
             onClick={() => add(draft)}
           >

@@ -92,6 +92,14 @@ const save = common.extend({
   railDays: count,
   lifetimeRides: count,
   history: z.array(report).max(historyLimit),
+  period: z
+    .object({
+      days: count.positive(),
+      profit: z.number(),
+      purchases: n,
+      rides: count,
+    })
+    .optional(),
 });
 const legacy = common.extend({
   version: z.literal(1),

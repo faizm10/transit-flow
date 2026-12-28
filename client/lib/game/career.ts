@@ -57,6 +57,7 @@ export interface Career {
   assets: Assets;
   history: Report[];
   lifetimeRides: number;
+  period?: { days: number; profit: number; purchases: number; rides: number };
   railDays: number;
   trust: number;
   lastHeadways: Record<string, number>;
@@ -165,6 +166,7 @@ export function decisionsFor(g: Career) {
   const random = randomStream(g.seed + g.day * 104729);
   const winter = [0, 1, 11].includes(serviceDate(g.day).getUTCMonth());
   const events = [];
+  if (!g.lines.length) return [];
   for (const morning of [true, false]) {
     if (g.day !== 1 && random() > (morning ? 0.18 : winter ? 0.15 : 0.06))
       continue;
@@ -216,13 +218,26 @@ export const paidResponse = (g: Career) =>
     0,
   );
 
+// Plans replace the service object on edits. Reuse immutable timetable data
+// across simulated days, never passenger queues or operating state.
+const schedules = new WeakMap<
+  Service,
+  { color: string; trips: ReturnType<typeof scheduled> }
+>();
+function timetable(line: Service, color: string) {
+  const cached = schedules.get(line);
+  if (cached?.color === color) return cached.trips;
+  const trips = scheduled(line, color);
+  schedules.set(line, { color, trips });
+  return trips;
+}
 export function prepareDay(g: Career) {
   const random = randomStream(g.seed + g.day * 7919);
   const weather = 0.85 + random() * 0.3;
   const decisions = decisionsFor(g);
   const weekend = dayType(g.day) !== "weekday";
   const day = forecasts(g).map(({ line, demand, diversion }, i) => {
-    const trips = scheduled(line, palette[i % palette.length]);
+    const trips = timetable(line, palette[i % palette.length]);
     const events: Incident[] = [];
     decisions.forEach((d, j) => {
       if (d.target !== i) return;
@@ -345,12 +360,52 @@ export function nextDay(g: Career): Career {
   if (g.phase !== "results" && g.phase !== "ending") return g;
   if (g.day === anniversary(10) - 1 && g.phase === "results")
     return { ...g, phase: "ending" };
-  return { ...g, day: g.day + 1, phase: "plan", actions: [], tutorial: false };
+  const next = { ...g };
+  delete next.period;
+  return {
+    ...next,
+    day: g.day + 1,
+    phase: "plan",
+    actions: [],
+    tutorial: false,
+  };
 }
 export function score(g: Career) {
-  return g.approval + g.lifetimeRides / 100000 + Math.min(80, g.railDays / 45);
+  const mean =
+    g.history.reduce((sum, r) => sum + r.expenses + r.response, 0) /
+    Math.max(1, g.history.length);
+  const reserves = mean
+    ? Math.max(0, Math.min(24, g.capital / (mean * 30)))
+    : 0;
+  return (
+    g.approval +
+    g.lifetimeRides / 100000 +
+    Math.min(80, g.railDays / 45) +
+    reserves
+  );
 }
 export function grade(g: Career) {
   const points = score(g);
   return points >= 200 ? "A" : points >= 170 ? "B" : points >= 110 ? "C" : "D";
+}
+
+// An explicit batch is a series of full day runs without paid interventions.
+// Only publish complete results, including when stopped between days.
+export function* simulateDays(start: Career, days: number) {
+  let game = start;
+  let profit = 0,
+    purchases = 0,
+    rides = 0;
+  for (let i = 1; i <= days; i++) {
+    const run = begin(game);
+    if (run.phase !== "run") return;
+    const result = finish(run);
+    const r = result.history.at(-1)!;
+    profit += r.balance;
+    purchases += r.capitalSpent;
+    rides += r.gross;
+    yield { ...result, period: { days: i, profit, purchases, rides } };
+    game = nextDay(result);
+    if (game.phase !== "plan") return;
+  }
 }
