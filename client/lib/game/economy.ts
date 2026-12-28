@@ -2,6 +2,7 @@ import type { GapEndpoint, NetworkGap } from "../networkGaps";
 import { haversineM } from "../journey/network";
 import type { VehicleType } from "../operations";
 import { costs } from "./costs";
+import { placed } from "./places";
 
 export interface Service {
   id: string;
@@ -26,6 +27,8 @@ export interface Assets {
   rail: number;
   terminals: string[];
   priority: string[];
+  stations: string[];
+  track: string[];
 }
 export const minHeadway = 1;
 export const maxHeadway = 240;
@@ -35,7 +38,15 @@ export function validFrequency(minutes: number) {
   );
 }
 export function existingAssets(): Assets {
-  return { coach: 0, double: 0, rail: 0, terminals: [], priority: [] };
+  return {
+    coach: 0,
+    double: 0,
+    rail: 0,
+    terminals: [],
+    priority: [],
+    stations: [],
+    track: [],
+  };
 }
 export function proposed(
   g: Pick<
@@ -103,10 +114,44 @@ export function serviceCost(s: Service) {
   );
   return { hours, labour, access, total: labour + access };
 }
+// What a train line still needs before it can open. GO's own stations are
+// already there. Anything built stays with the player and can be shared.
+export function construction(services: Service[], owned: Assets) {
+  const stations = [...owned.stations],
+    track = [...owned.track];
+  let km = 0;
+  for (const s of services) {
+    if (s.vehicle !== "rail") continue;
+    s.stops.forEach((stop, i) => {
+      if (placed(stop) && !stations.includes(stop.code))
+        stations.push(stop.code);
+      if (!i) return;
+      const segment = [s.stops[i - 1].code, stop.code].sort().join(":");
+      if (track.includes(segment)) return;
+      track.push(segment);
+      km += lengthKm([s.stops[i - 1], stop]);
+    });
+  }
+  const newStations = stations.length - owned.stations.length;
+  const stationCost = newStations * costs.station.value;
+  const trackCost = Math.round(km * costs.newTrack.value);
+  return {
+    stations,
+    track,
+    newStations,
+    km,
+    stationCost,
+    trackCost,
+    total: stationCost + trackCost,
+  };
+}
 export const trainPrice = costs.locomotive.value + 12 * costs.coachRail.value;
 export function investment(services: Service[], owned: Assets) {
+  const building = construction(services, owned);
   const assets: Assets = {
     ...owned,
+    stations: building.stations,
+    track: building.track,
     terminals: [...owned.terminals],
     priority: [...owned.priority],
   };
@@ -136,8 +181,9 @@ export function investment(services: Service[], owned: Assets) {
     purchased,
     upgrades,
     buses,
+    building,
     rental,
-    total: upgrades + buses,
+    total: upgrades + buses + building.total,
   };
 }
 export function retention(reliability: number, peak: number, cut: boolean) {

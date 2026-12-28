@@ -153,8 +153,28 @@ assert.ok(
     (t) => t.route_type === 2 && t.stops.length === 3,
   ),
 );
-const company = { ...game, lines: [train] };
-assert.equal(quote(company).capital.total, 0);
+assert.equal(begin({ ...game, lines: [train] }).phase, "plan");
+const company = { ...game, capital: 1e9, lines: [train] };
+const build = quote(company).capital.building;
+assert.equal(build.newStations, 3);
+assert.equal(build.stationCost, 3 * costs.station.value);
+assert.equal(build.trackCost, Math.round(build.km * costs.newTrack.value));
+assert.equal(quote(company).capital.total, build.total);
+// GO's own stations are already built, so only the track between them costs.
+const goTrain = customLine(trainStations.slice(0, 2), undefined, true)!;
+const goBuild = quote({ ...company, lines: [goTrain] }).capital.building;
+assert.equal(goBuild.stationCost, 0);
+assert.ok(goBuild.trackCost > 0);
+// Lines share stations and track. Buses need neither.
+const branch = customLine(pins.slice(0, 2), undefined, true)!;
+assert.equal(
+  quote({ ...company, lines: [train, branch] }).capital.building.total,
+  build.total,
+);
+assert.equal(
+  quote({ ...company, lines: [customLine(pins)!] }).capital.building.total,
+  0,
+);
 assert.equal(
   quote(company).capital.rental,
   Math.round((trainPrice * fleetNeeded(train).total) / (30 * 365)),
@@ -162,7 +182,11 @@ assert.equal(
 const first = finish(begin(company));
 assert.equal(first.railDays, 1);
 assert.equal(first.assets.rail, 0);
-assert.equal(first.capital, company.capital + first.history[0].balance);
+assert.equal(
+  first.capital,
+  company.capital - build.total + first.history[0].balance,
+);
+assert.equal(quote(nextDay(first)).capital.total, 0);
 assert.equal(
   quote(nextDay(first)).capital.rental,
   quote(company).capital.rental,

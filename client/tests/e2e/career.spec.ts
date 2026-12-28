@@ -114,11 +114,13 @@ test("a custom bus earns daily fares and keeps an edited interval", async ({
   const closing = await page.getByTitle("Closing cash · Details").innerText();
   await button("Plan day 2").click();
   await expect(page.getByTitle("Available cash · Details")).toHaveText(closing);
-  await expect(page.getByTitle("New buses · Details")).toHaveText("$0");
+  await expect(page.getByTitle("One-time purchases · Details")).toHaveText(
+    "$0",
+  );
   await expect(page.getByText("Airport Express · 43 min")).toBeVisible();
 });
 
-test("place new train stations and bus stops offline and run both on day one", async ({
+test("place train stations and bus stops offline, then fund and run both", async ({
   page,
 }) => {
   await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (r) => r.abort());
@@ -147,6 +149,20 @@ test("place new train stations and bus stops offline and run both on day one", a
   await expect(page.getByText(/Shares riders with Metro/)).toBeVisible();
   await button("Budget").click();
   await expect(page.getByTitle("Daily train rental · Details")).toBeVisible();
+  await expect(page.getByTitle("New stations · Details")).toBeVisible();
+  await expect(page.getByTitle("New track · Details")).toBeVisible();
+  await expect(page.getByText(/Not enough cash to build/)).toBeVisible();
+  await expect(button("Run day")).toBeDisabled();
+  // Skip ahead to a career that has saved enough to build.
+  await page.evaluate(() => {
+    const career = JSON.parse(localStorage.getItem("transitflow.career")!);
+    localStorage.setItem(
+      "transitflow.career",
+      JSON.stringify({ ...career, capital: 1e9 }),
+    );
+  });
+  await page.reload();
+  await button(/Continue · Day 1/).click();
   await button("Run day").click();
   await button("Skip day").click();
   await expect(

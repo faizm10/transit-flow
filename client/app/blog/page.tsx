@@ -20,12 +20,12 @@ export const metadata: Metadata = {
 export const POSTS = [
   {
     slug: "five-years",
-    title: "Two buses, one train, five years",
+    title: "How long does it take to earn a train?",
     date: "27.12.26",
     readingTime: "3 min",
     tag: "Simulation",
     excerpt:
-      "We ran career mode from 2027 to 2032. The buses barely broke even and the train made a suspicious fortune.",
+      "We ran career mode from 2027 to 2032. Three plans, one train and four and a half years of saving.",
   },
   {
     slug: "gap-finder",

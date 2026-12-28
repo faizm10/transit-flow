@@ -2,7 +2,10 @@
   "start": "Wed, Jan 6, 2027",
   "end": "Mon, Jan 5, 2032",
   "days": 1826,
-  "stationBenchmark": 108478383,
+  "stationCost": 108478383,
+  "trackPerKm": 17200000,
+  "northYorkBuild": 552057228,
+  "firstTrainBuild": 56164287,
   "results": [
     {
       "name": "One bus route",
@@ -594,7 +597,7 @@
       ]
     },
     {
-      "name": "Bus network",
+      "name": "Two suggested buses",
       "runs": [
         {
           "seed": 92929102,
@@ -1223,78 +1226,98 @@
       ]
     },
     {
-      "name": "One downtown train",
+      "name": "Busy streets, then trains",
       "runs": [
         {
           "seed": 92929102,
           "survived": true,
           "day": 1826,
-          "cash": 289341629,
-          "newRides": 41522247,
-          "approval": 88,
-          "score": 567.8002477777777,
+          "cash": 28100839,
+          "newRides": 15745617,
+          "approval": 77,
+          "score": 250.64433599036684,
           "purchases": [
             {
               "day": 1,
               "date": "Wed, Jan 6, 2027",
-              "line": "Downtown ↔ North York"
+              "line": "Yonge"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Bloor West"
+            },
+            {
+              "day": 90,
+              "date": "Mon, Apr 5, 2027",
+              "line": "Mississauga ↔ Islington"
+            },
+            {
+              "day": 180,
+              "date": "Sun, Jul 4, 2027",
+              "line": "Finch"
+            },
+            {
+              "day": 1620,
+              "date": "Fri, Jun 13, 2031",
+              "line": "Union ↔ Exhibition train"
             }
           ],
           "annual": [
             {
               "year": 1,
               "days": 365,
-              "cash": 67124697,
-              "rides": 11048252,
-              "profit": 55374697,
-              "onTime": 100,
-              "wait": 14.689020206421215,
-              "approval": 88,
-              "lines": 1
+              "cash": 9053486,
+              "rides": 3077898,
+              "profit": 13053486,
+              "onTime": 99.96361301369863,
+              "wait": 18.476949831722056,
+              "approval": 75,
+              "lines": 4
             },
             {
               "year": 2,
               "days": 366,
-              "cash": 122813545,
-              "rides": 11109299,
-              "profit": 55688848,
-              "onTime": 100,
-              "wait": 14.689780691672906,
-              "approval": 88,
-              "lines": 1
+              "cash": 23372410,
+              "rides": 3574866,
+              "profit": 14318924,
+              "onTime": 99.97118340163935,
+              "wait": 17.909433043160572,
+              "approval": 75,
+              "lines": 4
             },
             {
               "year": 3,
               "days": 365,
-              "cash": 178383808,
-              "rides": 11074071,
-              "profit": 55570263,
-              "onTime": 100,
-              "wait": 14.688796577229597,
-              "approval": 88,
-              "lines": 1
+              "cash": 37729871,
+              "rides": 3566070,
+              "profit": 14357461,
+              "onTime": 99.97645547945206,
+              "wait": 17.90059050271952,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 4,
               "days": 365,
-              "cash": 233855625,
-              "rides": 11063520,
-              "profit": 55471817,
-              "onTime": 100,
-              "wait": 14.68892574757446,
-              "approval": 88,
-              "lines": 1
+              "cash": 52034820,
+              "rides": 3561611,
+              "profit": 14304949,
+              "onTime": 99.98501712328768,
+              "wait": 17.914235943466196,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 5,
               "days": 365,
-              "cash": 289341629,
-              "rides": 11067549,
-              "profit": 55486004,
-              "onTime": 100,
-              "wait": 14.689067870976071,
-              "approval": 88,
-              "lines": 1
+              "cash": 28100839,
+              "rides": 7212504,
+              "profit": 32230306,
+              "onTime": 99.98244863013699,
+              "wait": 16.62881401935882,
+              "approval": 77,
+              "lines": 5
             }
           ]
         },
@@ -1302,72 +1325,92 @@
           "seed": 580245333,
           "survived": true,
           "day": 1826,
-          "cash": 289331495,
-          "newRides": 41522257,
-          "approval": 88,
-          "score": 567.8003477777778,
+          "cash": 28068503,
+          "newRides": 15743382,
+          "approval": 76,
+          "score": 249.61079967836798,
           "purchases": [
             {
               "day": 1,
               "date": "Wed, Jan 6, 2027",
-              "line": "Downtown ↔ North York"
+              "line": "Yonge"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Bloor West"
+            },
+            {
+              "day": 90,
+              "date": "Mon, Apr 5, 2027",
+              "line": "Mississauga ↔ Islington"
+            },
+            {
+              "day": 180,
+              "date": "Sun, Jul 4, 2027",
+              "line": "Finch"
+            },
+            {
+              "day": 1620,
+              "date": "Fri, Jun 13, 2031",
+              "line": "Union ↔ Exhibition train"
             }
           ],
           "annual": [
             {
               "year": 1,
               "days": 365,
-              "cash": 67145833,
-              "rides": 11057421,
-              "profit": 55395833,
-              "onTime": 100,
-              "wait": 14.689491091087257,
-              "approval": 88,
-              "lines": 1
+              "cash": 9038529,
+              "rides": 3082281,
+              "profit": 13038529,
+              "onTime": 99.95647831050226,
+              "wait": 18.520027446798863,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 2,
               "days": 366,
-              "cash": 122862922,
-              "rides": 11106559,
-              "profit": 55717089,
-              "onTime": 100,
-              "wait": 14.689507206625532,
-              "approval": 88,
-              "lines": 1
+              "cash": 23397769,
+              "rides": 3573727,
+              "profit": 14359240,
+              "onTime": 99.98612534153006,
+              "wait": 17.922142229252586,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 3,
               "days": 365,
-              "cash": 178417402,
-              "rides": 11074484,
-              "profit": 55554480,
-              "onTime": 100,
-              "wait": 14.688794438657455,
-              "approval": 88,
-              "lines": 1
+              "cash": 37664833,
+              "rides": 3556587,
+              "profit": 14267064,
+              "onTime": 99.97645547945206,
+              "wait": 17.91424497376859,
+              "approval": 77,
+              "lines": 4
             },
             {
               "year": 4,
               "days": 365,
-              "cash": 233740843,
-              "rides": 11046787,
-              "profit": 55323441,
-              "onTime": 100,
-              "wait": 14.688930908070823,
-              "approval": 88,
-              "lines": 1
+              "cash": 51891304,
+              "rides": 3554147,
+              "profit": 14226471,
+              "onTime": 99.98608732876713,
+              "wait": 17.876709501390888,
+              "approval": 77,
+              "lines": 4
             },
             {
               "year": 5,
               "days": 365,
-              "cash": 289331495,
-              "rides": 11077451,
-              "profit": 55590652,
-              "onTime": 100,
-              "wait": 14.68925135331709,
-              "approval": 88,
-              "lines": 1
+              "cash": 28068503,
+              "rides": 7223271,
+              "profit": 32341486,
+              "onTime": 99.98309075342466,
+              "wait": 16.659923013927276,
+              "approval": 76,
+              "lines": 5
             }
           ]
         },
@@ -1375,72 +1418,92 @@
           "seed": 3106128048,
           "survived": true,
           "day": 1826,
-          "cash": 289409821,
-          "newRides": 41529033,
-          "approval": 88,
-          "score": 567.8681077777777,
+          "cash": 28049817,
+          "newRides": 15740519,
+          "approval": 78,
+          "score": 251.5437661180768,
           "purchases": [
             {
               "day": 1,
               "date": "Wed, Jan 6, 2027",
-              "line": "Downtown ↔ North York"
+              "line": "Yonge"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Bloor West"
+            },
+            {
+              "day": 90,
+              "date": "Mon, Apr 5, 2027",
+              "line": "Mississauga ↔ Islington"
+            },
+            {
+              "day": 180,
+              "date": "Sun, Jul 4, 2027",
+              "line": "Finch"
+            },
+            {
+              "day": 1620,
+              "date": "Fri, Jun 13, 2031",
+              "line": "Union ↔ Exhibition train"
             }
           ],
           "annual": [
             {
               "year": 1,
               "days": 365,
-              "cash": 67435236,
-              "rides": 11091706,
-              "profit": 55685236,
-              "onTime": 100,
-              "wait": 14.689428347619327,
-              "approval": 88,
-              "lines": 1
+              "cash": 9120655,
+              "rides": 3089073,
+              "profit": 13120655,
+              "onTime": 99.9482734018265,
+              "wait": 18.51911800888536,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 2,
               "days": 366,
-              "cash": 122992027,
-              "rides": 11083150,
-              "profit": 55556791,
-              "onTime": 100,
-              "wait": 14.68979001661928,
-              "approval": 88,
-              "lines": 1
+              "cash": 23412443,
+              "rides": 3562632,
+              "profit": 14291788,
+              "onTime": 99.9850580601093,
+              "wait": 17.895901080836257,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 3,
               "days": 365,
-              "cash": 178405608,
-              "rides": 11061248,
-              "profit": 55413581,
-              "onTime": 100,
-              "wait": 14.690021150347043,
-              "approval": 88,
-              "lines": 1
+              "cash": 37650930,
+              "rides": 3558247,
+              "profit": 14238487,
+              "onTime": 99.97431506849315,
+              "wait": 17.893103340492484,
+              "approval": 77,
+              "lines": 4
             },
             {
               "year": 4,
               "days": 365,
-              "cash": 234004813,
-              "rides": 11081090,
-              "profit": 55599205,
-              "onTime": 100,
-              "wait": 14.688985630507458,
-              "approval": 88,
-              "lines": 1
+              "cash": 51976375,
+              "rides": 3565005,
+              "profit": 14325445,
+              "onTime": 99.98394691780823,
+              "wait": 17.914296776855288,
+              "approval": 76,
+              "lines": 4
             },
             {
               "year": 5,
               "days": 365,
-              "cash": 289409821,
-              "rides": 11054540,
-              "profit": 55405008,
-              "onTime": 100,
-              "wait": 14.689368449166203,
-              "approval": 88,
-              "lines": 1
+              "cash": 28049817,
+              "rides": 7211220,
+              "profit": 32237729,
+              "onTime": 99.99186643835617,
+              "wait": 16.64161464656436,
+              "approval": 78,
+              "lines": 5
             }
           ]
         },
@@ -1448,72 +1511,92 @@
           "seed": 3006651471,
           "survived": true,
           "day": 1826,
-          "cash": 289287309,
-          "newRides": 41516690,
-          "approval": 88,
-          "score": 567.7446777777777,
+          "cash": 27975913,
+          "newRides": 15733002,
+          "approval": 77,
+          "score": 250.4545504859712,
           "purchases": [
             {
               "day": 1,
               "date": "Wed, Jan 6, 2027",
-              "line": "Downtown ↔ North York"
+              "line": "Yonge"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Bloor West"
+            },
+            {
+              "day": 90,
+              "date": "Mon, Apr 5, 2027",
+              "line": "Mississauga ↔ Islington"
+            },
+            {
+              "day": 180,
+              "date": "Sun, Jul 4, 2027",
+              "line": "Finch"
+            },
+            {
+              "day": 1620,
+              "date": "Fri, Jun 13, 2031",
+              "line": "Union ↔ Exhibition train"
             }
           ],
           "annual": [
             {
               "year": 1,
               "days": 365,
-              "cash": 67077715,
-              "rides": 11049184,
-              "profit": 55327715,
-              "onTime": 100,
-              "wait": 14.689492493841179,
-              "approval": 88,
-              "lines": 1
+              "cash": 9018607,
+              "rides": 3080433,
+              "profit": 13018607,
+              "onTime": 99.96040239726027,
+              "wait": 18.530968395733726,
+              "approval": 75,
+              "lines": 4
             },
             {
               "year": 2,
               "days": 366,
-              "cash": 122840075,
-              "rides": 11110295,
-              "profit": 55762360,
-              "onTime": 100,
-              "wait": 14.689685489836267,
-              "approval": 88,
-              "lines": 1
+              "cash": 23377374,
+              "rides": 3571397,
+              "profit": 14358767,
+              "onTime": 99.98292349726776,
+              "wait": 17.94648397797858,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 3,
               "days": 365,
-              "cash": 178571281,
-              "rides": 11097803,
-              "profit": 55731206,
-              "onTime": 100,
-              "wait": 14.68834110747331,
-              "approval": 88,
-              "lines": 1
+              "cash": 37728148,
+              "rides": 3567569,
+              "profit": 14350774,
+              "onTime": 99.98394691780823,
+              "wait": 17.92700118005812,
+              "approval": 75,
+              "lines": 4
             },
             {
               "year": 4,
               "days": 365,
-              "cash": 233765840,
-              "rides": 11028898,
-              "profit": 55194559,
-              "onTime": 100,
-              "wait": 14.689172717846292,
-              "approval": 88,
-              "lines": 1
+              "cash": 51925136,
+              "rides": 3549442,
+              "profit": 14196988,
+              "onTime": 99.96896404109589,
+              "wait": 17.856730518998777,
+              "approval": 78,
+              "lines": 4
             },
             {
               "year": 5,
               "days": 365,
-              "cash": 289287309,
-              "rides": 11069071,
-              "profit": 55521469,
-              "onTime": 100,
-              "wait": 14.690006312206586,
-              "approval": 88,
-              "lines": 1
+              "cash": 27975913,
+              "rides": 7207300,
+              "profit": 32215064,
+              "onTime": 99.98544520547945,
+              "wait": 16.661270244103008,
+              "approval": 77,
+              "lines": 5
             }
           ]
         },
@@ -1521,72 +1604,92 @@
           "seed": 1336515938,
           "survived": true,
           "day": 1826,
-          "cash": 289473249,
-          "newRides": 41535359,
-          "approval": 88,
-          "score": 567.9313677777777,
+          "cash": 28121249,
+          "newRides": 15747617,
+          "approval": 77,
+          "score": 250.68711691902425,
           "purchases": [
             {
               "day": 1,
               "date": "Wed, Jan 6, 2027",
-              "line": "Downtown ↔ North York"
+              "line": "Yonge"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Bloor West"
+            },
+            {
+              "day": 90,
+              "date": "Mon, Apr 5, 2027",
+              "line": "Mississauga ↔ Islington"
+            },
+            {
+              "day": 180,
+              "date": "Sun, Jul 4, 2027",
+              "line": "Finch"
+            },
+            {
+              "day": 1620,
+              "date": "Fri, Jun 13, 2031",
+              "line": "Union ↔ Exhibition train"
             }
           ],
           "annual": [
             {
               "year": 1,
               "days": 365,
-              "cash": 67129826,
-              "rides": 11055179,
-              "profit": 55379826,
-              "onTime": 100,
-              "wait": 14.689663977535352,
-              "approval": 88,
-              "lines": 1
+              "cash": 9015736,
+              "rides": 3079137,
+              "profit": 13015736,
+              "onTime": 99.95790525114154,
+              "wait": 18.486823069596202,
+              "approval": 75,
+              "lines": 4
             },
             {
               "year": 2,
               "days": 366,
-              "cash": 123010153,
-              "rides": 11125384,
-              "profit": 55880327,
-              "onTime": 100,
-              "wait": 14.689524001021752,
-              "approval": 88,
-              "lines": 1
+              "cash": 23444413,
+              "rides": 3580110,
+              "profit": 14428677,
+              "onTime": 99.98185621584699,
+              "wait": 17.915753009595598,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 3,
               "days": 365,
-              "cash": 178421145,
-              "rides": 11062376,
-              "profit": 55410992,
-              "onTime": 100,
-              "wait": 14.689154298979796,
-              "approval": 88,
-              "lines": 1
+              "cash": 37698296,
+              "rides": 3561762,
+              "profit": 14253883,
+              "onTime": 99.96468321917808,
+              "wait": 17.908231974393704,
+              "approval": 75,
+              "lines": 4
             },
             {
               "year": 4,
               "days": 365,
-              "cash": 233914151,
-              "rides": 11063029,
-              "profit": 55493006,
-              "onTime": 100,
-              "wait": 14.689586834584025,
-              "approval": 88,
-              "lines": 1
+              "cash": 51984637,
+              "rides": 3555842,
+              "profit": 14286341,
+              "onTime": 99.98929794520548,
+              "wait": 17.893326296286713,
+              "approval": 77,
+              "lines": 4
             },
             {
               "year": 5,
               "days": 365,
-              "cash": 289473249,
-              "rides": 11074181,
-              "profit": 55559098,
-              "onTime": 100,
-              "wait": 14.688386743751591,
-              "approval": 88,
-              "lines": 1
+              "cash": 28121249,
+              "rides": 7218801,
+              "profit": 32300899,
+              "onTime": 99.9822345890411,
+              "wait": 16.65607620057343,
+              "approval": 77,
+              "lines": 5
             }
           ]
         },
@@ -1594,72 +1697,92 @@
           "seed": 995294553,
           "survived": true,
           "day": 1826,
-          "cash": 289533000,
-          "newRides": 41543087,
-          "approval": 88,
-          "score": 568.0086477777778,
+          "cash": 28337795,
+          "newRides": 15770995,
+          "approval": 77,
+          "score": 250.9792294874012,
           "purchases": [
             {
               "day": 1,
               "date": "Wed, Jan 6, 2027",
-              "line": "Downtown ↔ North York"
+              "line": "Yonge"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Bloor West"
+            },
+            {
+              "day": 90,
+              "date": "Mon, Apr 5, 2027",
+              "line": "Mississauga ↔ Islington"
+            },
+            {
+              "day": 180,
+              "date": "Sun, Jul 4, 2027",
+              "line": "Finch"
+            },
+            {
+              "day": 1620,
+              "date": "Fri, Jun 13, 2031",
+              "line": "Union ↔ Exhibition train"
             }
           ],
           "annual": [
             {
               "year": 1,
               "days": 365,
-              "cash": 67276018,
-              "rides": 11071385,
-              "profit": 55526018,
-              "onTime": 100,
-              "wait": 14.688317702324012,
-              "approval": 88,
-              "lines": 1
+              "cash": 9112969,
+              "rides": 3088849,
+              "profit": 13112969,
+              "onTime": 99.96932077625571,
+              "wait": 18.539235731509635,
+              "approval": 76,
+              "lines": 4
             },
             {
               "year": 2,
               "days": 366,
-              "cash": 122998759,
-              "rides": 11109140,
-              "profit": 55722741,
-              "onTime": 100,
-              "wait": 14.689766270733138,
-              "approval": 88,
-              "lines": 1
+              "cash": 23437536,
+              "rides": 3570959,
+              "profit": 14324567,
+              "onTime": 99.98185621584699,
+              "wait": 17.914544991466254,
+              "approval": 75,
+              "lines": 4
             },
             {
               "year": 3,
               "days": 365,
-              "cash": 178322760,
-              "rides": 11046064,
-              "profit": 55324001,
-              "onTime": 100,
-              "wait": 14.690009261966972,
-              "approval": 88,
-              "lines": 1
+              "cash": 37668082,
+              "rides": 3553892,
+              "profit": 14230546,
+              "onTime": 99.97645547945206,
+              "wait": 17.87009051740717,
+              "approval": 77,
+              "lines": 4
             },
             {
               "year": 4,
               "days": 365,
-              "cash": 233907690,
-              "rides": 11079317,
-              "profit": 55584930,
-              "onTime": 100,
-              "wait": 14.689300431436727,
-              "approval": 88,
-              "lines": 1
+              "cash": 52011577,
+              "rides": 3567520,
+              "profit": 14343495,
+              "onTime": 99.98715753424658,
+              "wait": 17.94954985676552,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 5,
               "days": 365,
-              "cash": 289533000,
-              "rides": 11084554,
-              "profit": 55625310,
-              "onTime": 100,
-              "wait": 14.689030182150336,
-              "approval": 88,
-              "lines": 1
+              "cash": 28337795,
+              "rides": 7245540,
+              "profit": 32490505,
+              "onTime": 99.98373287671232,
+              "wait": 16.67539884559165,
+              "approval": 77,
+              "lines": 5
             }
           ]
         },
@@ -1667,72 +1790,92 @@
           "seed": 239617764,
           "survived": true,
           "day": 1826,
-          "cash": 289461980,
-          "newRides": 41538998,
-          "approval": 88,
-          "score": 567.9677577777777,
+          "cash": 28171212,
+          "newRides": 15757384,
+          "approval": 77,
+          "score": 250.77882288369563,
           "purchases": [
             {
               "day": 1,
               "date": "Wed, Jan 6, 2027",
-              "line": "Downtown ↔ North York"
+              "line": "Yonge"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Bloor West"
+            },
+            {
+              "day": 90,
+              "date": "Mon, Apr 5, 2027",
+              "line": "Mississauga ↔ Islington"
+            },
+            {
+              "day": 180,
+              "date": "Sun, Jul 4, 2027",
+              "line": "Finch"
+            },
+            {
+              "day": 1620,
+              "date": "Fri, Jun 13, 2031",
+              "line": "Union ↔ Exhibition train"
             }
           ],
           "annual": [
             {
               "year": 1,
               "days": 365,
-              "cash": 67265233,
-              "rides": 11068482,
-              "profit": 55515233,
-              "onTime": 100,
-              "wait": 14.689434255267832,
-              "approval": 88,
-              "lines": 1
+              "cash": 9093461,
+              "rides": 3084792,
+              "profit": 13093461,
+              "onTime": 99.96682363013699,
+              "wait": 18.537756310946005,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 2,
               "days": 366,
-              "cash": 122996625,
-              "rides": 11110962,
-              "profit": 55731392,
-              "onTime": 100,
-              "wait": 14.690253486460028,
-              "approval": 88,
-              "lines": 1
+              "cash": 23441691,
+              "rides": 3574772,
+              "profit": 14348230,
+              "onTime": 99.98185621584699,
+              "wait": 17.912070740918,
+              "approval": 75,
+              "lines": 4
             },
             {
               "year": 3,
               "days": 365,
-              "cash": 178381415,
-              "rides": 11055161,
-              "profit": 55384790,
-              "onTime": 100,
-              "wait": 14.689765650199513,
-              "approval": 88,
-              "lines": 1
+              "cash": 37685824,
+              "rides": 3556728,
+              "profit": 14244133,
+              "onTime": 99.97966609589041,
+              "wait": 17.91714270904318,
+              "approval": 76,
+              "lines": 4
             },
             {
               "year": 4,
               "days": 365,
-              "cash": 233845577,
-              "rides": 11062267,
-              "profit": 55464162,
-              "onTime": 100,
-              "wait": 14.68877905501653,
-              "approval": 88,
-              "lines": 1
+              "cash": 51973317,
+              "rides": 3559057,
+              "profit": 14287493,
+              "onTime": 99.9775256849315,
+              "wait": 17.900996477466354,
+              "approval": 76,
+              "lines": 4
             },
             {
               "year": 5,
               "days": 365,
-              "cash": 289461980,
-              "rides": 11088147,
-              "profit": 55616403,
-              "onTime": 100,
-              "wait": 14.689519741030312,
-              "approval": 88,
-              "lines": 1
+              "cash": 28171212,
+              "rides": 7233296,
+              "profit": 32362182,
+              "onTime": 99.98458904109589,
+              "wait": 16.665701836921233,
+              "approval": 77,
+              "lines": 5
             }
           ]
         },
@@ -1740,72 +1883,92 @@
           "seed": 2929550579,
           "survived": true,
           "day": 1826,
-          "cash": 289444376,
-          "newRides": 41537826,
-          "approval": 88,
-          "score": 567.9560377777777,
+          "cash": 28146542,
+          "newRides": 15755570,
+          "approval": 77,
+          "score": 250.75052020671387,
           "purchases": [
             {
               "day": 1,
               "date": "Wed, Jan 6, 2027",
-              "line": "Downtown ↔ North York"
+              "line": "Yonge"
+            },
+            {
+              "day": 1,
+              "date": "Wed, Jan 6, 2027",
+              "line": "Bloor West"
+            },
+            {
+              "day": 90,
+              "date": "Mon, Apr 5, 2027",
+              "line": "Mississauga ↔ Islington"
+            },
+            {
+              "day": 180,
+              "date": "Sun, Jul 4, 2027",
+              "line": "Finch"
+            },
+            {
+              "day": 1620,
+              "date": "Fri, Jun 13, 2031",
+              "line": "Union ↔ Exhibition train"
             }
           ],
           "annual": [
             {
               "year": 1,
               "days": 365,
-              "cash": 67374117,
-              "rides": 11082923,
-              "profit": 55624117,
-              "onTime": 100,
-              "wait": 14.689382407336335,
-              "approval": 88,
-              "lines": 1
+              "cash": 9109718,
+              "rides": 3086946,
+              "profit": 13109718,
+              "onTime": 99.96967751141554,
+              "wait": 18.52556448072927,
+              "approval": 75,
+              "lines": 4
             },
             {
               "year": 2,
               "days": 366,
-              "cash": 123020150,
-              "rides": 11101233,
-              "profit": 55646033,
-              "onTime": 100,
-              "wait": 14.68925478947639,
-              "approval": 88,
-              "lines": 1
+              "cash": 23417435,
+              "rides": 3570991,
+              "profit": 14307717,
+              "onTime": 99.97331796448087,
+              "wait": 17.900330772271047,
+              "approval": 74,
+              "lines": 4
             },
             {
               "year": 3,
               "days": 365,
-              "cash": 178400398,
-              "rides": 11052967,
-              "profit": 55380248,
-              "onTime": 100,
-              "wait": 14.689841197752504,
-              "approval": 88,
-              "lines": 1
+              "cash": 37672714,
+              "rides": 3556616,
+              "profit": 14255279,
+              "onTime": 99.98929794520548,
+              "wait": 17.875801919001542,
+              "approval": 76,
+              "lines": 4
             },
             {
               "year": 4,
               "days": 365,
-              "cash": 233959778,
-              "rides": 11076487,
-              "profit": 55559380,
-              "onTime": 100,
-              "wait": 14.688793150955206,
-              "approval": 88,
-              "lines": 1
+              "cash": 51976921,
+              "rides": 3562866,
+              "profit": 14304207,
+              "onTime": 99.98715753424658,
+              "wait": 17.90931361234145,
+              "approval": 77,
+              "lines": 4
             },
             {
               "year": 5,
               "days": 365,
-              "cash": 289444376,
-              "rides": 11069870,
-              "profit": 55484598,
-              "onTime": 100,
-              "wait": 14.689426010300602,
-              "approval": 88,
-              "lines": 1
+              "cash": 28146542,
+              "rides": 7228751,
+              "profit": 32333908,
+              "onTime": 99.98630136986301,
+              "wait": 16.635428253197645,
+              "approval": 77,
+              "lines": 5
             }
           ]
         }

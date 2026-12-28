@@ -48,7 +48,7 @@ export function Results({
                 <Money
                   amount={-g.period.purchases}
                   caption="Period purchases"
-                  detail="New buses, counted once."
+                  detail="New buses, stations and track, counted once."
                 />
               </div>
               <p>Below are the final day’s results.</p>
@@ -158,7 +158,7 @@ export function Results({
             <Money
               amount={-r.capitalSpent}
               caption="One-time investments"
-              items={["coach", "double", "coachRail", "locomotive"]}
+              items={["coach", "double", "station", "newTrack"]}
             />
           </div>
         </div>

@@ -11,7 +11,8 @@
 * The Railway Age link returned 403. [Independent coverage of Bombardier's 2016 order](https://globalnews.ca/news/2860117/metrolinx-orders-428m-worth-of-rail-cars-from-bombardier/) confirms C$428M for 125 bi-levels. $3,424,000 × 169.3 / 128.6 = $4,507,645 per car. [Hydrail study table 4-20 and following paragraph](https://assets.metrolinx.com/image/upload/Documents/Metrolinx/CPG-PGM-RPT-245_HydrailFeasibilityReport_R1.pdf#page=124) explains the study halves the $7M diesel reference. Use the undiminished RER reference as 2014 dollars, indexed to $9,450,558. One locomotive and 12 cars per consist.
 * For rail use the RER case pp.112, 158–161. Diesel $9.03 and maintenance $14.11 per train-km plus $44M crews divided by about 4M train-km, indexed and multiplied by an assumed 45 km/h gives $2,074/hour ($1,500–3,000). Track charges approximate $9M plant and roadway charges / 4M km indexed to $3.04/km ($1–6). These mix system averages and marginal costs. Treat as a slot allowance even on public tracks. Contract rates are unknown.
 * [407 ETR heavy single-unit schedule](https://407etr.com/en/rate-chart-heavy) varies by segment and hour. Examples span 112.98 to 217.58 cents/km. Budget $1.50 per assumed tolled km, never claim GO pays that tariff. Career mode charges no toll. Stopping at a 407 terminal alone implies no toll.
-* Ontario's [Hamilton garage](https://news.ontario.ca/en/release/36071/new-go-bus-facility-opens-in-hamilton) cost $24M, [Square One terminal upgrades](https://news.ontario.ca/en/release/36321/improvements-completed-at-square-one-go-bus-terminal) $6.5M and [Bloomington station](https://news.ontario.ca/en/release/44090/ontario-building-more-transit-for-york-region-families-with-new-go-station) $82.4M (use 2016 contract year). Upgrades are no longer sold in career mode. Older saves keep the ones already bought. Assume shared garages and access to platforms and rights of way. Free station and track placement abstracts away land purchase, construction and permitting. Queue jumps and priority signals ($1.5–6.5M), spare dispatch and snow callouts are low-confidence scenario allowances. Charge each accepted callout once.
+* Ontario's [Hamilton garage](https://news.ontario.ca/en/release/36071/new-go-bus-facility-opens-in-hamilton) cost $24M, [Square One terminal upgrades](https://news.ontario.ca/en/release/36321/improvements-completed-at-square-one-go-bus-terminal) $6.5M and [Bloomington station](https://news.ontario.ca/en/release/44090/ontario-building-more-transit-for-york-region-families-with-new-go-station) $82.4M (use 2016 contract year). Upgrades are no longer sold in career mode. Older saves keep the ones already bought. Assume shared garages and access to platforms and rights of way. Each new train station is charged at the Bloomington benchmark. Existing GO stations are free to use.
+* Ontario committed [$730M to extend GO to Bowmanville](https://www.cbc.ca/news/canada/toronto/bowmanville-go-train-expansion-1.6877350), almost 20 km with four stations, in 2023. Index it to 2026 with November CPI (158.8 to 169.3), subtract four stations at the Bloomington benchmark and divide by 20 km. This gives $17.2M per km of new track, rounded to $0.1M. It includes bridges and signals on a mostly existing rail corridor. Confidence is low, and dense urban land or tunnels would cost far more. Queue jumps and priority signals ($1.5–6.5M), spare dispatch and snow callouts are low-confidence scenario allowances. Charge each accepted callout once.
 
 ## Rules
 
@@ -49,7 +50,7 @@ The career passenger engine weights each possible stop pair by residential catch
 
 Potential demand = D × (1 − exp(−45 / headway)) × min(1.4, baseline / (minutes + 30)) × (1 + 0.1 × avoided transfers) × exp(−0.075 × fare difference) × reliability × retained trust. A terminal adds 8%. When no baseline exists use 60 / (60 + minutes) for travel utility. Prior lateness, cutting a service or exceeding 80% peak load reduce trust. Double the rounded estimate for GO commuter markets to allow for return trips. The new grid already estimates daily journeys. The preview caps rides using available seats and standing room and discounts intervals over the 90-minute wait limit. Actual results sample arrivals in the [same engine](simulation.md) with a seeded 0.85–1.15 demand multiplier and count completed trips including seat turnover. Results can differ from pre-boarding forecasts.
 
-Custom trains connect ordered station coordinates directly with an assumed 75 km/h and one minute per segment for station time. Access costs use geographic distance. The simulation assumes infrastructure access and does not check track, terrain or construction feasibility. Daily rental for an unowned trainset equals the indexed consist price divided by 30 × 365. This is a game proxy for asset use. Actual financing, track access and land costs are unknown. A prepaid Barrie project in an old save retains its fleet and corridor.
+Custom trains connect ordered station coordinates directly with an assumed 75 km/h and one minute per segment for station time. Access costs use geographic distance. Building charges each placed station and the straight-line distance between consecutive stops once. Lines can share both, and removing a line keeps them. Inserting a stop between two others needs new track. Trains that already ran in an older save are treated as built. The simulation does not check terrain, land or construction feasibility. Daily rental for an unowned trainset equals the indexed consist price divided by 30 × 365. This is a game proxy for asset use. Actual financing, track access and land costs are unknown. A prepaid Barrie project in an old save retains its fleet and corridor.
 
 ## Hand check for Confederation to Streetsville
 
@@ -59,11 +60,23 @@ The model gives round(707.85 × (1 − exp(−0.75)) × 117/85 × 1.2 × 0.95) �
 
 ## Daily cash and ten-year goals
 
-Start with $11.75M or $17.625M in Relaxed. Only the extra buses above retained assets require upfront cash. Profit equals fares less service, train rentals and incident responses. Closing cash equals opening cash less purchases plus profit. A loss draws down cash. A negative closing balance ends play. There is no recurring subsidy or council decision.
+Start with $11.75M or $17.625M in Relaxed. Only extra buses, stations and track above retained assets require upfront cash. Profit equals fares less service, train rentals and incident responses. Closing cash equals opening cash less purchases plus profit. A loss draws down cash. A negative closing balance ends play. There is no recurring subsidy or council decision.
 
 Approval moves 10% toward a satisfaction target based on punctuality, waits, crowding and missed boardings. On completing day 3,653 the office receives a grade. Add final approval, one point per 100,000 incremental rides, one per 45 days operating rail (maximum 80) and one per 30 days of operating reserves (maximum 24). Reserves use average daily service and incident costs over the retained history. A starts at 200, B at 170, C at 110 and D below 110. Endless play continues the next day.
 
 Save version 2 keeps cumulative rides, rail days and the last 60 daily reports. Version 1 resumes planning after completed annual cycles. It retains routes, fleet, upgrades and cumulative new rides. It combines unspent capital with available operating funds or the positive final balance for a settled year. Annual reports are excluded from daily history.
+
+## Five-year comparison
+
+Run `npm run five-years` in `client/` for eight Expand GO seeds on Realistic, January 6, 2027 to January 5, 2032. Every incident is paid for and plans are reviewed every 90 days, keeping $1.5M in reserve.
+
+| Plan | Profit | Final cash |
+|---|---:|---:|
+| One suggested bus route | $0.4M | $9.0M |
+| Two suggested bus routes | −$0.3M | $4.1M |
+| Four busy streets, then trains | $88.3M | $28.1M |
+
+The third plan opens a $56.2M Union to Exhibition train on June 13, 2031 with every seed. Before construction costs, one downtown to North York train opened on day one and earned $277.7M. It now costs $552.1M to build. Bus demand on Yonge and Bloor ignores the TTC.
 
 ## Balance check
 
