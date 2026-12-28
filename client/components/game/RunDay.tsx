@@ -10,13 +10,13 @@ import {
 import { palette } from "@/lib/game/lines";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  decisions,
   finish,
   paidResponse,
   prepareDay,
   startDay,
   endDay,
 } from "@/lib/game/career";
+import { dayType, dateLabel } from "@/lib/game/calendar";
 import { scheduledFleet } from "@/lib/game/weekday";
 import { formatSimTime } from "@/lib/simulation";
 import { Conditions } from "@/components/overlays/Conditions";
@@ -40,6 +40,7 @@ export function RunDay({ game: g, update }: GameProps) {
   const day = useWeekday();
   const go = useMemo(() => (day ? scheduledFleet(day) : null), [day]);
   const runs = useMemo(() => prepareDay(g), [g]);
+  const { decisions } = runs;
   const at = useRef(decisions[g.actions.length - 1]?.time ?? startDay);
   const [time, setTime] = useState(at.current);
   const speeds = [60, 180, 360, 900];
@@ -47,7 +48,7 @@ export function RunDay({ game: g, update }: GameProps) {
   const speed = speeds[rate];
   const [paused, pause] = useState(false);
   const choice = decisions[g.actions.length];
-  const route = g.lines[runs.target[g.actions.length]];
+  const route = choice && g.lines[choice.target];
   const waiting = choice && time >= choice.time;
   const response = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -171,8 +172,8 @@ export function RunDay({ game: g, update }: GameProps) {
       </div>
       <section className="desk">
         <div className="scroll">
-          <div className="eyebrow">Year {g.year} / Operations</div>
-          <h1>Weekday service</h1>
+          <div className="eyebrow">Day {g.day} / Operations</div>
+          <h1>{dateLabel(g.day)}</h1>
           {waiting && (
             <section
               className="request"
@@ -195,7 +196,9 @@ export function RunDay({ game: g, update }: GameProps) {
               <Money
                 caption="One-time response"
                 amount={choice.price}
-                items={[choice.issue === "Snow" ? "response" : "spare"]}
+                items={[
+                  choice.action === "Dispatch a spare" ? "spare" : "response",
+                ]}
               />
               <div className="fieldrow">
                 <button
@@ -222,13 +225,14 @@ export function RunDay({ game: g, update }: GameProps) {
           )}
           {!waiting && <Tutorial game={g} update={update} />}
           <h2>Passenger activity</h2>
-          {((time >= 7 * 3600 && time < 10 * 3600) ||
-            (time >= 16 * 3600 && time < 19 * 3600)) && (
-            <p className="request">
-              {time < 12 * 3600 ? "Morning" : "Evening"} rush · Slower roads and
-              more riders.
-            </p>
-          )}
+          {dayType(g.day) === "weekday" &&
+            ((time >= 7 * 3600 && time < 10 * 3600) ||
+              (time >= 16 * 3600 && time < 19 * 3600)) && (
+              <p className="request">
+                {time < 12 * 3600 ? "Morning" : "Evening"} rush · Slower roads
+                and more riders.
+              </p>
+            )}
           {runs.day.map(({ line, engine }, i) => {
             const r = engine.results();
             const vehicles = engine.vehicles(time);
@@ -305,7 +309,10 @@ export function RunDay({ game: g, update }: GameProps) {
           >
             Skip day
           </button>
-          <p>Skipping accepts any remaining delays at no extra cost.</p>
+          <p>
+            Finish today and accept remaining delays. Tomorrow starts after the
+            report.
+          </p>
         </footer>
       </section>
     </>

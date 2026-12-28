@@ -38,7 +38,7 @@
 | **Schedules** | Inspect departure times for every GO line, or view and edit your own route's timetable |
 | **Gap Finder** | Compare five [researched bus proposals](docs/research/gap-finder.md) and take every stop into the route builder |
 | **Simulate** | Watch scheduled trips or switch on Live conditions for [modelled demand, capacity and delays](docs/research/simulation.md) |
-| **Career** | Run an expansion office at `/play` for ten years with [separate capital and operating budgets](docs/research/game-economy.md), then continue in endless play |
+| **Career** | Build bus and train lines at `/play`, set frequencies and reinvest [daily profits](docs/research/game-economy.md). Earn a grade after ten years and keep playing |
 | **Community** | Share your network designs publicly and load routes created by other users |
 
 ---
@@ -46,7 +46,8 @@
 ## Two ways to play
 
 - **Sandbox** at `/map` has no budget. Start with a Gap Finder proposal, design a route or load scheduled GO service. During playback, select a vehicle to follow it, inspect a disruption or change speed. Sound is optional and starts off.
-- **Career** at `/play` starts with a first-year guide. Choose Realistic or Relaxed, check a forecast, run a weekday and review the annual report. Tap dollar amounts for assumptions and sources. Capital carries over. Three consecutive operating deficits close the office. Start from scratch or expand scheduled GO trains and buses. Compare estimated need, population and service on the [planning map](docs/research/game-economy.md#starting-network-and-transit-need). Under **Build**, name a bus service and connect 2 to 25 stops. **Budget** compares fare options and **Stats** tracks results. Search 603 weekday GO locations or tap the map. You can fund the line yourself or request a council grant for new buses once a year. The five researched routes and town requests are optional. The game saves one career in this browser. A new career replaces it after confirmation. Sandbox routes are separate.
+- **Career** at `/play` lets you start from scratch or expand scheduled GO trains and buses. Compare estimated need, population and service on the [planning map](docs/research/game-economy.md#starting-network-and-transit-need). Select **Bus** or **Train** and click the map in order. You can also enter coordinates or use 603 GO bus locations and 71 rail stations. Name your line and set 1–240 whole minutes between departures. The five researched routes remain optional.
+- **Budget** compares fares with running costs and train rentals. Buses and upgrades are one-time purchases. Profit grows your cash reserve and losses draw it down. **Run day** plays a dated service day. **Skip day** settles just that day. **Fast-forward** runs 7, 30 or 365 days with the same plan. **Stats** keeps the latest 60 daily results. Your browser retains one career separate from the sandbox. Starting over requires confirmation.
 
 TransitFlow is an independent simulation with no affiliation with GO Transit or Metrolinx. Passenger counts, proposed journey times and game finances are estimates. Timetables come from GTFS.
 
@@ -82,7 +83,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Check changes
 
-From `client/`, run `npm run lint`, `npm run test:node`, `npm run build` and `npm run test:e2e` in order. Install the Chromium test browser once with `npx playwright install chromium`. Run `npm run balance` for 512 seeded career simulations. The [balance notes](docs/research/game-economy.md#balance-check) explain the four strategies and results.
+From `client/`, run `npm run lint`, `npm run test:node`, `npm run build` and `npm run test:e2e` in order. Install the Chromium test browser once with `npx playwright install chromium`. Run `npm run balance` for 32 seeded daily career simulations or `npm run balance -- 8` to reproduce the 64-run check. The [balance notes](docs/research/game-economy.md#balance-check) explain the four strategies and results.
 
 Regenerate Gap Finder from the [frozen research inputs](docs/research/corridors.json) with `python3 scripts/build_network_gaps.py` from the repository root.
 

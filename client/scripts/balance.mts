@@ -1,21 +1,19 @@
 // Run the same rules, schedule and passenger simulation used by /play.
 import {
   begin,
-  buildRail,
+  decisionsFor,
   finish,
   grade,
   newCareer,
-  nextYear,
+  nextDay,
   quote,
   score,
   totalRiders,
-  town,
   type Career,
   type Difficulty,
 } from "../lib/game/career";
 import { opportunities } from "../lib/game/lines";
 import { randomStream } from "../lib/operations";
-import type { Service } from "../lib/game/economy";
 
 const strategies = [
   "careful",
@@ -25,54 +23,51 @@ const strategies = [
 ] as const;
 type Strategy = (typeof strategies)[number];
 const byDemand = [...opportunities].sort((a, b) => b.demand - a.demand);
+
 function plan(game: Career, strategy: Strategy) {
+  if (game.day !== 1 && game.day % 90 !== 0) return game;
   if (strategy === "one route") return { ...game, lines: [byDemand[0]] };
   if (strategy === "overspending") {
-    // Buy as much high-frequency service as the fleet budget allows.
-    // Restore service after cuts even if the operating budget is in deficit.
-    const g: Career = { ...game, lines: [] };
+    const lines = [];
     for (const line of [...byDemand].reverse()) {
       for (const headway of [15, 30, 60]) {
-        const lines = [...g.lines, { ...line, headway }];
-        if (quote({ ...g, lines }).capital.total > g.capital) continue;
-        g.lines = lines;
+        const candidate = { ...line, headway };
+        if (
+          quote({ ...game, lines: [...lines, candidate] }).capital.total >
+          game.capital
+        )
+          continue;
+        lines.push(candidate);
         break;
       }
     }
-    return g;
+    return { ...game, lines };
   }
+  // Reinvest quarterly, holding a cash reserve and avoiding loss-making
+  // additions. The cautious operator expands only after a profitable quarter.
   const careful = strategy === "careful";
-  const reserve = game.operating * (careful ? 0.25 : 0.05);
-  let g = game;
-  function tryPlan(lines: Service[]) {
-    const candidate = { ...g, lines };
+  if (
+    careful &&
+    game.history.length &&
+    game.history.reduce((n, r) => n + r.balance, 0) < 0
+  )
+    return game;
+  let current = game;
+  for (const line of byDemand) {
+    if (current.lines.some((s) => s.id === line.id)) continue;
+    const candidate = { ...current, lines: [...current.lines, line] };
     const q = quote(candidate);
-    if (q.capital.total > g.capital || q.balance < reserve) return false;
-    g = candidate;
-    return true;
-  }
-
-  // A cautious office saves for rail and opens one bus line per year.
-  // The balanced office follows requests and improves service earlier.
-  const choices = careful ? byDemand : [town(g), ...byDemand];
-  for (const s of choices) {
-    if (g.lines.some((l) => l.id === s.id)) continue;
-    if (tryPlan([...g.lines, s]) && careful) break;
-  }
-  if (g.year <= 7) g = buildRail(g);
-  for (const s of g.lines) {
-    if (s.vehicle === "rail") continue;
-    if (!careful && !s.priority && g.year >= 3)
-      tryPlan(
-        g.lines.map((l) => (l.id === s.id ? { ...l, priority: true } : l)),
-      );
+    if (q.capital.total > current.capital - (careful ? 4000000 : 1500000))
+      continue;
     if (
-      s.headway === 60 &&
-      (!careful || g.lines.length >= opportunities.length)
+      current.lines.length &&
+      q.balance - quote(current).balance < (careful ? 500 : 100)
     )
-      tryPlan(g.lines.map((l) => (l.id === s.id ? { ...l, headway: 30 } : l)));
+      continue;
+    current = candidate;
+    if (careful) break;
   }
-  return g;
+  return current;
 }
 function play(difficulty: Difficulty, seed: number, strategy: Strategy) {
   let game = newCareer(difficulty, seed);
@@ -80,26 +75,18 @@ function play(difficulty: Difficulty, seed: number, strategy: Strategy) {
     const running = begin(plan(game, strategy));
     if (running.phase !== "run")
       throw new Error("Invalid plan for " + strategy);
-    const respond = strategy !== "one route";
-    game = finish({ ...running, actions: [respond, respond] });
-    if (process.env.TRACE && count === 1) {
-      const r = game.history.at(-1)!;
-      console.log(
-        strategy,
-        game.year,
-        game.lines.length,
-        game.approval,
-        r.net,
-        r.balance,
-        game.capital,
-        game.opening,
-      );
-    }
-    game = nextYear(game);
+    const respond = strategy === "balanced" || strategy === "overspending";
+    game = finish({
+      ...running,
+      actions: decisionsFor(running).map(() => respond),
+    });
+    if (process.env.TRACE && count === 1 && game.day % 365 === 0)
+      console.log(strategy, game.day, game.capital, game.approval);
+    game = nextDay(game);
   }
   return game;
 }
-const count = Number(process.argv[2] ?? 64);
+const count = Number(process.argv[2] ?? 4);
 if (!Number.isSafeInteger(count) || count < 1)
   throw new Error("Supply a positive number of seeds");
 for (const difficulty of ["Realistic", "Relaxed"] as const) {
@@ -109,7 +96,7 @@ for (const difficulty of ["Realistic", "Relaxed"] as const) {
     survived: 0,
     first: 0,
     gradeA: 0,
-    railOpen: 0,
+
     rides: 0,
   }));
   for (let i = 0; i < count; i++) {
@@ -128,7 +115,7 @@ for (const difficulty of ["Realistic", "Relaxed"] as const) {
       row.survived++;
       if (scores[j] === high) row.first++;
       if (grade(g) === "A") row.gradeA++;
-      if (g.opening && g.opening <= 10) row.railOpen++;
+
       row.rides += totalRiders(g);
     }
   }

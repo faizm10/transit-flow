@@ -4,8 +4,10 @@ import { fetchMapboxDirections } from "@/lib/mapboxDirections";
 import { coordinate } from "./mapLayers";
 
 export function useDraftPath(stops: GapEndpoint[], drawing: boolean) {
+  // Renaming stops does not change the route or require another paid request.
+  const key = JSON.stringify(stops.map(coordinate));
   const [result, setResult] = useState<{
-    stops: GapEndpoint[];
+    key: string;
     legSeconds?: number[];
     path?: [number, number][];
   }>();
@@ -18,23 +20,23 @@ export function useDraftPath(stops: GapEndpoint[], drawing: boolean) {
     const timer = window.setTimeout(async () => {
       try {
         const { geometry, legSeconds } = await fetchMapboxDirections(
-          stops.map(coordinate),
+          JSON.parse(key),
           "driving",
           AbortSignal.timeout(5000),
         );
-        if (!cancelled) setResult({ stops, path: geometry, legSeconds });
+        if (!cancelled) setResult({ key, path: geometry, legSeconds });
       } catch {
-        if (!cancelled) setResult({ stops });
+        if (!cancelled) setResult({ key });
       }
     }, 250);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [stops, enabled]);
+  }, [key, enabled]);
   return {
-    pending: enabled && result?.stops !== stops,
-    legSeconds: result?.stops === stops ? result.legSeconds : undefined,
-    path: result?.stops === stops ? result.path : undefined,
+    pending: enabled && result?.key !== key,
+    legSeconds: enabled && result?.key === key ? result.legSeconds : undefined,
+    path: enabled && result?.key === key ? result.path : undefined,
   };
 }

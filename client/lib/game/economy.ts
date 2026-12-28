@@ -27,9 +27,12 @@ export interface Assets {
   terminals: string[];
   priority: string[];
 }
-export const days = 260 + 105 * 0.5;
-export function annual(weekday: number) {
-  return Math.round(weekday * days);
+export const minHeadway = 1;
+export const maxHeadway = 240;
+export function validFrequency(minutes: number) {
+  return (
+    Number.isInteger(minutes) && minutes >= minHeadway && minutes <= maxHeadway
+  );
 }
 export function existingAssets(): Assets {
   return { coach: 0, double: 0, rail: 0, terminals: [], priority: [] };
@@ -79,17 +82,21 @@ export function fleetNeeded(s: Service) {
   const spares = Math.ceil(scheduled * 0.15);
   return { scheduled, spares, total: scheduled + spares };
 }
+// Count actual departures before the 22:00 cutoff. The first return is
+// staggered by the time to reach and turn at the opposite terminal.
+export function departures(s: Service) {
+  const offset = (cycle(s) / 2) % s.headway;
+  return Math.ceil(960 / s.headway) + Math.ceil((960 - offset) / s.headway);
+}
 export function serviceCost(s: Service) {
-  const departures = (16 * 60) / s.headway;
-  const hours = ((departures * cycle(s)) / 60) * 1.1 * days;
+  const trips = departures(s);
+  const hours = ((trips * cycle(s)) / 120) * 1.1;
   const rail = s.vehicle === "rail";
   const labour = Math.round(
     hours * (rail ? costs.trainHour.value : costs.busHour.value),
   );
   const access = Math.round(
-    2 *
-      departures *
-      days *
+    trips *
       (rail
         ? lengthKm(s.stops) * costs.track.value
         : s.tollKm * costs.toll.value),
@@ -119,18 +126,18 @@ export function investment(services: Service[], owned: Assets) {
   const purchased = { coach: 0, double: 0, rail: 0 };
   for (const type of ["coach", "double", "rail"] as const) {
     purchased[type] = Math.max(0, needed[type] - owned[type]);
-    assets[type] += purchased[type];
+    if (type !== "rail") assets[type] += purchased[type];
   }
   const buses =
     purchased.coach * costs.coach.value + purchased.double * costs.double.value;
-  const rail = purchased.rail * trainPrice;
+  const rental = Math.round((purchased.rail * trainPrice) / (30 * 365));
   return {
     assets,
     purchased,
     upgrades,
     buses,
-    rail,
-    total: upgrades + buses + rail,
+    rental,
+    total: upgrades + buses,
   };
 }
 export function retention(reliability: number, peak: number, cut: boolean) {

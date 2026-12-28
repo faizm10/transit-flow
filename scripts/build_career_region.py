@@ -22,6 +22,14 @@ def population(archive, stops):
             if r["PRUID_PRIDU"] == "35" and r["DBPOP2021_IDPOP2021"]:
                 point = float(r["DARPLAT_ADLAT"]), float(r["DARPLONG_ADLONG"])
                 areas[point] += int(r["DBPOP2021_IDPOP2021"])
+    # Coarse 1 km cells for the catchments of player-placed stops. Points
+    # sharing a cell count once even when two stations serve that cell.
+    grid = Counter()
+    for (lat, lon), count in areas.items():
+        if count:
+            grid[(round(lon * 80), round(lat * 111))] += count
+    cells = [[x, y, v] for (x, y), v in sorted(grid.items())]
+    (ROOT / "lib/game/residents.json").write_text(json.dumps(cells, separators=(",", ":")) + "\n")
     residents = Counter()
     for (lat, lon), count in areas.items():
         best = None
@@ -64,8 +72,7 @@ def simplify(points):
     return simplify(points[:split+1])[:-1] + simplify(points[split:])
 
 
-def timetable(feed):
-    date = json.loads(GAPS.read_text())["weekday"]
+def timetable(feed, date):
     routes = {r["route_id"]: r for r in rows(feed, "routes")}
     trips = {t["trip_id"]: t for t in rows(feed, "trips")
              if t["service_id"] == date.replace("-", "")}
@@ -81,6 +88,15 @@ def timetable(feed):
         if row["trip_id"] in trips:
             times[row["trip_id"]].append((int(row["stop_sequence"]), row["stop_id"],
                 seconds(row["arrival_time"]), seconds(row["departure_time"])))
+    if date == json.loads(GAPS.read_text())["weekday"]:
+        ids = {code for key, visits in times.items()
+               if routes[trips[key]["route_id"]]["route_type"] == "2"
+               for _, code, *_ in visits}
+        stations = [dict(code="go-" + r["stop_id"], name=r["stop_name"],
+                         lat=float(r["stop_lat"]), lon=float(r["stop_lon"]))
+                    for r in rows(feed, "stops") if r["stop_id"] in ids]
+        stations.sort(key=lambda s: s["name"])
+        (ROOT / "lib/game/stations.json").write_text(json.dumps(stations, indent=2) + "\n")
     # Store each shape once. The clock includes arrival and departure so that
     # scheduled dwell is visible. Project in order, including on loop routes.
     anchor = defaultdict(set)
@@ -130,6 +146,9 @@ if __name__ == "__main__":
         data = population(census, stops)
         (ROOT / "lib/game/population.json").write_text(json.dumps(data, indent=2) + "\n")
     with ZipFile(sys.argv[1]) as archive:
-        day = timetable(archive)
-        out = ROOT / "public/gotransit/derived/career_weekday.json"
-        out.write_text(json.dumps(day, separators=(",", ":")) + "\n")
+        days = {"weekday": json.loads(GAPS.read_text())["weekday"],
+                "saturday": "2027-01-09", "sunday": "2027-01-10"}
+        for name, date in days.items():
+            day = timetable(archive, date)
+            out = ROOT / f"public/gotransit/derived/career_{name}.json"
+            out.write_text(json.dumps(day, separators=(",", ":")) + "\n")

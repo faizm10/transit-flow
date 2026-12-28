@@ -3,7 +3,7 @@ import type { Map as StreetMap, GeoJSONSource } from "mapbox-gl";
 import type { LiveVehicle } from "@/lib/operations";
 import type { Weekday, ScheduledVehicle } from "@/lib/game/weekday";
 import { vehicleSprite } from "@/lib/vehicleLayers";
-import { busStops, geometry, palette } from "@/lib/game/lines";
+import { geometry, palette } from "@/lib/game/lines";
 import type { Service } from "@/lib/game/economy";
 import type { GapEndpoint } from "@/lib/networkGaps";
 
@@ -12,6 +12,7 @@ export const coordinate = (s: GapEndpoint): Coord => [s.lon, s.lat];
 
 export function installLayers(map: StreetMap, dark: boolean) {
   for (const id of [
+    "bus-locations",
     "go-tracks",
     "go-buses",
     "need",
@@ -93,6 +94,13 @@ export function installLayers(map: StreetMap, dark: boolean) {
     });
   }
   map.addLayer({
+    id: "rail-sleepers",
+    source: "routes",
+    type: "line",
+    filter: ["==", ["get", "rail"], true],
+    paint: { "line-width": 2, "line-dasharray": [3, 2], "line-color": "#fff" },
+  });
+  map.addLayer({
     id: "stops",
     source: "stops",
     type: "circle",
@@ -118,17 +126,6 @@ export function installLayers(map: StreetMap, dark: boolean) {
       "text-color": dark ? "#fff" : "#12221c",
       "text-halo-color": dark ? "#111827" : "#fff",
       "text-halo-width": 2,
-    },
-  });
-  map.addSource("bus-locations", {
-    type: "geojson",
-    data: {
-      type: "FeatureCollection",
-      features: busStops.map((stop) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: coordinate(stop) },
-        properties: { code: stop.code, name: stop.name },
-      })),
     },
   });
   map.addLayer({
@@ -207,6 +204,16 @@ export function installLayers(map: StreetMap, dark: boolean) {
     },
   });
 }
+export function showStops(map: StreetMap, stops: GapEndpoint[]) {
+  map.getSource<GeoJSONSource>("bus-locations")?.setData({
+    type: "FeatureCollection",
+    features: stops.map((stop) => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: coordinate(stop) },
+      properties: { code: stop.code, name: stop.name },
+    })),
+  });
+}
 export function showExisting(map: StreetMap, day: Weekday | null) {
   const lines = Object.values(day?.lines ?? {});
   for (const type of [2, 3]) {
@@ -234,11 +241,11 @@ export function showRoutes(
     type: "FeatureCollection",
     features: [],
   };
-  function add(coords: Coord[], color: string, draft: boolean) {
+  function add(coords: Coord[], color: string, draft: boolean, rail = false) {
     routes.features.push({
       type: "Feature",
       geometry: { type: "LineString", coordinates: coords },
-      properties: { color, draft },
+      properties: { color, draft, rail },
     });
   }
   const services = lines.slice();
@@ -247,7 +254,7 @@ export function showRoutes(
   for (const [index, line] of services.entries()) {
     const draft = index === lines.length;
     const color = draft ? "#007552" : palette[index % palette.length];
-    add(geometry(line), color, draft);
+    add(geometry(line), color, draft, line.vehicle === "rail");
     if (drawing) continue;
     for (const stop of line.stops) {
       const label =

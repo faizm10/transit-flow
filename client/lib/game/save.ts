@@ -1,7 +1,8 @@
 import { z } from "zod";
-import type { Career } from "./career";
-import { maxStops, isBusStop, marketId, rail } from "./lines";
-import { costs } from "./costs";
+import { historyLimit, maxRunMinutes, type Career } from "./career";
+import { maxStops, validStop, serviceKey, rail } from "./lines";
+import { minHeadway, maxHeadway } from "./economy";
+import { anniversary } from "./calendar";
 
 export const saveKey = "transitflow.career";
 const n = z.number().nonnegative();
@@ -10,8 +11,8 @@ const names = z.array(z.string());
 const service = z.object({
   id: z.string().min(1),
   name: z.string(),
-  minutes: z.number().positive().max(24000),
-  headway: z.union([z.literal(15), z.literal(30), z.literal(60)]),
+  minutes: z.number().positive().max(maxRunMinutes),
+  headway: count.min(minHeadway).max(maxHeadway),
   vehicle: z.enum(["coach", "double", "rail"]),
   demand: n.max(100000),
   comparison: n.nullable(),
@@ -35,19 +36,19 @@ const service = z.object({
       z.object({
         name: z.string(),
         code: z.string(),
-        lat: z.number().min(42).max(46),
-        lon: z.number().min(-82).max(-77),
+        lat: z.number().min(-85.052).max(85.052),
+        lon: z.number().min(-180).max(180),
       }),
     )
     .min(2)
     .max(maxStops),
 });
 const report = z.object({
-  year: count,
+  day: count.positive(),
   revenue: n,
   expenses: n,
   capitalSpent: n,
-  councilGrant: n.optional(),
+  rental: n,
   balance: z.number(),
   net: count,
   gross: count,
@@ -59,28 +60,17 @@ const report = z.object({
   response: n,
   highlight: z.string(),
   problem: z.string(),
-  request: z.boolean(),
 });
-const save = z.object({
-  version: z.literal(1),
+const common = z.object({
   network: z.enum(["go", "empty"]).default("go"),
   difficulty: z.enum(["Realistic", "Relaxed"]),
-  year: count.min(1),
+
   seed: count,
   phase: z.enum(["plan", "run", "results", "over", "ending"]),
-  capital: n,
-  operating: n,
+  capital: z.number(),
   approval: n.max(100),
-  strikes: count,
+
   lines: z.array(service),
-  council: z
-    .object({
-      id: z.string(),
-      name: z.string(),
-      grant: n.max(costs.coach.value),
-      reason: z.string(),
-    })
-    .optional(),
   assets: z.object({
     coach: count,
     double: count,
@@ -88,38 +78,107 @@ const save = z.object({
     terminals: names,
     priority: names,
   }),
-  history: z.array(report),
-  opening: count.nullable(),
+
   trust: n.max(1),
   lastHeadways: z.record(z.string(), n),
   fare: n,
   actions: z.array(z.boolean()).max(2),
   tutorial: z.boolean(),
 });
+
+const save = common.extend({
+  version: z.literal(2),
+  day: count.positive().max(90000000),
+  railDays: count,
+  lifetimeRides: count,
+  history: z.array(report).max(historyLimit),
+  period: z
+    .object({
+      days: count.positive(),
+      profit: z.number(),
+      purchases: n,
+      rides: count,
+    })
+    .optional(),
+});
+const legacy = common.extend({
+  version: z.literal(1),
+  year: count.positive().max(100000),
+  operating: n,
+  capital: n,
+  opening: count.nullable(),
+  history: z.array(z.object({ year: count, net: count, balance: z.number() })),
+});
+
+function migrate(raw: unknown) {
+  const old = legacy.parse(raw);
+  const settled = old.phase !== "plan" && old.phase !== "run";
+  const years = old.year - (settled ? 0 : 1);
+  if (
+    old.history.length !== years ||
+    old.history.some((r, i) => r.year !== i + 1)
+  )
+    return null;
+  if (
+    old.lines.some(
+      (s) => s.vehicle === "rail" && (!old.opening || s.id !== rail.id),
+    )
+  )
+    return null;
+  // Keep prepaid stock and convert any pending project to a usable line.
+  const lines =
+    old.opening && !old.lines.some((s) => s.id === rail.id)
+      ? [...old.lines, rail]
+      : old.lines;
+  return save.parse({
+    ...old,
+    version: 2,
+    phase: "plan",
+    day: anniversary(years),
+    lines,
+    actions: [],
+    capital:
+      old.capital +
+      (settled ? Math.max(0, old.history.at(-1)!.balance) : old.operating),
+    lifetimeRides: old.history.reduce((n, r) => n + r.net, 0),
+    railDays: old.opening
+      ? Math.max(0, anniversary(years) - anniversary(old.opening - 1))
+      : 0,
+    history: [],
+  });
+}
 export function readCareer(raw: string | null): Career | null {
   if (!raw) return null;
   try {
-    const g = save.parse(JSON.parse(raw));
-    if (g.phase !== "plan" && !g.lines.length) return null;
-    const completed =
-      g.phase === "results" || g.phase === "over" || g.phase === "ending";
-    if (g.history.length !== g.year - (completed ? 0 : 1)) return null;
-    if (g.phase === "ending" && g.year !== 10) return null;
-    if ((g.phase === "over") !== g.strikes >= 3) return null;
-    if (g.history.some((r, i) => r.year !== i + 1)) return null;
+    const input = JSON.parse(raw);
+    const g = input.version === 1 ? migrate(input) : save.parse(input);
+    if (!g || (g.phase !== "plan" && !g.lines.length)) return null;
+    const completed = g.phase !== "plan" && g.phase !== "run";
+    if (completed && !g.history.length) return null;
+    const last = g.day - (completed ? 0 : 1);
+    if (
+      g.history.length > last ||
+      g.history.some((r, i) => r.day !== last - g.history.length + 1 + i)
+    )
+      return null;
+    if ((g.phase === "over") !== g.capital < 0) return null;
+    if (g.phase === "ending" && g.day !== anniversary(10) - 1) return null;
     for (const line of g.lines) {
       if (line.legSeconds && line.legSeconds.length !== line.stops.length - 1)
         return null;
       if (new Set(line.stops.map((s) => s.code)).size !== line.stops.length)
         return null;
-      if (line.vehicle === "rail") {
-        if (line.id !== rail.id || !g.opening || g.opening > g.year)
+      if (line.id === rail.id) {
+        if (
+          line.vehicle !== "rail" ||
+          line.stops.length !== rail.stops.length ||
+          line.stops.some((s, i) => s.code !== rail.stops[i].code)
+        )
           return null;
-      } else if (!line.stops.every((s) => isBusStop(s.code))) return null;
+      } else if (!line.stops.every(validStop)) return null;
     }
     if (new Set(g.lines.map((s) => s.id)).size !== g.lines.length) return null;
-    if (new Set(g.lines.map((s) => marketId(s.stops))).size !== g.lines.length)
-      return null;
+    if (new Set(g.lines.map(serviceKey)).size !== g.lines.length) return null;
     return g;
   } catch {
     return null;

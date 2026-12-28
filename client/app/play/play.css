@@ -333,24 +333,12 @@
   font-size: 14px;
   white-space: nowrap;
 }
-.game .council .primary {
-  background: var(--landing-accent);
-  color: var(--landing-bg);
-}
-.game .council .primary:hover {
-  background: var(--landing-ink);
-}
-.game .council strong,
 .game .builder .pick,
 .game .stop-results button {
   display: flex;
   align-items: center;
   gap: 8px;
   text-align: left;
-}
-.game .council p:last-child {
-  font-size: 13px;
-  margin-bottom: 0;
 }
 .game .builder input {
   width: 100%;
@@ -1128,4 +1116,83 @@
   .game .playback > span {
     min-width: 41px;
   }
+}
+
+.game .interval .fieldrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.game .interval input[type="number"] {
+  display: inline-block;
+  width: 76px;
+  text-align: center;
+}
+.game .builder .coordinates input {
+  display: block;
+  width: 100%;
+}
+.game .builder .pick input {
+  min-width: 70px;
+  flex: 1;
+}
+.game .builder .pick button {
+  flex-shrink: 0;
+}
+.game .interval span {
+  white-space: nowrap;
+}
+.game .history .amount {
+  font: inherit;
+}
+.game .history {
+  font-variant-numeric: tabular-nums;
+}
+.game .builder .tabs {
+  display: flex;
+}
+.game .builder .tabs button {
+  font-size: 14px;
+}
+@media (max-width: 480px) {
+  .game .metrics > div:nth-child(3) {
+    display: none;
+  }
+  .game .metrics > div:first-child strong {
+    font-size: 12px;
+  }
+}
+
+.game .run-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.game .run-actions button {
+  margin: 0;
+  min-height: 44px;
+  flex: 1;
+  padding: 8px 4px;
+  gap: 6px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.game .builder .add-draft {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 8px 0 8px var(--landing-bg);
+}
+.game .builder {
+  padding-bottom: 8px;
+}
+.game .interval .fieldrow > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.game .interval .fieldrow input {
+  margin: 4px 0;
 }

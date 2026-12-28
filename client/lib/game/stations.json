@@ -1,0 +1,428 @@
+[
+  {
+    "code": "go-AC",
+    "name": "Acton GO",
+    "lat": 43.6338043,
+    "lon": -80.034111
+  },
+  {
+    "code": "go-AG",
+    "name": "Agincourt GO",
+    "lat": 43.78611,
+    "lon": -79.284385
+  },
+  {
+    "code": "go-AJ",
+    "name": "Ajax GO",
+    "lat": 43.847766,
+    "lon": -79.041372
+  },
+  {
+    "code": "go-AL",
+    "name": "Aldershot GO",
+    "lat": 43.313385,
+    "lon": -79.855659
+  },
+  {
+    "code": "go-AD",
+    "name": "Allandale Waterfront GO",
+    "lat": 44.374139,
+    "lon": -79.687858
+  },
+  {
+    "code": "go-AP",
+    "name": "Appleby GO",
+    "lat": 43.379429,
+    "lon": -79.760991
+  },
+  {
+    "code": "go-AU",
+    "name": "Aurora GO",
+    "lat": 44.000758,
+    "lon": -79.459725
+  },
+  {
+    "code": "go-BA",
+    "name": "Barrie South GO",
+    "lat": 44.35112,
+    "lon": -79.627441
+  },
+  {
+    "code": "go-BM",
+    "name": "Bloomington GO",
+    "lat": 43.975949,
+    "lon": -79.397258
+  },
+  {
+    "code": "go-BL",
+    "name": "Bloor GO",
+    "lat": 43.656928,
+    "lon": -79.450192
+  },
+  {
+    "code": "go-BD",
+    "name": "Bradford GO",
+    "lat": 44.116513,
+    "lon": -79.555394
+  },
+  {
+    "code": "go-BE",
+    "name": "Bramalea GO",
+    "lat": 43.7022591,
+    "lon": -79.6887512
+  },
+  {
+    "code": "go-BR",
+    "name": "Brampton Innovation District GO",
+    "lat": 43.6869087,
+    "lon": -79.7628632
+  },
+  {
+    "code": "go-BO",
+    "name": "Bronte GO",
+    "lat": 43.416774,
+    "lon": -79.722294
+  },
+  {
+    "code": "go-BU",
+    "name": "Burlington GO",
+    "lat": 43.341265,
+    "lon": -79.809141
+  },
+  {
+    "code": "go-CE",
+    "name": "Centennial GO",
+    "lat": 43.873601,
+    "lon": -79.289211
+  },
+  {
+    "code": "go-CL",
+    "name": "Clarkson GO",
+    "lat": 43.513127,
+    "lon": -79.633206
+  },
+  {
+    "code": "go-CF",
+    "name": "Confederation GO",
+    "lat": 43.241874,
+    "lon": -79.760331
+  },
+  {
+    "code": "go-CO",
+    "name": "Cooksville GO",
+    "lat": 43.582973,
+    "lon": -79.623695
+  },
+  {
+    "code": "go-DA",
+    "name": "Danforth GO",
+    "lat": 43.686462,
+    "lon": -79.300358
+  },
+  {
+    "code": "go-DI",
+    "name": "Dixie GO",
+    "lat": 43.608022,
+    "lon": -79.577762
+  },
+  {
+    "code": "go-DW",
+    "name": "Downsview Park GO",
+    "lat": 43.7536333,
+    "lon": -79.47835
+  },
+  {
+    "code": "go-OS",
+    "name": "Durham College Oshawa GO",
+    "lat": 43.871004,
+    "lon": -78.884807
+  },
+  {
+    "code": "go-EA",
+    "name": "East Gwillimbury GO",
+    "lat": 44.077996,
+    "lon": -79.455776
+  },
+  {
+    "code": "go-EG",
+    "name": "Eglinton GO",
+    "lat": 43.739621,
+    "lon": -79.23231
+  },
+  {
+    "code": "go-ER",
+    "name": "Erindale GO",
+    "lat": 43.567235,
+    "lon": -79.668506
+  },
+  {
+    "code": "go-ET",
+    "name": "Etobicoke North GO",
+    "lat": 43.706172,
+    "lon": -79.563506
+  },
+  {
+    "code": "go-EX",
+    "name": "Exhibition GO",
+    "lat": 43.635549,
+    "lon": -79.418927
+  },
+  {
+    "code": "go-GE",
+    "name": "Georgetown GO",
+    "lat": 43.655373,
+    "lon": -79.919054
+  },
+  {
+    "code": "go-GO",
+    "name": "Gormley GO",
+    "lat": 43.941617,
+    "lon": -79.399033
+  },
+  {
+    "code": "go-GL",
+    "name": "Guelph Central GO",
+    "lat": 43.544353,
+    "lon": -80.246917
+  },
+  {
+    "code": "go-GU",
+    "name": "Guildwood GO",
+    "lat": 43.755272,
+    "lon": -79.198252
+  },
+  {
+    "code": "go-HA",
+    "name": "Hamilton GO Centre",
+    "lat": 43.253284,
+    "lon": -79.869192
+  },
+  {
+    "code": "go-KE",
+    "name": "Kennedy GO",
+    "lat": 43.733045,
+    "lon": -79.262706
+  },
+  {
+    "code": "go-KC",
+    "name": "King City GO",
+    "lat": 43.920037,
+    "lon": -79.526886
+  },
+  {
+    "code": "go-KP",
+    "name": "Kipling GO",
+    "lat": 43.636955,
+    "lon": -79.536287
+  },
+  {
+    "code": "go-KI",
+    "name": "Kitchener GO",
+    "lat": 43.455686,
+    "lon": -80.49313
+  },
+  {
+    "code": "go-LA",
+    "name": "Langstaff GO",
+    "lat": 43.838546,
+    "lon": -79.423139
+  },
+  {
+    "code": "go-LS",
+    "name": "Lisgar GO",
+    "lat": 43.590791,
+    "lon": -79.788539
+  },
+  {
+    "code": "go-LO",
+    "name": "Long Branch GO",
+    "lat": 43.591317,
+    "lon": -79.546149
+  },
+  {
+    "code": "go-MA",
+    "name": "Malton GO",
+    "lat": 43.705153,
+    "lon": -79.63823
+  },
+  {
+    "code": "go-MP",
+    "name": "Maple GO",
+    "lat": 43.859481,
+    "lon": -79.506984
+  },
+  {
+    "code": "go-MR",
+    "name": "Markham GO",
+    "lat": 43.882691,
+    "lon": -79.262469
+  },
+  {
+    "code": "go-ME",
+    "name": "Meadowvale GO",
+    "lat": 43.597566,
+    "lon": -79.754328
+  },
+  {
+    "code": "go-MK",
+    "name": "Milliken GO",
+    "lat": 43.823227,
+    "lon": -79.301785
+  },
+  {
+    "code": "go-ML",
+    "name": "Milton GO",
+    "lat": 43.52364,
+    "lon": -79.867172
+  },
+  {
+    "code": "go-MI",
+    "name": "Mimico GO",
+    "lat": 43.616411,
+    "lon": -79.497762
+  },
+  {
+    "code": "go-MD",
+    "name": "Mount Dennis GO",
+    "lat": 43.68749,
+    "lon": -79.48703
+  },
+  {
+    "code": "go-MJ",
+    "name": "Mount Joy GO",
+    "lat": 43.900521,
+    "lon": -79.26313
+  },
+  {
+    "code": "go-MO",
+    "name": "Mount Pleasant GO",
+    "lat": 43.6749763,
+    "lon": -79.8221817
+  },
+  {
+    "code": "go-NE",
+    "name": "Newmarket GO",
+    "lat": 44.060426,
+    "lon": -79.459289
+  },
+  {
+    "code": "go-NI",
+    "name": "Niagara Falls GO",
+    "lat": 43.108882,
+    "lon": -79.063319
+  },
+  {
+    "code": "go-OA",
+    "name": "Oakville GO",
+    "lat": 43.455594,
+    "lon": -79.682242
+  },
+  {
+    "code": "go-OL",
+    "name": "Old Cummer GO",
+    "lat": 43.793703,
+    "lon": -79.371403
+  },
+  {
+    "code": "go-LI",
+    "name": "Old Elm GO",
+    "lat": 43.990395,
+    "lon": -79.237098
+  },
+  {
+    "code": "go-OR",
+    "name": "Oriole GO",
+    "lat": 43.765518,
+    "lon": -79.364275
+  },
+  {
+    "code": "go-PIN",
+    "name": "Pickering GO",
+    "lat": 43.831576,
+    "lon": -79.084594
+  },
+  {
+    "code": "go-PO",
+    "name": "Port Credit GO",
+    "lat": 43.555999,
+    "lon": -79.586881
+  },
+  {
+    "code": "go-RI",
+    "name": "Richmond Hill GO",
+    "lat": 43.874307,
+    "lon": -79.426167
+  },
+  {
+    "code": "go-RO",
+    "name": "Rouge Hill GO",
+    "lat": 43.780375,
+    "lon": -79.130646
+  },
+  {
+    "code": "go-RU",
+    "name": "Rutherford GO",
+    "lat": 43.838487,
+    "lon": -79.498819
+  },
+  {
+    "code": "go-SC",
+    "name": "Scarborough GO",
+    "lat": 43.716945,
+    "lon": -79.254722
+  },
+  {
+    "code": "go-SCTH",
+    "name": "St. Catharines GO",
+    "lat": 43.1476135,
+    "lon": -79.2549057
+  },
+  {
+    "code": "go-ST",
+    "name": "Stouffville GO",
+    "lat": 43.970924,
+    "lon": -79.249989
+  },
+  {
+    "code": "go-SF",
+    "name": "Stratford GO",
+    "lat": 43.3643734351,
+    "lon": -80.9757413887
+  },
+  {
+    "code": "go-SR",
+    "name": "Streetsville GO",
+    "lat": 43.575584,
+    "lon": -79.70882
+  },
+  {
+    "code": "go-UN",
+    "name": "Union Station GO",
+    "lat": 43.645195,
+    "lon": -79.3806
+  },
+  {
+    "code": "go-UI",
+    "name": "Unionville GO",
+    "lat": 43.851689,
+    "lon": -79.314332
+  },
+  {
+    "code": "go-WR",
+    "name": "West Harbour GO",
+    "lat": 43.266775,
+    "lon": -79.866222
+  },
+  {
+    "code": "go-WE",
+    "name": "Weston GO",
+    "lat": 43.70029,
+    "lon": -79.51368
+  },
+  {
+    "code": "go-WH",
+    "name": "Whitby GO",
+    "lat": 43.86484,
+    "lon": -78.93818
+  }
+]

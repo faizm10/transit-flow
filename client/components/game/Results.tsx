@@ -1,4 +1,4 @@
-import { grade, nextYear, quote, totalRiders, score } from "@/lib/game/career";
+import { grade, nextDay, quote, totalRiders, score } from "@/lib/game/career";
 import { currency, Money } from "./Money";
 import { Tutorial } from "./Tutorial";
 import Network from "./Network";
@@ -13,44 +13,71 @@ export function Results({
   const over = g.phase === "over",
     ending = g.phase === "ending";
   const q = quote(g);
-  const next = nextYear(g);
+  const next = nextDay(g);
   const change = r.approval - (g.history.at(-2)?.approval ?? 60);
   return (
     <>
       <Network lines={g.lines} />
       <section className="desk">
         <div className="scroll">
-          <div className="eyebrow">Annual report / Year {g.year}</div>
+          <div className="eyebrow">Daily report · Day {g.day}</div>
           <h1>
             {over
               ? "Office closed"
               : ending
                 ? "Ten years · Grade " + grade(g)
-                : "Year " + g.year + " results"}
+                : "Day " + g.day + " results"}
           </h1>
+          {g.period && (
+            <div className="request">
+              <b>{g.period.days} days simulated</b>
+              <div className="fieldrow">
+                Paid rides <strong>{g.period.rides.toLocaleString()}</strong>
+              </div>
+              <div className="fieldrow">
+                Total profit{" "}
+                <Money
+                  full
+                  amount={g.period.profit}
+                  caption="Period profit"
+                  detail="Total fares less daily service, rentals and responses."
+                />
+              </div>
+              <div className="fieldrow">
+                Purchases{" "}
+                <Money
+                  amount={-g.period.purchases}
+                  caption="Period purchases"
+                  detail="New buses and upgrades, counted once."
+                />
+              </div>
+              <p>Below are the final day’s results.</p>
+            </div>
+          )}
           <Tutorial game={g} update={update} />
           {ending && (
             <p>
               {score(g).toFixed(1)} points · Final approval + one per 100,000
-              new rides + 22 per year of rail service − 15 per outstanding
-              deficit. A from 200, B from 170, C from 110.
+              new rides + one per 45 days of rail service (up to 80) + one per
+              30 days of operating costs held in cash (up to 24). A from 200, B
+              from 170, C from 110.
             </p>
           )}
           {over && (
             <p role="alert">
-              Three consecutive operating deficits ended your career. Try fewer
-              departures or build a reserve before expanding.
+              Your cash balance fell below zero. Try fewer departures or build a
+              reserve before expanding.
             </p>
           )}
           {(ending || over) && (
             <p>
-              {totalRiders(g).toLocaleString()} new rides across {g.year} years
-              · {g.lines.length} active routes · {g.approval}% approval
+              {totalRiders(g).toLocaleString()} new rides across {g.day} days ·{" "}
+              {g.lines.length} active routes · {g.approval}% approval
             </p>
           )}
           <div className="reportStats">
             <div>
-              <strong>{r.net.toLocaleString()}</strong>New rides / year
+              <strong>{r.net.toLocaleString()}</strong>New rides today
             </div>
             <div>
               <strong>{r.reliability.toFixed(1)}%</strong>On time
@@ -63,12 +90,12 @@ export function Results({
             </div>
           </div>
           <p>
-            Modelled · {r.gross.toLocaleString()} annual rides before diversion
-            · {r.denied} left behind on the sample day
+            Modelled · {r.gross.toLocaleString()} paid rides before diversion ·{" "}
+            {r.denied} left behind today
           </p>
           <p>
             Approval {r.approval}% · {change >= 0 ? "+" : ""}
-            {change} points this year
+            {change} {Math.abs(change) === 1 ? "point" : "points"} today
           </p>
           <div className="request">
             <b>Highlight</b>
@@ -79,38 +106,18 @@ export function Results({
           </p>
           <h2>Finances</h2>
           <div className="fieldrow">
-            Operating grant{" "}
-            <Money
-              amount={g.operating}
-              caption="Annual grant"
-              detail="Funding for service only. Unused money expires."
-            />
-          </div>
-          {q.railGrant > 0 && (
-            <div className="fieldrow">
-              Rail partner{" "}
-              <Money
-                amount={q.railGrant}
-                caption="Regional match"
-                detail="80% of rail service costs."
-              />
-            </div>
-          )}
-          <div className="fieldrow">
             Fares{" "}
             <Money
               amount={r.revenue}
               caption="Net fares"
-              detail={
-                r.net.toLocaleString() + " new rides × " + currency(g.fare)
-              }
+              detail={r.gross.toLocaleString() + " rides × " + currency(g.fare)}
               items={["fare"]}
             />
           </div>
           <div className="fieldrow">
             Service{" "}
             <Money
-              amount={-r.expenses}
+              amount={-r.expenses + r.rental}
               caption="Operating cost"
               detail={q.rows
                 .map((row) => row.line.name + " " + currency(row.service.total))
@@ -118,6 +125,17 @@ export function Results({
               items={["busHour", "toll", "trainHour", "track"]}
             />
           </div>
+          {!!r.rental && (
+            <div className="fieldrow">
+              Train rental{" "}
+              <Money
+                amount={-r.rental}
+                caption="Daily rental"
+                items={["coachRail", "locomotive"]}
+                detail="One locomotive and 12 cars per rented set, spread over 30 years."
+              />
+            </div>
+          )}
           <div className="fieldrow">
             Responses{" "}
             <Money
@@ -127,29 +145,18 @@ export function Results({
             />
           </div>
           <div className={r.balance < 0 ? "fieldrow warning" : "fieldrow"}>
-            <strong>Operating balance</strong>
+            <strong>Daily profit</strong>
             <Money
               full
               amount={r.balance}
-              caption="Operating balance"
-              detail="Grants plus fares less service and incident costs."
+              caption="Daily profit"
+              detail="Fares less service, rentals and incident costs."
             />
           </div>
-          {!!r.councilGrant && (
-            <div className="fieldrow">
-              Council paid toward buses
-              <Money
-                amount={r.councilGrant}
-                caption="Council grant"
-                items={["coach"]}
-                detail="Already deducted from capital spent. This grant does not pay for operations."
-              />
-            </div>
-          )}
           <div className="fieldrow">
-            Capital spent separately{" "}
+            One-time purchases{" "}
             <Money
-              amount={r.capitalSpent}
+              amount={-r.capitalSpent}
               caption="One-time investments"
               items={[
                 "coach",
@@ -161,26 +168,20 @@ export function Results({
               ]}
             />
           </div>
-          {g.strikes > 0 && !over && (
-            <p className="warning">
-              Deficit {g.strikes} of 3.{" "}
-              {g.strikes === 2
-                ? "Forced service cuts apply next year."
-                : "Balance next year’s budget to recover."}
-            </p>
-          )}
-          {!over && next.phase === "plan" && (
-            <div className="fieldrow">
-              Next operating grant{" "}
-              <Money
-                amount={next.operating}
-                caption="Next year"
-                detail="Annual grant grows with year, incremental rides and public approval."
-              />
-            </div>
-          )}
         </div>
         <footer>
+          <div className="fieldrow">
+            <strong>Closing cash</strong>
+            <Money
+              full
+              amount={g.capital}
+              caption="Closing cash"
+              detail={
+                currency(g.capital - r.balance + r.capitalSpent) +
+                " opening cash plus daily profit less one-time purchases."
+              }
+            />
+          </div>
           <button
             className="primary wide"
             onClick={() => (over ? exit() : update(next))}
@@ -189,9 +190,9 @@ export function Results({
               ? "Return to menu"
               : ending
                 ? "Continue endless play"
-                : g.year === 10
+                : next.phase === "ending"
                   ? "See ten-year grade"
-                  : "Plan year " + (g.year + 1)}
+                  : "Plan day " + next.day}
           </button>
         </footer>
       </section>
