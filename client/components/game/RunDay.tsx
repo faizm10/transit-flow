@@ -8,13 +8,13 @@ import {
   startDay,
   endDay,
 } from "@/lib/game/career";
-import { createOperations } from "@/lib/operations";
+import { scheduledFleet } from "@/lib/game/weekday";
 import { formatSimTime } from "@/lib/simulation";
 import { Conditions } from "@/components/overlays/Conditions";
 import { useTransitSound } from "@/hooks/useTransitSound";
 import { Tutorial } from "./Tutorial";
 import Network from "./Network";
-import { useStreetMap, useBackgroundRail } from "./CareerMap";
+import { useStreetMap, useWeekday } from "./CareerMap";
 import { showVehicles } from "./mapLayers";
 import type { GameProps } from "./Plan";
 import { Money } from "./Money";
@@ -28,11 +28,8 @@ export function RunDay({ game: g, update }: GameProps) {
     },
     [surface],
   );
-  const rail = useBackgroundRail();
-  const go = useMemo(
-    () => createOperations(rail, { live: false, seed: 0 }),
-    [rail],
-  );
+  const day = useWeekday();
+  const go = useMemo(() => (day ? scheduledFleet(day) : null), [day]);
   const runs = useMemo(() => prepareDay(g), [g]);
   const at = useRef(decisions[g.actions.length - 1]?.time ?? startDay);
   const [time, setTime] = useState(at.current);
@@ -70,13 +67,12 @@ export function RunDay({ game: g, update }: GameProps) {
       last = now;
       const t = at.current;
       runs.advance(t);
-      go.advance(t);
       if (now - painted > (reduced ? 750 : 32) || t >= stopAt) {
         if (surface)
           showVehicles(
             surface.map,
             runs.day.flatMap((r) => r.engine.vehicles(t)),
-            go.vehicles(t),
+            go?.(t) ?? [],
           );
         painted = now;
       }
@@ -212,10 +208,12 @@ export function RunDay({ game: g, update }: GameProps) {
               </div>
             );
           })}
-          <p>
-            Grey trains show the GO timetable. Only your additions count toward
-            the budget.
-          </p>
+          {day && (
+            <p>
+              Grey vehicles follow the GO timetable. Only your lines count
+              toward your budget.
+            </p>
+          )}
         </div>
         <footer>
           <div className="fieldrow">

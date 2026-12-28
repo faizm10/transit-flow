@@ -7,6 +7,7 @@ import roads from "./roads.json";
 import markets from "./markets.json";
 import locations from "./busStops.json";
 
+export const maxStops = 25;
 export const opportunities = gaps.gaps.map(proposed);
 export const busStops: GapEndpoint[] = locations.map(
   ({ name, lat, lon, code }) => ({ name, lat, lon, code }),
@@ -71,7 +72,7 @@ export function marketId(stops: GapEndpoint[]) {
 export function customLine(stops: GapEndpoint[]): Service | null {
   if (
     stops.length < 2 ||
-    stops.length > 6 ||
+    stops.length > maxStops ||
     new Set(stops.map((s) => s.code)).size !== stops.length
   )
     return null;

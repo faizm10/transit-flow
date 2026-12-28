@@ -92,7 +92,7 @@ const airport = {
 };
 assert.ok(airport.demand > 0);
 assert.equal(airport.diversion, 0.75);
-assert.equal(customLine(busStops.slice(0, 7)), null);
+assert.equal(customLine(busStops.slice(0, 26)), null);
 assert.equal(
   customLine([stop("PA"), { ...stop("00132"), code: "bogus" }]),
   null,

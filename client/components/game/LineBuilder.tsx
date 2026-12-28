@@ -4,7 +4,13 @@ import type { GapEndpoint } from "@/lib/networkGaps";
 import { quote, type Career } from "@/lib/game/career";
 import { costs } from "@/lib/game/costs";
 import { annual, runningTime, type Service } from "@/lib/game/economy";
-import { busiestStops, busStops, customLine, hasFlow } from "@/lib/game/lines";
+import {
+  busiestStops,
+  busStops,
+  customLine,
+  hasFlow,
+  maxStops,
+} from "@/lib/game/lines";
 import { Money } from "./Money";
 
 export function CouncilRequest({
@@ -117,7 +123,9 @@ export function LineBuilder({
         />
       </label>
       <div className="fieldrow">
-        <b>Stops · {picks.length}/6</b>
+        <b>
+          Stops · {picks.length}/{maxStops}
+        </b>
         {!!picks.length && (
           <button className="plain" onClick={() => setPicks([])}>
             Clear stops
@@ -146,7 +154,7 @@ export function LineBuilder({
           </li>
         ))}
       </ol>
-      {picks.length < 6 && (
+      {picks.length < maxStops && (
         <>
           <label className="search-stop">
             Search GO bus stops
@@ -165,8 +173,8 @@ export function LineBuilder({
           </label>
           {!query.trim() && !draft && (
             <p>
-              Tap stops on the map or search {busStops.length} locations. Pick
-              two to six stops in order.
+              Tap stops on the map or search {busStops.length} locations. Pick 2
+              to {maxStops} stops in order.
             </p>
           )}
           {(query.trim() || !draft) && (

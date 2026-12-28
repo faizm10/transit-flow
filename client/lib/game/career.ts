@@ -23,6 +23,7 @@ import {
 } from "./lines";
 
 export type Difficulty = "Realistic" | "Relaxed";
+export type StartingNetwork = "go" | "empty";
 export type Phase = "plan" | "run" | "results" | "over" | "ending";
 export interface Report {
   year: number;
@@ -47,6 +48,7 @@ export interface Career {
   version: 1;
   seed: number;
   difficulty: Difficulty;
+  network: StartingNetwork;
   phase: Phase;
   year: number;
   capital: number;
@@ -64,11 +66,16 @@ export interface Career {
   tutorial: boolean;
   council?: { id: string; name: string; grant: number; reason: string };
 }
-export function newCareer(difficulty: Difficulty, seed: number): Career {
+export function newCareer(
+  difficulty: Difficulty,
+  seed: number,
+  network: StartingNetwork = "go",
+): Career {
   const bonus = difficulty === "Relaxed" ? 1.5 : 1;
   return {
     version: 1,
     difficulty,
+    network,
     seed,
     phase: "plan",
     year: 1,
@@ -99,10 +106,14 @@ export function forecasts(game: Career) {
   const last = game.history.at(-1);
   const reliability = (last?.reliability ?? 95) / 100;
   return game.lines.map((line) => {
-    const gross = ridership(line, game.fare, reliability, game.trust);
-    const net = incremental(gross, line.diversion);
+    const empty = game.network === "empty";
+    const diversion = empty ? 0 : line.diversion;
+    const baseline = empty ? { ...line, comparison: null, transfers: 0 } : line;
+    const gross = ridership(baseline, game.fare, reliability, game.trust);
+    const net = incremental(gross, diversion);
     return {
       line,
+      diversion,
       gross,
       net,
       service: serviceCost(line),
@@ -226,7 +237,7 @@ export function prepareDay(g: Career) {
   const random = randomStream(g.seed + g.year * 7919);
   const weather = 0.85 + random() * 0.3;
   const target = decisions.map(() => Math.floor(random() * g.lines.length));
-  const day = forecasts(g).map(({ line, gross }, i) => {
+  const day = forecasts(g).map(({ line, gross, diversion }, i) => {
     const trips = scheduled(line, palette[i % palette.length]);
     const events: Incident[] = [];
     for (let j = 0; j < decisions.length; j++) {
@@ -251,7 +262,7 @@ export function prepareDay(g: Career) {
       hourly: { [line.name]: (gross * weather) / 32 },
       vehicles: { [line.name]: line.vehicle },
     });
-    return { line, engine };
+    return { line, engine, diversion };
   });
   return {
     day,
@@ -271,9 +282,9 @@ export function finish(g: Career, runs = prepareDay(g)): Career {
     denied = 0,
     onTime = 0,
     finished = 0;
-  for (const { line, engine } of runs.day) {
+  for (const { diversion, engine } of runs.day) {
     const r = engine.results();
-    net += incremental(r.completed, line.diversion);
+    net += incremental(r.completed, diversion);
     gross += r.completed;
     wait += r.waitSeconds;
     peak = Math.max(peak, r.peak);

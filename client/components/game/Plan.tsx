@@ -15,6 +15,7 @@ import {
 import {
   isCustom,
   marketId,
+  maxStops,
   opportunities,
   palette,
   rail,
@@ -64,7 +65,7 @@ export function Plan({ game: g, update }: GameProps) {
     g.lines.some((l) => marketId(l.stops) === marketId(s.stops));
   function select(stop: GapEndpoint) {
     if (picks.includes(stop)) setPicks(picks.filter((s) => s !== stop));
-    else if (picks.length < 6) setPicks([...picks, stop]);
+    else if (picks.length < maxStops) setPicks([...picks, stop]);
   }
   function change(s: Service, edits: Partial<Service>) {
     update({
@@ -96,7 +97,7 @@ export function Plan({ game: g, update }: GameProps) {
   const active =
     preview ??
     g.lines.find((l) => l.id === open) ??
-    (!g.lines.length ? request : undefined);
+    (!g.lines.length && g.network === "go" ? request : undefined);
   return (
     <>
       <Network
@@ -110,7 +111,8 @@ export function Plan({ game: g, update }: GameProps) {
       <section className="desk">
         <div className="scroll" ref={panel}>
           <div className="eyebrow">
-            Year {g.year} / Plan · {g.difficulty}
+            Year {g.year} / Plan ·{" "}
+            {g.network === "go" ? "Expand GO" : "From scratch"}
           </div>
           <h1>{tab === "build" ? "Create a line" : "Plan your service"}</h1>
           {tab === "routes" && !open && <Tutorial game={g} update={update} />}

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Career } from "./career";
-import { isBusStop, marketId, rail } from "./lines";
+import { maxStops, isBusStop, marketId, rail } from "./lines";
 import { costs } from "./costs";
 
 export const saveKey = "transitflow.career";
@@ -10,7 +10,7 @@ const names = z.array(z.string());
 const service = z.object({
   id: z.string().min(1),
   name: z.string(),
-  minutes: z.number().positive().max(3600),
+  minutes: z.number().positive().max(24000),
   headway: z.union([z.literal(15), z.literal(30), z.literal(60)]),
   vehicle: z.enum(["coach", "double", "rail"]),
   demand: n.max(100000),
@@ -36,7 +36,7 @@ const service = z.object({
       }),
     )
     .min(2)
-    .max(6),
+    .max(maxStops),
 });
 const report = z.object({
   year: count,
@@ -59,6 +59,7 @@ const report = z.object({
 });
 const save = z.object({
   version: z.literal(1),
+  network: z.enum(["go", "empty"]).default("go"),
   difficulty: z.enum(["Realistic", "Relaxed"]),
   year: count.min(1),
   seed: count,

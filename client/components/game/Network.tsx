@@ -12,7 +12,6 @@ import { useStreetMap } from "./CareerMap";
 interface NetworkProps {
   lines: Service[];
   preview?: Service;
-  intro?: boolean;
   drawing?: boolean;
   picks?: GapEndpoint[];
   onStop?: (stop: GapEndpoint) => void;
@@ -28,14 +27,13 @@ const locations = new Map(busStops.map((stop) => [stop.code, stop]));
 export default function Network({
   lines,
   preview,
-  intro,
   drawing = false,
   picks = noPicks,
   onStop,
   path,
 }: NetworkProps) {
   const surface = useStreetMap();
-  const visible = intro ? opportunities : lines;
+  const visible = lines;
   const focus = useMemo(
     () => (preview ? [preview] : visible),
     [preview, visible],
