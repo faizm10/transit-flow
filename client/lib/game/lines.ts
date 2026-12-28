@@ -5,6 +5,7 @@ import { buildCustomRouteTrips } from "../simulation";
 import { lengthKm, proposed, runningTime, type Service } from "./economy";
 import roads from "./roads.json";
 import markets from "./markets.json";
+import population from "./population.json";
 import locations from "./busStops.json";
 
 export const maxStops = 25;
@@ -69,7 +70,10 @@ export const rail: Service = {
 export function marketId(stops: GapEndpoint[]) {
   return [stops[0].code, stops[stops.length - 1].code].sort().join(":");
 }
-export function customLine(stops: GapEndpoint[]): Service | null {
+export function customLine(
+  stops: GapEndpoint[],
+  roadSeconds?: number[],
+): Service | null {
   if (
     stops.length < 2 ||
     stops.length > maxStops ||
@@ -83,10 +87,29 @@ export function customLine(stops: GapEndpoint[]): Service | null {
   if (!start || !end || !stops.every((s) => isBusStop(s.code))) return null;
   const direct =
     market?.direct ?? start.patterns.some((n) => end.patterns.includes(n));
-  const demand = market
+  const base = market
     ? (market.flow * market.shareSum) / 100
     : activityDemand(Math.min(start.calls, end.calls));
+  // Additional stops can bring in local trips. Cap the uplift so detours
+  // still have a real time and operating cost.
+  const people: Record<string, number> = population;
+  const local = stops
+    .slice(1, -1)
+    .reduce((sum, s) => sum + (people[s.code] ?? 0), 0);
+  // Allow for slower acceleration than cars, and one minute at each via.
+  const legSeconds =
+    roadSeconds?.length === stops.length - 1
+      ? roadSeconds.map(
+          (sec, i) => Math.max(30, Math.round(sec * 1.12)) + (i ? 60 : 0),
+        )
+      : undefined;
   const match = opportunities.find((s) => marketId(s.stops) === key);
+  const sameStops =
+    match &&
+    match.stops.length === stops.length &&
+    match.stops.every((s) => stops.some((stop) => stop.code === s.code));
+  const demand =
+    base + (sameStops ? 0 : Math.min(0.35 * base, Math.round(local * 0.003)));
   return {
     id: stops.map((s) => s.code).join("."),
     name: [stops[0], stops[stops.length - 1]]
@@ -94,8 +117,10 @@ export function customLine(stops: GapEndpoint[]): Service | null {
       .join(" ↔ "),
     stops,
     vehicle: "coach",
-    minutes:
-      Math.ceil((lengthKm(stops) * 1.3 * 60) / 45) + 2 * (stops.length - 2),
+    ...(legSeconds ? { legSeconds } : {}),
+    minutes: legSeconds
+      ? Math.ceil(legSeconds.reduce((a, b) => a + b, 0) / 60)
+      : Math.ceil((lengthKm(stops) * 1.3 * 60) / 45) + 2 * (stops.length - 2),
     headway: 60,
     demand,
     transfers: match?.transfers ?? 0,
@@ -147,7 +172,8 @@ export function scheduled(s: Service, color: string) {
     endSec: 86400,
   });
   for (const trip of trips) {
-    if (trip.stops[0].stop_id === stops.at(-1)?.id) {
+    const reverse = trip.stops[0].stop_id === stops.at(-1)?.id;
+    if (reverse) {
       trip.departSec +=
         ((runningTime(s) + (s.terminal ? 6 : 10)) % s.headway) * 60;
       trip.start_time = new Date(trip.departSec * 1000)
@@ -155,9 +181,23 @@ export function scheduled(s: Service, color: string) {
         .slice(11, 16);
     }
     trip.arriveSec = trip.departSec + runningTime(s) * 60;
-    for (const stop of trip.stops)
-      stop.t =
-        trip.departSec + Math.round(stop.shapeFrac * runningTime(s) * 60);
+    // Keep each stop strictly later even where adjacent points project onto
+    // the same vertex. Mirror road timing on the return trip.
+    const legs = reverse ? s.legSeconds?.slice().reverse() : s.legSeconds;
+    const total = legs?.reduce((a, b) => a + b, 0);
+    trip.stops[0].t = trip.departSec;
+    let elapsed = 0;
+    for (let i = 1; i < trip.stops.length - 1; i++) {
+      const stop = trip.stops[i];
+      elapsed += legs?.[i - 1] ?? 0;
+      const f = total ? elapsed / total : stop.shapeFrac;
+      const target = trip.departSec + Math.round(f * runningTime(s) * 60);
+      stop.t = Math.max(
+        trip.stops[i - 1].t + 1,
+        Math.min(target, trip.arriveSec - (trip.stops.length - 1 - i)),
+      );
+    }
+    trip.stops[trip.stops.length - 1].t = trip.arriveSec;
     trip.end_time = new Date(trip.arriveSec * 1000).toISOString().slice(11, 16);
   }
   return trips;

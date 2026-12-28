@@ -55,6 +55,7 @@ interface BuilderProps {
   setPicks: (stops: GapEndpoint[]) => void;
   select: (stop: GapEndpoint) => void;
   pending: boolean;
+  legSeconds?: number[];
   path?: [number, number][];
   hasLine: (line: Service) => boolean;
   add: (line: Service, submit?: boolean) => void;
@@ -70,6 +71,7 @@ export function LineBuilder({
   setPicks,
   select,
   pending,
+  legSeconds,
   path,
   hasLine,
   add,
@@ -86,13 +88,16 @@ export function LineBuilder({
       ordered.current.scrollTop = ordered.current.scrollHeight;
   }, [picks.length]);
   const words = query.toLowerCase().trim().split(/\s+/);
+  const exact = busStops.find(
+    (stop) => stop.code.toLowerCase() === query.trim().toLowerCase(),
+  );
   const results = query.trim()
-    ? busStops.filter((stop) => {
+    ? (exact ? [exact] : busStops).filter((stop) => {
         const text = (stop.name + " " + stop.code).toLowerCase();
         return !picks.includes(stop) && words.every((w) => text.includes(w));
       })
     : busiestStops.filter((stop) => !picks.includes(stop));
-  const line = customLine(picks);
+  const line = customLine(picks, legSeconds);
   const draft = line && {
     ...line,
     path,
@@ -264,7 +269,7 @@ export function LineBuilder({
             <p>
               {hasFlow(picks)
                 ? "Based on regional commuting flows."
-                : "Estimated from weekday GO stop activity."}{" "}
+                : "Estimated from nearby residents and stop activity."}{" "}
               {(annual(row.net) / row.service.hours).toFixed(1)} new rides per
               service hour.
             </p>

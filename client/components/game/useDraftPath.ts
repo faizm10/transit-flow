@@ -6,6 +6,7 @@ import { coordinate } from "./mapLayers";
 export function useDraftPath(stops: GapEndpoint[], drawing: boolean) {
   const [result, setResult] = useState<{
     stops: GapEndpoint[];
+    legSeconds?: number[];
     path?: [number, number][];
   }>();
   const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
@@ -16,12 +17,12 @@ export function useDraftPath(stops: GapEndpoint[], drawing: boolean) {
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
-        const { geometry } = await fetchMapboxDirections(
+        const { geometry, legSeconds } = await fetchMapboxDirections(
           stops.map(coordinate),
           "driving",
           AbortSignal.timeout(5000),
         );
-        if (!cancelled) setResult({ stops, path: geometry });
+        if (!cancelled) setResult({ stops, path: geometry, legSeconds });
       } catch {
         if (!cancelled) setResult({ stops });
       }
@@ -33,6 +34,7 @@ export function useDraftPath(stops: GapEndpoint[], drawing: boolean) {
   }, [stops, enabled]);
   return {
     pending: enabled && result?.stops !== stops,
+    legSeconds: result?.stops === stops ? result.legSeconds : undefined,
     path: result?.stops === stops ? result.path : undefined,
   };
 }

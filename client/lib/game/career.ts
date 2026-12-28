@@ -1,4 +1,5 @@
 import { createOperations, randomStream, type Incident } from "../operations";
+import { commute } from "./commute";
 import { costs } from "./costs";
 import {
   annual,
@@ -259,6 +260,10 @@ export function prepareDay(g: Career) {
       live: true,
       seed: g.seed + g.year * 100 + i,
       incidents: events,
+      demandByTerminus: commute(line.stops),
+      peakSlowdown:
+        (line.priority ? 0.025 : 0.06) *
+        (0.9 + 0.2 * randomStream(g.seed + g.year * 131 + i)()),
       hourly: { [line.name]: (gross * weather) / 32 },
       vehicles: { [line.name]: line.vehicle },
     });
@@ -274,7 +279,8 @@ export function prepareDay(g: Career) {
 }
 export function finish(g: Career, runs = prepareDay(g)): Career {
   if (g.phase !== "run") return g;
-  runs.advance(endDay + 7200);
+  const lastRun = Math.max(...g.lines.map((line) => line.minutes)) * 60;
+  runs.advance(Math.max(endDay + 7200, 22 * 3600 + lastRun * 1.1 + 7200));
   let net = 0,
     gross = 0,
     wait = 0,

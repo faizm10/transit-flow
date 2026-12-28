@@ -7,6 +7,7 @@ export interface Service {
   id: string;
   name: string;
   stops: GapEndpoint[];
+  legSeconds?: number[];
   path?: [number, number][];
   vehicle: VehicleType;
   minutes: number;

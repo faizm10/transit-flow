@@ -70,7 +70,7 @@ export function Plan({ game: g, update }: GameProps) {
   }, [tab, g.lines.length]);
   const q = quote(g);
   const purchased = q.capital.purchased;
-  const { pending, path } = useDraftPath(picks, tab === "build");
+  const { pending, path, legSeconds } = useDraftPath(picks, tab === "build");
   const hasLine = (s: Service) =>
     g.lines.some((l) => marketId(l.stops) === marketId(s.stops));
   function select(stop: GapEndpoint) {
@@ -393,10 +393,7 @@ export function Plan({ game: g, update }: GameProps) {
                   {hasLine(request) ? "✓" : "for +4 approval"}
                 </p>
                 {opportunities.map((s, i) => (
-                  <div
-                    key={s.id}
-                    className="opportunity"
-                  >
+                  <div key={s.id} className="opportunity">
                     <div className="fieldrow">
                       <button
                         className="routeName"
@@ -443,6 +440,7 @@ export function Plan({ game: g, update }: GameProps) {
               select={select}
               pending={pending}
               path={path}
+              legSeconds={legSeconds}
               hasLine={hasLine}
               add={add}
               name={name}

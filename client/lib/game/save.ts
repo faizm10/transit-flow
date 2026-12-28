@@ -20,6 +20,10 @@ const service = z.object({
   tollKm: n,
   terminal: z.boolean(),
   priority: z.boolean(),
+  legSeconds: z
+    .array(n.positive())
+    .max(maxStops - 1)
+    .optional(),
   path: z
     .array(
       z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
@@ -104,6 +108,8 @@ export function readCareer(raw: string | null): Career | null {
     if ((g.phase === "over") !== g.strikes >= 3) return null;
     if (g.history.some((r, i) => r.year !== i + 1)) return null;
     for (const line of g.lines) {
+      if (line.legSeconds && line.legSeconds.length !== line.stops.length - 1)
+        return null;
       if (new Set(line.stops.map((s) => s.code)).size !== line.stops.length)
         return null;
       if (line.vehicle === "rail") {
