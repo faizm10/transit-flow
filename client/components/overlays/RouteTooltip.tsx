@@ -16,7 +16,7 @@ export default function RouteTooltip({ shortName, variantLabel }: RouteTooltipPr
   const color = lineInfo?.color ?? colorForRoute(shortName);
 
   return (
-    <div className="absolute top-4 right-4 z-30 pointer-events-none">
+    <div className="absolute bottom-10 right-3 z-30 pointer-events-none">
       <div className="tf-map-panel px-3.5 py-2.5 flex items-center gap-2.5 animate-in fade-in slide-in-from-right-2">
         <div
           className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-white text-xs font-bold"

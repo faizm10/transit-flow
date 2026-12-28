@@ -60,11 +60,10 @@ export interface SimulationData {
 
 export interface SimulationState {
   trips: SimTrip[];
-  currentTime: number;
   startTime: number;
   endTime: number;
   playing: boolean;
-  speed: 1 | 10 | 60;
+  speed: PlaybackSpeed;
   loading: boolean;
   error: string | null;
 }
@@ -96,22 +95,28 @@ export function positionAtFrac(
   if (f >= 1) return shape[shape.length - 1];
 
   const targetDist = f * cache.total;
-  for (let i = 1; i < shape.length; i++) {
-    if (cache.cumDists[i] >= targetDist) {
+  let lo = 1, hi = shape.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cache.cumDists[mid] < targetDist) lo = mid + 1;
+    else hi = mid;
+  }
+  const i = lo;
+  if (cache.cumDists[i] >= targetDist) {
       const segLen = cache.cumDists[i] - cache.cumDists[i - 1];
       const segRatio = segLen > 0 ? (targetDist - cache.cumDists[i - 1]) / segLen : 0;
       return [
         shape[i - 1][0] + (shape[i][0] - shape[i - 1][0]) * segRatio,
         shape[i - 1][1] + (shape[i][1] - shape[i - 1][1]) * segRatio,
       ];
-    }
   }
   return shape[shape.length - 1];
 }
 
-export const SPEED_OPTIONS: (1 | 10 | 60)[] = [1, 10, 60];
+export type PlaybackSpeed = 1 | 10 | 60 | 300 | 900;
+export const SPEED_OPTIONS: PlaybackSpeed[] = [1, 10, 60, 300, 900];
 
-export function nextSpeed(current: 1 | 10 | 60): 1 | 10 | 60 {
+export function nextSpeed(current: PlaybackSpeed): PlaybackSpeed {
   const idx = SPEED_OPTIONS.indexOf(current);
   return SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length];
 }
@@ -403,7 +408,7 @@ export function buildCustomSimulationTrips(
 ): SimTrip[] {
   const selectedIds = new Set(selectedRouteIds);
   const startSec = timeToSeconds(options.start);
-  const endSec = startSec + 43200; // always 12-hour window
+  const endSec = startSec + 86400; // always 24-hour window
   const trips: SimTrip[] = [];
 
   for (const route of routes) {
@@ -546,7 +551,14 @@ export function getTripPosition(
     const a = stops[i];
     const b = stops[i + 1];
     if (t >= a.t && t <= b.t) {
-      const ratio = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
+      const duration = b.t - a.t;
+      const dwell = Math.min(20, duration / 5);
+      const u = duration ? Math.max(0, (t - a.t - dwell) / (duration - dwell)) : 1;
+      // Trapezoidal velocity profile. Integrated area is exactly one segment.
+      const ramp = 0.15;
+      const edge = Math.min(u, 1 - u);
+      const distance = edge < ramp ? edge * edge / (2 * ramp) : edge - ramp / 2;
+      const ratio = u < 0.5 ? distance / (1 - ramp) : 1 - distance / (1 - ramp);
       const frac = a.shapeFrac + (b.shapeFrac - a.shapeFrac) * ratio;
       const pos = trip.shape.length > 1
         ? positionAtFrac(trip.shape, shapeCache, frac)

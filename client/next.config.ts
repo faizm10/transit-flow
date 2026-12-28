@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   // google-gax (under the GA4 Data API client) loads protobuf definitions at
   // runtime; leave it to Node's require rather than the server bundle.
   serverExternalPackages: ["@google-analytics/data"],
+  // Career mode lives on the map page now.
+  redirects: async () => [
+    { source: "/play", destination: "/map?mode=career", permanent: false },
+  ],
   images: {
     qualities: [75, 92],
     remotePatterns: [

@@ -14,10 +14,12 @@ export type DirectionsProfile = "driving" | "driving-traffic";
 export async function fetchMapboxDirections(
   coords: [number, number][],
   profile: DirectionsProfile = "driving",
+  signal?: AbortSignal,
 ): Promise<{
   geometry: [number, number][];
   distanceM: number;
   durationSecs: number;
+  legSeconds?: number[];
 }> {
   const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
   if (!token) throw new Error("Mapbox token missing");
@@ -26,7 +28,7 @@ export async function fetchMapboxDirections(
   const url =
     `https://api.mapbox.com/directions/v5/mapbox/${profile}/${coordStr}` +
     `?access_token=${token}&geometries=geojson&overview=full`;
-  const res = await fetch(url);
+  const res = await fetch(url, {signal});
   if (!res.ok) throw new Error(`Directions API ${res.status}`);
   const data = await res.json();
   const geometry = data.routes?.[0]?.geometry?.coordinates as [number, number][] | undefined;
@@ -35,8 +37,12 @@ export async function fetchMapboxDirections(
   if (!geometry || geometry.length < 2) {
     throw new Error("No route found between these points");
   }
+  const legs = data.routes?.[0]?.legs;
+  const valid = Array.isArray(legs) && legs.length === coords.length - 1 &&
+    legs.every((leg: { duration: number }) => Number.isFinite(leg.duration) && leg.duration >= 0);
   return {
     geometry,
+    legSeconds: valid ? legs.map((leg: { duration: number }) => leg.duration) : undefined,
     distanceM: distance ?? 0,
     durationSecs: duration ?? 0,
   };

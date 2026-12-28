@@ -1,0 +1,7 @@
+# Modelled operations
+
+Capacity sources checked 2026-12-27. [Metrolinx fleet overview](https://www.metrolinx.com/en/discover/whats-in-the-go-bus-fleet) describes 55-passenger coaches and 81-passenger double-deckers. Reserve buses for seated passengers in this model. [GO Electrification Study appendix 4, table 3-1, printed p.29](https://assets.metrolinx.com/image/upload/Documents/Metrolinx/Appendix4.pdf#page=37) gives 162 seats and 200 with moderate standees per locomotive-hauled bi-level. Use twelve cars, 1,944 seats and 456 standing places. Actual consists vary.
+
+All other behaviour is illustrative. Sample a group each minute per route pattern and origin, choose a downstream destination, board oldest first and give up after 90 minutes. Peaks from 7–10 and 16–19 have 1.75 times baseline arrivals. Sandbox rates, operating incidents, dwell penalties and a five-minute on-time threshold are model settings. Left behind counts distinct riders denied at least once. Carried means boardings, completed means alightings, average wait includes only riders who board.
+
+Derived GO patterns have no block IDs. Match a vehicle to a subsequent departure on the same line at its terminal after at least five scheduled minutes. Excess recovery absorbs lateness. Delay and boarding beyond the scheduled dwell hold the vehicle at that stop. Seed and schedule reproduce the same one-second ticks, including on seek, independent of interpolation and playback rate.

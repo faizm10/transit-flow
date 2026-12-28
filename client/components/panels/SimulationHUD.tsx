@@ -21,12 +21,16 @@ import { GO_RAIL_LINES } from "@/lib/routeColors";
 import { type CustomRoute, type EnrichedRoute } from "@/lib/gtfs";
 
 interface SimulationHUDProps {
+  live: boolean;
+  setLive: (live:boolean)=>void;
+  results: ReturnType<import("@/lib/operations").Operations["results"]>;
   trips: { trip_id: string }[];
   currentTime: number;
   startTime: number;
   endTime: number;
   playing: boolean;
-  speed: 1 | 10 | 60;
+  speed: import("@/lib/simulation").PlaybackSpeed;
+  children?: React.ReactNode;
   loading: boolean;
   error: string | null;
   hasEverLoaded: boolean;
@@ -69,7 +73,7 @@ function hhmmToHour(hhmm: string): number {
 }
 
 function formatEndWindow(startHour: number) {
-  const endHour = startHour + 12;
+  const endHour = startHour + 24;
   return { label: formatSimTime(Math.round(endHour * 3600)), nextDay: endHour >= 24 };
 }
 
@@ -84,6 +88,7 @@ function formatHudDate(iso: string): string {
 }
 
 export default function SimulationHUD({
+  live, setLive, results, children,
   trips,
   currentTime,
   startTime,
@@ -111,18 +116,18 @@ export default function SimulationHUD({
   const [routePickerOpen, setRoutePickerOpen] = useState(false);
   const routePickerTrigger = useRef<HTMLButtonElement>(null);
   const dataSourceId = useId();
+  const conditions = <label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs">
+    <input type="checkbox" checked={live} onChange={e=>setLive(e.target.checked)} />
+    Live conditions
+  </label>;
   const hasTrips = trips.length > 0;
   const includesCustomRoutes = selectedRoutes.some((route) => getCustomRouteIdFromSelection(route) !== null);
   const testableRoute = customRoutes.find((route) => selectedRoutes.includes(customRouteSelectionId(route.id)));
   const selectedHasBus = selectedRoutes.some((route) => /^\d/.test(route))
     || customRoutes.some((route) => route.type === "bus" && selectedRoutes.includes(customRouteSelectionId(route.id)));
-  // "dock" anchors to the same corner and top offset as the Explore and Design
-  // panels. Simulate used to open bottom-right while everything else opened
-  // top-left, so every mode switch cost a moment of hunting for the panel.
-  // The card keeps its own width — the setup form and the playback scrubber
-  // need more room than the 288px route dock — but it starts in the same place.
+  // "dock" fills the side panel that Explore, Design and Test also use.
   const baseShellClass = placement === "dock"
-    ? "absolute left-4 top-20 z-30 max-w-[calc(100vw-2rem)] max-md:inset-x-2 max-md:top-auto max-md:max-w-none max-md:bottom-[calc(3.75rem+env(safe-area-inset-bottom)+0.5rem)]"
+    ? "docked h-full overflow-y-auto"
     : placement === "bottom-right"
       ? "absolute bottom-4 left-4 right-4 z-30 sm:left-auto sm:right-4 sm:bottom-6"
       : "absolute bottom-6 left-1/2 -translate-x-1/2 z-30";
@@ -143,8 +148,8 @@ export default function SimulationHUD({
     const endWindow = formatEndWindow(startHour);
 
     return (
-      <div className={`${baseShellClass} w-[min(480px,calc(100vw-32px))] ${placement === "bottom-right" ? "w-auto sm:w-[min(480px,calc(100vw-32px))]" : ""}`}>
-        <Card padding={4} className="max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-md">
+      <div className={`${baseShellClass} ${placement === "dock" ? "" : "w-[min(480px,calc(100vw-32px))]"} ${placement === "bottom-right" ? "w-auto sm:w-[min(480px,calc(100vw-32px))]" : ""}`}>
+        <Card padding={4} className={placement === "dock" ? undefined : "max-h-[calc(100dvh-6rem)] overflow-y-auto shadow-md"}>
           <div className="flex items-center gap-3 mb-3">
             <Train className={`size-5 shrink-0 ${noServiceOnDate ? "text-[var(--landing-amber)]" : "text-[var(--landing-accent)]"}`} />
             <div>
@@ -235,6 +240,7 @@ export default function SimulationHUD({
             </div>
           </BottomSheet>
 
+          {conditions}
           <Button
             label="Start simulation"
             variant="primary"
@@ -273,8 +279,8 @@ export default function SimulationHUD({
 
   // ── Active playback HUD ───────────────────────────────────────────────────
   return (
-    <div className={`${baseShellClass} w-[min(500px,calc(100vw-24px))] ${placement === "bottom-right" ? `w-auto ${cardWidthClass}` : ""}`}>
-      <Card padding={3} className="shadow-md">
+    <div className={`${baseShellClass} ${placement === "dock" ? "" : "w-[min(500px,calc(100vw-24px))]"} ${placement === "bottom-right" ? `w-auto ${cardWidthClass}` : ""}`}>
+      <Card padding={3} className={placement === "dock" ? undefined : "max-h-[63dvh] overflow-y-auto shadow-md"}>
         {/* Row 1: routes · clock · controls */}
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -317,7 +323,7 @@ export default function SimulationHUD({
           </BottomSheet>
 
           <div className="min-w-0 flex-1 text-center">
-            <p className="font-[family-name:var(--landing-mono)] text-xl font-medium leading-none text-[var(--landing-ink)] tabular-nums">
+            <p className="font-[family-name:var(--landing-mono)] whitespace-nowrap text-sm font-medium leading-none text-[var(--landing-ink)] tabular-nums">
               {formatSimTime(currentTime)}
             </p>
           </div>
@@ -346,6 +352,11 @@ export default function SimulationHUD({
           </div>
         </div>
 
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs tabular-nums">
+          {conditions}
+          {live && <span>Modelled · {results.carried.toLocaleString()} boarded · {results.averageWait.toFixed(1)} min wait · {Math.round(results.onTimePct)}% on time · {Math.round(results.peak*100)}% peak · {results.leftBehind} left behind</span>}
+        </div>
+        {children}
         {/* Row 2: scrubber + meta */}
         <div className="mt-1.5 border-t border-[var(--landing-border)] pt-1.5">
           <div className="flex items-center gap-2">

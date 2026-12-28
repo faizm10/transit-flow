@@ -7,6 +7,31 @@ Notable changes to TransitFlow. The format follows
 
 ### Added
 
+- **Career mode** with two starting balances, a first-day guide,
+  local autosave, daily profit and cash, incident decisions, a ten-year
+  grade and endless play. Skip finishes one day. Fast-forward simulates
+  7, 30 or 365 days with a separate settlement for each.
+- **Bus and train builders** support free map placement, coordinates,
+  editable stop names, 603 existing bus locations and 71 rail stations.
+  Set 1–240 minutes between departures. Buy buses and rent trainsets.
+  New stations and track are paid for once. GO stations need no payment.
+- **Include the TTC** is an optional, harder career setting. Toronto’s subways,
+  streetcars and buses appear on the map, lower estimated need and compete for
+  riders. Each line shows how many riders the TTC takes and on which routes.
+- **Starting network** lets players build from scratch or expand the GO
+  timetable. Plan up to 25 stops using population, service and estimated
+  need layers. Compare fare projections and watch rush-hour slowdowns
+  and directional commutes. Weekend demand and GO timetables change with the date.
+- **Edit GO lines** in career mode. Under **Bus** or **Train**, choose **Edit GO
+  line** to change the stops or frequency of any of GO’s 37 bus routes and seven
+  train lines. GO keeps paying for its own service. You pay for what you add and
+  earn fares from the extra riders.
+- **Live conditions** for sandbox playback with seeded passengers, boarding
+  limits, queues, delays and events. Inspect and follow a vehicle, jump to
+  an incident, speed up the day or enable sound.
+- A [cost book and balance report](docs/research/game-economy.md) and a
+  reproducible `npm run balance` script for four career strategies.
+
 - **VIA Rail feed.** Tick **VIA Rail** in **Explore → Feeds** (formerly Cities)
   to draw its national network on the map, with no upload or account needed.
 - **Test this route.** Every saved route in **Browse → Mine** has a new route
@@ -46,7 +71,27 @@ Notable changes to TransitFlow. The format follows
 - **More ways in.** Saving a route shows a "Test this route" toast action, and
   the simulation dock has a test button when a custom route is playing.
 
+- **Five-year results.** A [blog post](client/app/blog/five-years/page.tsx) compares
+  four career plans from 2027 to 2032, with and without the TTC. It has a cash chart and before and after screenshots of the TTC setting.
+  Reproduce it with `npm run five-years`.
+
 ### Changed
+
+- **One map page.** Explore, Design, Test and Career are now tabs on `/map` with
+  the same header, side panel, colours and base map. The map keeps its position
+  when you switch, Back moves between tabs, and Design asks before discarding
+  unsaved work. `/play` redirects to the Career tab.
+- **Hide the side panel** with the arrow on its edge to see the whole map in any
+  tab. Drafts stay as you left them, and the panel returns when it is needed.
+
+- **Career map** uses real Mapbox streets and GO rail shapes. Select stops
+  on the map or in the list. Custom routes follow Mapbox Directions when available.
+- **Gap Finder** shows [five bus proposals](docs/research/gap-finder.md)
+  chosen from 32 candidates with the same scoring method. Each includes
+  stops, sources, comparison times and estimates. The builder imports all stops.
+- Playback updates vehicle positions directly and refreshes the panels
+  about four times a second. Scheduled playback stays available without
+  live conditions. The sandbox remains budget-free.
 
 - **Simpler map page built around Explore → Design → Test → Share.**
   - The top bar is now the four steps. On phones they move to a bottom tab bar,
@@ -67,9 +112,24 @@ Notable changes to TransitFlow. The format follows
 
 - Custom-route schedule expansion is now shared between the simulation and the
   journey planner (`buildCustomRouteTrips` in `client/lib/simulation.ts`).
-  Simulation output is unchanged.
+
+### Removed
+
+- **Upgrades and tolls** on career bus lines. Older saves keep upgrades
+  already bought. Unpaid upgrades and tolls are cleared.
+
+### Fixed
+
+- **Overlapping career lines** now share riders. Copies of a busy line each
+  used to earn its full fares. The builder and line list name the lines that
+  compete for the same trips.
 
 ### Known limitations
+
+- Gap Finder baselines sample GO morning trips. Local connections may be
+  faster. Passenger counts and operating events are modelled. Career uses
+  selected bus stops and one rail expansion scenario. If directions fail,
+  custom services connect stops directly.
 
 - GO times come from one representative day per weekday in the feed week;
   holidays and date-specific service changes aren't modelled.

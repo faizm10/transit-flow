@@ -19,13 +19,22 @@ export const metadata: Metadata = {
 
 export const POSTS = [
   {
+    slug: "five-years",
+    title: "How long does it take to earn a train?",
+    date: "27.12.26",
+    readingTime: "5 min",
+    tag: "Simulation",
+    excerpt:
+      "We ran career mode from 2027 to 2032. One plan earned a train, then we added the TTC and it went bankrupt.",
+  },
+  {
     slug: "gap-finder",
     title: "Where should the next route go?",
-    date: "10.09.26",
-    readingTime: "6 min",
+    date: "27.12.26",
+    readingTime: "2 min",
     tag: "Product",
     excerpt:
-      "TransitFlow can now rank the GO corridors that are served worst today, then hand you a starting point in the route builder.",
+      "Five bus proposals from 32 candidates, with scheduled GO journeys and estimated savings.",
   },
 ] as const;
 

@@ -24,7 +24,9 @@ TransitFlow is a browser-based GO Transit network design simulator. Users can ex
 | **Explore** | Browse all 44 GO Transit train and bus routes on a live interactive map powered by real GTFS data |
 | **Design** | Draw custom bus or train routes — place stops, set frequency or fixed departure times, drop new stations |
 | **Schedules** | Inspect departure times for every GO line or view/edit your own route's timetable |
-| **Simulate** | Run a time-of-day simulation and watch ~900 trips animate across the GTHA in real time |
+| **Gap Finder** | Compare five [researched bus proposals](docs/research/gap-finder.md) and take every stop into the route builder |
+| **Simulate** | Watch scheduled trips or switch on Live conditions for [modelled demand, capacity and delays](docs/research/simulation.md) |
+| **Career** | Build bus and train lines at `/map?mode=career`, set frequencies and reinvest [daily profits](docs/research/game-economy.md). Earn a grade after ten years and keep playing |
 | **Community** | Share your network designs publicly, load routes created by other users |
 | **Service Updates** | Live GO Transit service alerts (delays, cancellations) scraped server-side |
 
@@ -50,7 +52,7 @@ TransitFlow is a browser-based GO Transit network design simulator. Users can ex
 ```
 Browser
   └── Next.js App Router (client/)
-        ├── /map              — main map page (Mapbox GL, 2400+ lines of state)
+        ├── /map              — sandbox and career mode, picked by the `mode` parameter
         ├── /community        — public route feed (Neon DB, infinite scroll)
         ├── /service-updates  — server-scraped GO Transit alerts (5-min cache)
         ├── /auth/signin      — custom branded OAuth page
@@ -105,11 +107,20 @@ Or from `client/`: `npm run gtfs:derive`
 
 ---
 
+## Research, playback and career
+
+- [Gap Finder](docs/research/gap-finder.md) ranks 32 corridors using `docs/research/corridors.json`. From the root, run `python3 scripts/build_network_gaps.py` to regenerate `client/public/gotransit/derived/network_gaps.json`. The five bus services supply the preview, the sandbox builder and the career office. Renew the source observations and the career stop matrix and road shapes together when endpoints change.
+- [Operations](docs/research/simulation.md) is a pure seeded engine in `client/lib/operations.ts`. It schedules stop calls on whole seconds, groups waiting riders by destination and infers vehicle reuse. Sandbox playback writes positions to Mapbox directly. `usePlayback` publishes snapshots for the panels at about 4 Hz. Live conditions is opt-in. The shared Web Audio preference uses `transitflow.sound`.
+- [Career](docs/research/game-economy.md) uses `client/lib/game/` for the cost book, service forecasts, scheduled trips, decisions, daily settlements and validation. `components/game/CareerMap.tsx` keeps one Mapbox GL canvas across all phases. Expand GO uses local weekday, Saturday and Sunday snapshots of GO trains and buses in `public/gotransit/derived/career_*.json`. Start from scratch excludes GO service and diversion. Rebuild this timetable and the population layer with `python3 scripts/build_career_region.py GO-GTFS.zip 2021_92-151_X.zip` using the [documented inputs](docs/research/game-economy.md#starting-network-and-transit-need). `lib/game/roads.json` contains full OSRM proposal paths and the Newmarket–Downsview Park section of GO variant BRB. Custom trains use direct track between stations. Custom buses save the Mapbox Directions path and leg durations in the career when available. Unrouted drafts link stops directly. Planning and reports work even without WebGL or a valid token. The default 360× day lasts 185 seconds plus decision pauses. Skip settles one day. Fast-forward iterates that engine and stops at bankruptcy, a ten-year grade or a player stop.
+- Career planning accepts 2–25 map points or coordinates and 1–240 minutes between departures. The optional catalogues have 603 bus stops and 71 train stations. Run `python3 scripts/build_career_stops.py path/to/GO-GTFS.zip` before the regional build to update `client/lib/game/busStops.json`. The regional builder produces station data, three timetables, stop populations and a coarse population grid for [custom demand](docs/research/game-economy.md#custom-lines). Fares on completed rides pay for operations and train rentals. Buses, new stations and track use cash and carry forward. `lib/game/goLines.ts` handles edits to GO’s own lines, which are saved as a service with a `go` route code and settled against GO’s original. Rebuild its data with `python3 scripts/build_career_go_lines.py GO-GTFS.zip`. `lib/game/ttc.ts` handles optional TTC competition. Rebuild its data with `python3 scripts/build_career_ttc.py TTC-GTFS.zip`.
+- A single version 2 career lives at `transitflow.career` in local storage. Loading validates the save and converts version 1 to a daily plan, keeping lines, owned stock and cumulative new rides. Only the last 60 daily reports are stored. Resuming operations replays the same seed up to the last answered decision. There are no career accounts, database migrations or writes to sandbox routes. Headless balance runs use `npm run balance` from `client/`. Add any new Node tests to the explicit `test:node` chain.
+
 ## Key Architectural Decisions
 
 - **The GO feed's data is pre-computed at build time** — no heavy processing at request time. Simulation runs entirely client-side from pre-built JSON artifacts. Imported *datasets* work the other way: normalized in Postgres and queried per request.
 - **The map loads a minified geometry layer.** `variant_lines.min.geojson` is 3.0 MB against the 59.3 MB full-precision file, same features, ≤6 m deviation. Regenerate with `npm run gtfs:minify`.
-- **Map state lives in a single page** (`/map/page.tsx`) — 2400+ lines managing Mapbox layers, draw mode, route builder, simulation, and GTFS overlays via custom events and `localStorage`.
+- **The sandbox and career mode share one page.** `components/map/MapPage.tsx` holds the header, tabs and unsaved-work prompt. It mounts `Sandbox` or `CareerGame` from the `mode` parameter, and `/play` redirects to career. Each mode has its own Mapbox map. `lib/mapView.ts` gives them the same base style and carries the view between them. `components/map/shell.css` sets the shared palette. Clean up map layers only while the canvas is connected, because the map may be removed first.
+- **The sandbox** (`components/map/Sandbox.tsx`) coordinates Mapbox layers, draw mode, the route builder and GTFS overlays through hooks, custom events and `localStorage`. The simulation clock lives outside page state.
 - **Community routes use optimistic UI** — deletes and posts update the feed immediately before the DB confirms.
 - **Service alerts are scraped server-side** with a 5-minute cache — no client requests to gotransit.com.
 - **Bug reporting requires no GitHub account** — form POSTs to `/api/bug-report` which creates a GitHub issue via a server-side PAT.

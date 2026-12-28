@@ -10,6 +10,10 @@ export const MAP_LINKS = {
   designFresh: "/map?entry=fresh&mode=build&design=new",
   /** Full network + extend wizard */
   extendGo: "/map?entry=network&mode=build&design=extend",
+  /** Test panel */
+  test: "/map?entry=network&mode=test",
+  /** Career mode */
+  career: "/map?mode=career",
   /** Full network + simulation HUD */
   simulate: "/map?entry=network&mode=simulate",
   /** Full network + schedule modal */

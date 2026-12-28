@@ -1,0 +1,1715 @@
+{
+  "stops": {
+    "02150": {
+      "code": "02150",
+      "name": "Cambridge Smart Centre",
+      "lat": 43.4117165,
+      "lon": -80.3236008
+    },
+    "02151": {
+      "code": "02151",
+      "name": "Regional Rd. 25 @ Hwy. 401 Park & Ride",
+      "lat": 43.5274849,
+      "lon": -79.9038162
+    },
+    "02728": {
+      "code": "02728",
+      "name": "Bramalea GO Bus",
+      "lat": 43.702269,
+      "lon": -79.690111
+    },
+    "02800": {
+      "code": "02800",
+      "name": "University of Waterloo Terminal",
+      "lat": 43.474444,
+      "lon": -80.540546
+    },
+    "02184": {
+      "code": "02184",
+      "name": "Sportsworld Dr. @ Hwy. 8 Park & Ride",
+      "lat": 43.4099274,
+      "lon": -80.3925095
+    },
+    "00180": {
+      "code": "00180",
+      "name": "Aldershot GO Bus",
+      "lat": 43.313036,
+      "lon": -79.855903
+    },
+    "02408": {
+      "code": "02408",
+      "name": "Niagara Falls Bus Terminal",
+      "lat": 43.1085358,
+      "lon": -79.0636063
+    },
+    "02519": {
+      "code": "02519",
+      "name": "Guelph Central GO Bus",
+      "lat": 43.544932,
+      "lon": -80.246388
+    },
+    "00337": {
+      "code": "00337",
+      "name": "Brock Rd. @ McLean Rd. (Aberfoyle) Park & Ride",
+      "lat": 43.4609909,
+      "lon": -80.133667
+    },
+    "02674": {
+      "code": "02674",
+      "name": "Hwy 407 Bus Terminal",
+      "lat": 43.7830713234851,
+      "lon": -79.5244458372792
+    },
+    "00138": {
+      "code": "00138",
+      "name": "Bronte Rd. @ Hwy. 407 Park & Ride",
+      "lat": 43.4457626,
+      "lon": -79.7920151
+    },
+    "00129": {
+      "code": "00129",
+      "name": "Meadowvale GO Bus",
+      "lat": 43.597499,
+      "lon": -79.754517
+    },
+    "00081": {
+      "code": "00081",
+      "name": "Aurora GO Bus",
+      "lat": 43.999846,
+      "lon": -79.459435
+    },
+    "00307": {
+      "code": "00307",
+      "name": "Wellington St. E. @ Hwy. 404 Park & Ride",
+      "lat": 44.0128479,
+      "lon": -79.4081802
+    },
+    "02711": {
+      "code": "02711",
+      "name": "Major Mackenzie Dr. E. @ Hwy. 404",
+      "lat": 43.8827011632664,
+      "lon": -79.3803716525566
+    },
+    "02815": {
+      "code": "02815",
+      "name": "Cornell Bus Terminal",
+      "lat": 43.879742,
+      "lon": -79.232527
+    },
+    "00062": {
+      "code": "00062",
+      "name": "Richmond Hill GO Bus",
+      "lat": 43.875786,
+      "lon": -79.426228
+    },
+    "02673": {
+      "code": "02673",
+      "name": "Hwy 407 Bus Terminal",
+      "lat": 43.7830465622674,
+      "lon": -79.5232260682288
+    },
+    "00296": {
+      "code": "00296",
+      "name": "Mount Pleasant GO Bus",
+      "lat": 43.674976,
+      "lon": -79.822181
+    },
+    "02163": {
+      "code": "02163",
+      "name": "Trafalgar Rd. @ Hwy. 407 Park & Ride",
+      "lat": 43.506545,
+      "lon": -79.745813
+    },
+    "00137": {
+      "code": "00137",
+      "name": "Oakville GO Bus",
+      "lat": 43.455966,
+      "lon": -79.681676
+    },
+    "02661": {
+      "code": "02661",
+      "name": "Renforth Transitway Station",
+      "lat": 43.662995090205,
+      "lon": -79.5911181123626
+    },
+    "02775": {
+      "code": "02775",
+      "name": "Port Credit GO Bus",
+      "lat": 43.555598,
+      "lon": -79.587457
+    },
+    "00201": {
+      "code": "00201",
+      "name": "University of Guelph",
+      "lat": 43.5293732,
+      "lon": -80.2252502
+    },
+    "00194": {
+      "code": "00194",
+      "name": "Milton GO Bus",
+      "lat": 43.523803,
+      "lon": -79.867178
+    },
+    "00263": {
+      "code": "00263",
+      "name": "Appleby GO Bus",
+      "lat": 43.379261,
+      "lon": -79.760483
+    },
+    "00148": {
+      "code": "00148",
+      "name": "Streetsville GO Bus",
+      "lat": 43.575378,
+      "lon": -79.709271
+    },
+    "00139": {
+      "code": "00139",
+      "name": "Dundas St. @ Hwy. 407 Park & Ride",
+      "lat": 43.388744,
+      "lon": -79.828513
+    },
+    "00121": {
+      "code": "00121",
+      "name": "Mount Joy GO Bus",
+      "lat": 43.900455,
+      "lon": -79.263649
+    },
+    "02539": {
+      "code": "02539",
+      "name": "Brock Rd. @ Hwy. 407 Park & Ride",
+      "lat": 43.912596,
+      "lon": -79.097042
+    },
+    "00031": {
+      "code": "00031",
+      "name": "Whitby GO Bus",
+      "lat": 43.8653526,
+      "lon": -78.9379272
+    },
+    "02751": {
+      "code": "02751",
+      "name": "Cooksville GO Bus",
+      "lat": 43.582296,
+      "lon": -79.624506
+    },
+    "02635": {
+      "code": "02635",
+      "name": "Winston Churchill Transitway Station",
+      "lat": 43.5419006,
+      "lon": -79.7131805
+    },
+    "02413": {
+      "code": "02413",
+      "name": "Georgetown GO Bus",
+      "lat": 43.6560287,
+      "lon": -79.9186783
+    },
+    "00128": {
+      "code": "00128",
+      "name": "Unionville GO Bus",
+      "lat": 43.851935,
+      "lon": -79.313774
+    },
+    "02157": {
+      "code": "02157",
+      "name": "Maple GO Bus",
+      "lat": 43.859853,
+      "lon": -79.505926
+    },
+    "00161": {
+      "code": "00161",
+      "name": "Ajax GO Bus",
+      "lat": 43.847547,
+      "lon": -79.041084
+    },
+    "02830": {
+      "code": "02830",
+      "name": "Old Elm GO Bus",
+      "lat": 43.9899019629206,
+      "lon": -79.2374555459893
+    },
+    "02730": {
+      "code": "02730",
+      "name": "Confederation GO Bus",
+      "lat": 43.2425830614163,
+      "lon": -79.7599571072281
+    },
+    "00228": {
+      "code": "00228",
+      "name": "Malton GO Bus",
+      "lat": 43.705143,
+      "lon": -79.637825
+    },
+    "02160": {
+      "code": "02160",
+      "name": "Bradford GO Bus",
+      "lat": 44.116654,
+      "lon": -79.555752
+    },
+    "00264": {
+      "code": "00264",
+      "name": "Bronte GO Bus",
+      "lat": 43.416275,
+      "lon": -79.724009
+    },
+    "02629": {
+      "code": "02629",
+      "name": "Gormley GO Bus",
+      "lat": 43.9409103,
+      "lon": -79.3985214
+    },
+    "02186": {
+      "code": "02186",
+      "name": "Kitchener GO Bus",
+      "lat": 43.455573,
+      "lon": -80.492543
+    },
+    "00221": {
+      "code": "00221",
+      "name": "Brampton Bus Terminal",
+      "lat": 43.6869087,
+      "lon": -79.7628632
+    },
+    "00354": {
+      "code": "00354",
+      "name": "Hurontario St. @ Hwy. 407 Park & Ride",
+      "lat": 43.6521416,
+      "lon": -79.7108765
+    },
+    "00141": {
+      "code": "00141",
+      "name": "Hamilton GO Centre Bus",
+      "lat": 43.252945,
+      "lon": -79.869586
+    },
+    "PA": {
+      "code": "PA",
+      "name": "Pearson Airport Terminal 1",
+      "lat": 43.6821671,
+      "lon": -79.6132584
+    },
+    "00147": {
+      "code": "00147",
+      "name": "Pickering GO Bus",
+      "lat": 43.830982,
+      "lon": -79.084571
+    },
+    "00310": {
+      "code": "00310",
+      "name": "McMaster University",
+      "lat": 43.2617264,
+      "lon": -79.9225693
+    },
+    "00133": {
+      "code": "00133",
+      "name": "Square One",
+      "lat": 43.5946693,
+      "lon": -79.6474915
+    },
+    "00153": {
+      "code": "00153",
+      "name": "Durham College Campus/Ontario Tech University",
+      "lat": 43.9433594,
+      "lon": -78.8949661
+    },
+    "02779": {
+      "code": "02779",
+      "name": "Baldwin St. @ Hwy. 407 Park & Ride",
+      "lat": 43.9449147110778,
+      "lon": -78.9599680461866
+    }
+  },
+  "candidates": [
+    {
+      "ids": [
+        "02150",
+        "02151",
+        "02728"
+      ],
+      "markets": [
+        "Cambridge",
+        "Brampton"
+      ],
+      "commuters": [
+        580,
+        275
+      ],
+      "go": [
+        100,
+        2,
+        535,
+        [
+          [
+            "25",
+            "02214",
+            595
+          ],
+          [
+            "41",
+            "08041",
+            635
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-80.3236008,43.4117165;-79.9038162,43.5274849;-79.690111,43.702269?overview=false",
+        "seconds": 3193.7,
+        "metres": 67359.8
+      }
+    },
+    {
+      "ids": [
+        "02800",
+        "02184",
+        "00180",
+        "02408"
+      ],
+      "markets": [
+        "Waterloo",
+        "Niagara Falls"
+      ],
+      "commuters": [
+        10,
+        10
+      ],
+      "go": [
+        213,
+        4,
+        505,
+        [
+          [
+            "25",
+            "00337",
+            553
+          ],
+          [
+            "17",
+            "00180",
+            600
+          ],
+          [
+            "LW",
+            "BU",
+            613
+          ],
+          [
+            "12",
+            "02408",
+            718
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-80.540546,43.474444;-80.3925095,43.4099274;-79.855903,43.313036;-79.0636063,43.1085358?overview=false",
+        "seconds": 7489.1,
+        "metres": 149395.4
+      }
+    },
+    {
+      "ids": [
+        "02519",
+        "00337",
+        "00180",
+        "02408"
+      ],
+      "markets": [
+        "Guelph",
+        "Niagara Falls"
+      ],
+      "commuters": [
+        10,
+        10
+      ],
+      "go": [
+        182,
+        3,
+        536,
+        [
+          [
+            "17",
+            "00180",
+            600
+          ],
+          [
+            "LW",
+            "BU",
+            613
+          ],
+          [
+            "12",
+            "02408",
+            718
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-80.246388,43.544932;-80.133667,43.4609909;-79.855903,43.313036;-79.0636063,43.1085358?overview=false",
+        "seconds": 6725.9,
+        "metres": 121971.3
+      }
+    },
+    {
+      "ids": [
+        "02519",
+        "00337",
+        "02728",
+        "02674"
+      ],
+      "markets": [
+        "Guelph",
+        "Vaughan"
+      ],
+      "commuters": [
+        160,
+        55
+      ],
+      "go": [
+        81,
+        2,
+        447,
+        [
+          [
+            "GT",
+            "BE",
+            500
+          ],
+          [
+            "41",
+            "02673",
+            528
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-80.246388,43.544932;-80.133667,43.4609909;-79.690111,43.702269;-79.5244458372792,43.7830713234851?overview=false",
+        "seconds": 4941.5,
+        "metres": 82887.9
+      }
+    },
+    {
+      "ids": [
+        "00180",
+        "00138",
+        "00129"
+      ],
+      "markets": [
+        "Burlington",
+        "Mississauga"
+      ],
+      "commuters": [
+        4320,
+        1735
+      ],
+      "go": [
+        83,
+        3,
+        363,
+        [
+          [
+            "LW",
+            "OA",
+            388
+          ],
+          [
+            "56",
+            "02163",
+            419
+          ],
+          [
+            "43",
+            "01138",
+            446
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.855903,43.313036;-79.7920151,43.4457626;-79.754517,43.597499?overview=false",
+        "seconds": 2211.1,
+        "metres": 39969.4
+      }
+    },
+    {
+      "ids": [
+        "00081",
+        "00307",
+        "02711",
+        "02815"
+      ],
+      "markets": [
+        "Aurora",
+        "Markham"
+      ],
+      "commuters": [
+        1130,
+        630
+      ],
+      "go": [
+        135,
+        3,
+        481,
+        [
+          [
+            "BR",
+            "UN",
+            534
+          ],
+          [
+            "ST",
+            "UI",
+            580
+          ],
+          [
+            "56",
+            "08043",
+            616
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.459435,43.999846;-79.4081802,44.0128479;-79.3803716525566,43.8827011632664;-79.232527,43.879742?overview=false",
+        "seconds": 2112,
+        "metres": 37867.1
+      }
+    },
+    {
+      "ids": [
+        "00081",
+        "00062",
+        "02673"
+      ],
+      "markets": [
+        "Aurora",
+        "Vaughan"
+      ],
+      "commuters": [
+        1430,
+        580
+      ],
+      "go": [
+        127,
+        3,
+        466,
+        [
+          [
+            "BR",
+            "UN",
+            519
+          ],
+          [
+            "GT",
+            "BE",
+            560
+          ],
+          [
+            "30",
+            "02673",
+            593
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.459435,43.999846;-79.426228,43.875786;-79.5232260682288,43.7830465622674?overview=false",
+        "seconds": 2531,
+        "metres": 39800.1
+      }
+    },
+    {
+      "ids": [
+        "00296",
+        "02151",
+        "02163",
+        "00137"
+      ],
+      "markets": [
+        "Brampton",
+        "Oakville"
+      ],
+      "commuters": [
+        2270,
+        1340
+      ],
+      "go": [
+        84,
+        2,
+        546,
+        [
+          [
+            "GT",
+            "BE",
+            560
+          ],
+          [
+            "56",
+            "00137",
+            630
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.822181,43.674976;-79.9038162,43.5274849;-79.745813,43.506545;-79.681676,43.455966?overview=false",
+        "seconds": 3293.7,
+        "metres": 50084.7
+      }
+    },
+    {
+      "ids": [
+        "02673",
+        "02661",
+        "02775"
+      ],
+      "markets": [
+        "Vaughan",
+        "Mississauga"
+      ],
+      "commuters": [
+        4250,
+        4535
+      ],
+      "go": [
+        100,
+        2,
+        385,
+        [
+          [
+            "56",
+            "00137",
+            465
+          ],
+          [
+            "LW",
+            "PO",
+            485
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.5232260682288,43.7830465622674;-79.5911181123626,43.662995090205;-79.587457,43.555598?overview=false",
+        "seconds": 2164.5,
+        "metres": 37676.9
+      }
+    },
+    {
+      "ids": [
+        "02519",
+        "00201",
+        "00337",
+        "00194"
+      ],
+      "markets": [
+        "Guelph",
+        "Milton"
+      ],
+      "commuters": [
+        765,
+        500
+      ],
+      "go": [
+        106,
+        3,
+        550,
+        [
+          [
+            "29",
+            "00201",
+            560
+          ],
+          [
+            "48",
+            "01483",
+            627
+          ],
+          [
+            "27",
+            "00892",
+            656
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-80.246388,43.544932;-80.2252502,43.5293732;-80.133667,43.4609909;-79.867178,43.523803?overview=false",
+        "seconds": 2908.6,
+        "metres": 42839.5
+      }
+    },
+    {
+      "ids": [
+        "00263",
+        "00138",
+        "00148"
+      ],
+      "markets": [
+        "Burlington",
+        "Mississauga"
+      ],
+      "commuters": [
+        4320,
+        1735
+      ],
+      "go": [
+        94,
+        4,
+        376,
+        [
+          [
+            "LW",
+            "OA",
+            388
+          ],
+          [
+            "56",
+            "02163",
+            419
+          ],
+          [
+            "43",
+            "00129",
+            448
+          ],
+          [
+            "MI",
+            "SR",
+            470
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.760483,43.379261;-79.7920151,43.4457626;-79.709271,43.575378?overview=false",
+        "seconds": 2168.3,
+        "metres": 32082.1
+      }
+    },
+    {
+      "ids": [
+        "00180",
+        "00139",
+        "00194"
+      ],
+      "markets": [
+        "Burlington",
+        "Milton"
+      ],
+      "commuters": [
+        1310,
+        1260
+      ],
+      "go": [
+        75,
+        2,
+        517,
+        [
+          [
+            "LW",
+            "OA",
+            541
+          ],
+          [
+            "22",
+            "00892",
+            592
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.855903,43.313036;-79.828513,43.388744;-79.867178,43.523803?overview=false",
+        "seconds": 2086.9,
+        "metres": 31132.7
+      }
+    },
+    {
+      "ids": [
+        "00121",
+        "02539",
+        "00031"
+      ],
+      "markets": [
+        "Markham",
+        "Whitby"
+      ],
+      "commuters": [
+        285,
+        1675
+      ],
+      "go": [
+        112,
+        3,
+        382,
+        [
+          [
+            "ST",
+            "UI",
+            397
+          ],
+          [
+            "56",
+            "00159",
+            475
+          ],
+          [
+            "LE",
+            "WH",
+            494
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.263649,43.900455;-79.097042,43.912596;-78.9379272,43.8653526?overview=false",
+        "seconds": 2472.7,
+        "metres": 43304.1
+      }
+    },
+    {
+      "ids": [
+        "02751",
+        "02635",
+        "02413"
+      ],
+      "markets": [
+        "Mississauga",
+        "Halton Hills"
+      ],
+      "commuters": [
+        910,
+        3430
+      ],
+      "go": [
+        104,
+        4,
+        506,
+        [
+          [
+            "21",
+            "00133",
+            522
+          ],
+          [
+            "41",
+            "08041",
+            548
+          ],
+          [
+            "GT",
+            "MO",
+            574
+          ],
+          [
+            "33",
+            "02413",
+            610
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.624506,43.582296;-79.7131805,43.5419006;-79.9186783,43.6560287?overview=false",
+        "seconds": 2721.1,
+        "metres": 39093.7
+      }
+    },
+    {
+      "ids": [
+        "02815",
+        "00128",
+        "02157"
+      ],
+      "markets": [
+        "Markham",
+        "Vaughan"
+      ],
+      "commuters": [
+        4475,
+        2845
+      ],
+      "go": [
+        135,
+        3,
+        492,
+        [
+          [
+            "52",
+            "00128",
+            505
+          ],
+          [
+            "ST",
+            "UN",
+            560
+          ],
+          [
+            "BR",
+            "MP",
+            627
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.232527,43.879742;-79.313774,43.851935;-79.505926,43.859853?overview=false",
+        "seconds": 1963.4,
+        "metres": 29962.1
+      }
+    },
+    {
+      "ids": [
+        "00161",
+        "02539",
+        "02830"
+      ],
+      "markets": [
+        "Ajax",
+        "Whitchurch-Stouffville"
+      ],
+      "commuters": [
+        140,
+        65
+      ],
+      "go": [
+        158,
+        3,
+        532,
+        [
+          [
+            "LE",
+            "UN",
+            582
+          ],
+          [
+            "ST",
+            "MJ",
+            656
+          ],
+          [
+            "70",
+            "08045",
+            690
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.041084,43.847547;-79.097042,43.912596;-79.2374555459893,43.9899019629206?overview=false",
+        "seconds": 2373.7,
+        "metres": 33938.5
+      }
+    },
+    {
+      "ids": [
+        "02730",
+        "00138",
+        "00148"
+      ],
+      "markets": [
+        "Hamilton",
+        "Mississauga"
+      ],
+      "commuters": [
+        5065,
+        1370
+      ],
+      "go": [
+        117,
+        3,
+        433,
+        [
+          [
+            "12",
+            "00139",
+            476
+          ],
+          [
+            "40",
+            "00132",
+            515
+          ],
+          [
+            "21",
+            "00148",
+            550
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.7599571072281,43.2425830614163;-79.7920151,43.4457626;-79.709271,43.575378?overview=false",
+        "seconds": 2534.8,
+        "metres": 46947.8
+      }
+    },
+    {
+      "ids": [
+        "00194",
+        "02635",
+        "02775"
+      ],
+      "markets": [
+        "Milton",
+        "Mississauga"
+      ],
+      "commuters": [
+        7440,
+        2400
+      ],
+      "go": [
+        72,
+        2,
+        482,
+        [
+          [
+            "22",
+            "00137",
+            526
+          ],
+          [
+            "LW",
+            "PO",
+            554
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.867178,43.523803;-79.7131805,43.5419006;-79.587457,43.555598?overview=false",
+        "seconds": 2362.8,
+        "metres": 38421.3
+      }
+    },
+    {
+      "ids": [
+        "00228",
+        "00129",
+        "00194"
+      ],
+      "markets": [
+        "Mississauga",
+        "Milton"
+      ],
+      "commuters": [
+        2400,
+        7440
+      ],
+      "go": [
+        82,
+        3,
+        454,
+        [
+          [
+            "GT",
+            "BE",
+            462
+          ],
+          [
+            "30",
+            "02586",
+            487
+          ],
+          [
+            "27",
+            "00892",
+            536
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.637825,43.705143;-79.754517,43.597499;-79.867178,43.523803?overview=false",
+        "seconds": 2427.8,
+        "metres": 33992.7
+      }
+    },
+    {
+      "ids": [
+        "02160",
+        "00307",
+        "02830"
+      ],
+      "markets": [
+        "Bradford West Gwillimbury",
+        "Whitchurch-Stouffville"
+      ],
+      "commuters": [
+        90,
+        0
+      ],
+      "go": [
+        179,
+        3,
+        511,
+        [
+          [
+            "BR",
+            "UN",
+            588
+          ],
+          [
+            "ST",
+            "MJ",
+            656
+          ],
+          [
+            "70",
+            "08045",
+            690
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.555752,44.116654;-79.4081802,44.0128479;-79.2374555459893,43.9899019629206?overview=false",
+        "seconds": 2677,
+        "metres": 42340.3
+      }
+    },
+    {
+      "ids": [
+        "00264",
+        "02163",
+        "02413"
+      ],
+      "markets": [
+        "Oakville",
+        "Halton Hills"
+      ],
+      "commuters": [
+        265,
+        590
+      ],
+      "go": [
+        125,
+        2,
+        511,
+        [
+          [
+            "LW",
+            "UN",
+            560
+          ],
+          [
+            "GT",
+            "GE",
+            636
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.724009,43.416275;-79.745813,43.506545;-79.9186783,43.6560287?overview=false",
+        "seconds": 2759.1,
+        "metres": 38187.3
+      }
+    },
+    {
+      "ids": [
+        "02160",
+        "00081",
+        "02629"
+      ],
+      "markets": [
+        "Bradford West Gwillimbury",
+        "Richmond Hill"
+      ],
+      "commuters": [
+        310,
+        70
+      ],
+      "go": [
+        431,
+        2,
+        571,
+        [
+          [
+            "BR",
+            "UN",
+            649
+          ],
+          [
+            "RH",
+            "GO",
+            1002
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.555752,44.116654;-79.459435,43.999846;-79.3985214,43.9409103?overview=false",
+        "seconds": 2365.5,
+        "metres": 31543.5
+      }
+    },
+    {
+      "ids": [
+        "02186",
+        "02184",
+        "02151",
+        "00194"
+      ],
+      "markets": [
+        "Kitchener",
+        "Milton"
+      ],
+      "commuters": [
+        395,
+        95
+      ],
+      "go": [
+        132,
+        3,
+        429,
+        [
+          [
+            "GT",
+            "MO",
+            486
+          ],
+          [
+            "43",
+            "00129",
+            528
+          ],
+          [
+            "27",
+            "00892",
+            561
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-80.492543,43.455573;-80.3925095,43.4099274;-79.9038162,43.5274849;-79.867178,43.523803?overview=false",
+        "seconds": 3159.8,
+        "metres": 61954.6
+      }
+    },
+    {
+      "ids": [
+        "02160",
+        "00081",
+        "02673"
+      ],
+      "markets": [
+        "Bradford West Gwillimbury",
+        "Vaughan"
+      ],
+      "commuters": [
+        1600,
+        120
+      ],
+      "go": [
+        151,
+        3,
+        442,
+        [
+          [
+            "BR",
+            "UN",
+            519
+          ],
+          [
+            "GT",
+            "BE",
+            560
+          ],
+          [
+            "30",
+            "02673",
+            593
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.555752,44.116654;-79.459435,43.999846;-79.5232260682288,43.7830465622674?overview=false",
+        "seconds": 3463.7,
+        "metres": 57645.9
+      }
+    },
+    {
+      "ids": [
+        "00221",
+        "00354",
+        "00180",
+        "00141"
+      ],
+      "markets": [
+        "Brampton",
+        "Hamilton"
+      ],
+      "commuters": [
+        530,
+        1085
+      ],
+      "go": [
+        98,
+        3,
+        580,
+        [
+          [
+            "GT",
+            "BE",
+            588
+          ],
+          [
+            "47",
+            "02185",
+            659
+          ],
+          [
+            "41",
+            "01014",
+            678
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.7628632,43.6869087;-79.7108765,43.6521416;-79.855903,43.313036;-79.869586,43.252945?overview=false",
+        "seconds": 3773.6,
+        "metres": 67366.9
+      }
+    },
+    {
+      "ids": [
+        "00137",
+        "02661",
+        "PA"
+      ],
+      "markets": [
+        "Oakville",
+        "Mississauga"
+      ],
+      "commuters": [
+        8565,
+        8485
+      ],
+      "go": [
+        67,
+        2,
+        400,
+        [
+          [
+            "56",
+            "02163",
+            419
+          ],
+          [
+            "40",
+            "PA",
+            467
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.681676,43.455966;-79.5911181123626,43.662995090205;-79.6132584,43.6821671?overview=false",
+        "seconds": 2088,
+        "metres": 38475.4
+      }
+    },
+    {
+      "ids": [
+        "00147",
+        "02539",
+        "02815"
+      ],
+      "markets": [
+        "Pickering",
+        "Markham"
+      ],
+      "commuters": [
+        1510,
+        510
+      ],
+      "go": [
+        84,
+        2,
+        408,
+        [
+          [
+            "LE",
+            "OS",
+            427
+          ],
+          [
+            "52",
+            "02815",
+            492
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.084571,43.830982;-79.097042,43.912596;-79.232527,43.879742?overview=false",
+        "seconds": 1652.6,
+        "metres": 25631.4
+      }
+    },
+    {
+      "ids": [
+        "00310",
+        "00180",
+        "00133"
+      ],
+      "markets": [
+        "Hamilton",
+        "Mississauga"
+      ],
+      "commuters": [
+        5065,
+        1370
+      ],
+      "go": [
+        58,
+        1,
+        374,
+        [
+          [
+            "41",
+            "00132",
+            432
+          ]
+        ]
+      ],
+      "direct": "41",
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.9225693,43.2617264;-79.855903,43.313036;-79.6474915,43.5946693?overview=false",
+        "seconds": 2540.7,
+        "metres": 48624.7
+      }
+    },
+    {
+      "ids": [
+        "00153",
+        "02779",
+        "02815"
+      ],
+      "markets": [
+        "Oshawa",
+        "Markham"
+      ],
+      "commuters": [
+        1250,
+        240
+      ],
+      "go": [
+        29,
+        1,
+        403,
+        [
+          [
+            "52",
+            "02815",
+            432
+          ]
+        ]
+      ],
+      "direct": "56",
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-78.8949661,43.9433594;-78.9599680461866,43.9449147110778;-79.232527,43.879742?overview=false",
+        "seconds": 2070.9,
+        "metres": 37231.7
+      }
+    },
+    {
+      "ids": [
+        "00221",
+        "00354",
+        "00310"
+      ],
+      "markets": [
+        "Brampton",
+        "Hamilton"
+      ],
+      "commuters": [
+        530,
+        1085
+      ],
+      "go": [
+        80,
+        2,
+        580,
+        [
+          [
+            "GT",
+            "BE",
+            588
+          ],
+          [
+            "47",
+            "00310",
+            660
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.7628632,43.6869087;-79.7108765,43.6521416;-79.9225693,43.2617264?overview=false",
+        "seconds": 3564.9,
+        "metres": 66448.3
+      }
+    },
+    {
+      "ids": [
+        "00141",
+        "02163",
+        "PA"
+      ],
+      "markets": [
+        "Hamilton",
+        "Mississauga"
+      ],
+      "commuters": [
+        5065,
+        1370
+      ],
+      "go": [
+        79,
+        1,
+        371,
+        [
+          [
+            "40",
+            "PA",
+            450
+          ]
+        ]
+      ],
+      "direct": "40",
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.869586,43.252945;-79.745813,43.506545;-79.6132584,43.6821671?overview=false",
+        "seconds": 3404.5,
+        "metres": 64520.4
+      }
+    },
+    {
+      "ids": [
+        "02728",
+        "02661",
+        "02775"
+      ],
+      "markets": [
+        "Brampton",
+        "Mississauga"
+      ],
+      "commuters": [
+        50130,
+        12495
+      ],
+      "go": [
+        79,
+        2,
+        596,
+        [
+          [
+            "GT",
+            "UN",
+            635
+          ],
+          [
+            "LW",
+            "PO",
+            675
+          ]
+        ]
+      ],
+      "direct": null,
+      "road": {
+        "url": "https://router.project-osrm.org/route/v1/driving/-79.690111,43.702269;-79.5911181123626,43.662995090205;-79.587457,43.555598?overview=false",
+        "seconds": 1971.1,
+        "metres": 34157.5
+      }
+    }
+  ],
+  "transitSharePct": {
+    "Pickering": 3,
+    "Ajax": 3,
+    "Oshawa": 3,
+    "Whitby": 3,
+    "Markham": 4,
+    "Aurora": 4,
+    "Vaughan": 4,
+    "Whitchurch-Stouffville": 4,
+    "Richmond Hill": 4,
+    "Brampton": 6,
+    "Mississauga": 6,
+    "Oakville": 2,
+    "Burlington": 2,
+    "Halton Hills": 2,
+    "Milton": 2,
+    "Hamilton": 5,
+    "Niagara Falls": 2,
+    "Cambridge": 4,
+    "Kitchener": 4,
+    "Waterloo": 4,
+    "Guelph": 3,
+    "Bradford West Gwillimbury": 1
+  },
+  "sources": {
+    "2021 Census": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810045901",
+    "2022 TTS": "https://dmg.utoronto.ca/wp-content/uploads/2025/08/2022-TTS-Travel-Summaries-TTS-Area-v5.pdf",
+    "GO schedule": "https://assets.metrolinx.com/raw/upload/v1683228856/Documents/Metrolinx/Open%20Data/GO-GTFS.zip",
+    "Express bus plan": "https://assets.metrolinx.com/image/upload/v1786730425/Documents/corporate/2026-27_Metrolinx_Business_Plan_EN.pdf#page=25",
+    "Cost benchmark": "https://www.toronto.ca/wp-content/uploads/2026/03/95c0-2026-Public-Book-TTC-V1.pdf#page=4"
+  },
+  "localFeeds": [
+    724,
+    725,
+    726,
+    728,
+    730,
+    759,
+    1994,
+    2618
+  ],
+  "accessed": "2026-12-27",
+  "weekday": "2027-01-06",
+  "context": {
+    "02730-00148": {
+      "note": "Reach Streetsville from east Hamilton with one bus via Bronte Road.",
+      "serves": "Lakeshore commuters and park-and-ride users",
+      "sources": {
+        "Confederation station": "https://www.metrolinx.com/en/projects-and-programs/lakeshore-west-line-go-expansion/what-were-building/confederation"
+      }
+    },
+    "02815-02157": {
+      "note": "Cross York Region via Unionville without the GO detour to Union.",
+      "serves": "Markham hospital visitors and Maple commuters",
+      "sources": {
+        "Cornell terminal": "https://www.yrt.ca/media/mmfcsocb/cornell-bus-terminal-map.pdf",
+        "Markham Stouffville Hospital": "https://www.oakvalleyhealth.ca/our-hospitals/markham-stouffville-hospital/"
+      }
+    },
+    "02673-02775": {
+      "note": "Connect Port Credit to Highway 407 with a stop at Renforth.",
+      "serves": "Transitway riders and airport-area workers",
+      "sources": {
+        "Renforth station": "https://www.mississauga.ca/miway-transit/locations/renforth-station/",
+        "Airport employment zone": "https://www.torontopearson.com/en/airport-employees/employee-transportation/transit-pledge"
+      }
+    },
+    "00228-00194": {
+      "note": "Stay on board at Meadowvale for Milton instead of changing twice.",
+      "serves": "Milton commuters and Malton shift workers",
+      "sources": {
+        "Milton transportation plan": "https://www.milton.ca/en/business-and-development/resources/Town-Projects/Britannia-Secondary-Plan/Britannia-TMP-Report-Update.pdf"
+      }
+    },
+    "02751-02413": {
+      "note": "Reach Georgetown from Cooksville without three changes on GO.",
+      "serves": "Halton Hills commuters and Transitway riders",
+      "sources": {
+        "Peel transportation plan": "https://peelregion.ca/sites/default/files/2024-08/long-range-transportation-plan.pdf#page=42"
+      }
+    }
+  }
+}

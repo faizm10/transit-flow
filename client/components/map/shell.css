@@ -1,0 +1,321 @@
+/* One look for the sandbox and career mode. Set on the body so dialogs and
+   menus drawn outside the page use it too. */
+body:has(.one-map),
+body:has(.one-map) [data-astryx-theme] {
+  --landing-bg: #faf7f0;
+  --landing-ink: #38332f;
+  --landing-fg: #38332f;
+  --landing-muted: color-mix(in srgb, #38332f 76%, #faf7f0);
+  --landing-faint: color-mix(in srgb, #38332f 70%, #faf7f0);
+  --landing-wash: #f0ebe3;
+  --landing-band: #f0ebe3;
+  --landing-paper-2: #f0ebe3;
+  --landing-elevated: #faf7f0;
+  --landing-border: #d9d2c9;
+  --landing-border-2: #c9c0b5;
+  --landing-accent: #9b3450;
+  --landing-inverse: #38332f;
+  --landing-inverse-fg: #faf7f0;
+  --selection: #f8e2e4;
+  --plot: #ce506e;
+  --mast-edge: #364159;
+}
+.dark body:has(.one-map),
+.dark body:has(.one-map) [data-astryx-theme] {
+  --landing-bg: #212631;
+  --landing-ink: #faf3e7;
+  --landing-fg: #faf3e7;
+  --landing-muted: color-mix(in srgb, #faf3e7 76%, #212631);
+  --landing-faint: color-mix(in srgb, #faf3e7 66%, #212631);
+  --landing-wash: #2e3441;
+  --landing-band: #2e3441;
+  --landing-paper-2: #2e3441;
+  --landing-elevated: #212631;
+  --landing-border: #494c58;
+  --landing-border-2: #5d606d;
+  --landing-accent: #ff9eb6;
+  --landing-inverse: #faf3e7;
+  --landing-inverse-fg: #212631;
+  --selection: #51333f;
+  --plot: #ff90ac;
+  --mast-edge: #ff90ac;
+}
+/* The sandbox panels use two component libraries. Point both at the palette. */
+body:has(.one-map),
+body:has(.one-map) [data-astryx-theme] {
+  --background: var(--landing-bg);
+  --foreground: var(--landing-ink);
+  --card: var(--landing-bg);
+  --card-foreground: var(--landing-ink);
+  --popover: var(--landing-bg);
+  --popover-foreground: var(--landing-ink);
+  --muted: var(--landing-wash);
+  --muted-foreground: var(--landing-muted);
+  --accent: var(--landing-wash);
+  --accent-foreground: var(--landing-ink);
+  --primary: var(--landing-ink);
+  --primary-foreground: var(--landing-bg);
+  --secondary-foreground: var(--landing-ink);
+  --border: var(--landing-border);
+  --input: var(--landing-border-2);
+  --ring: var(--landing-accent);
+  --surface: var(--landing-bg);
+  --surface-raised: var(--landing-bg);
+  --surface-sunken: var(--landing-wash);
+  --brand: var(--landing-accent);
+
+  --color-background-surface: var(--landing-bg);
+  --color-background-body: var(--landing-wash);
+  --color-background-card: var(--landing-bg);
+  --color-background-popover: var(--landing-bg);
+  --color-background-muted: var(--landing-wash);
+  --color-background-inverted: var(--landing-ink);
+  --color-accent: var(--landing-ink);
+  --color-on-accent: var(--landing-bg);
+  --color-text-primary: var(--landing-ink);
+  --color-text-secondary: var(--landing-muted);
+  --color-text-accent: var(--landing-accent);
+  --color-icon-primary: var(--landing-ink);
+  --color-icon-secondary: var(--landing-muted);
+  --color-icon-accent: var(--landing-accent);
+  --color-border: var(--landing-border);
+  --color-border-emphasized: var(--landing-border-2);
+  --color-border-control: var(--landing-border-2);
+  --font-family-body: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-family-heading: var(--font-family-body);
+  --radius-container: 4px;
+  --radius-element: 4px;
+  --radius-inner: 3px;
+  --radius: 4px;
+}
+
+.one-map {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  border-top: 4px solid var(--mast-edge);
+  color: var(--landing-ink);
+  background: var(--landing-bg);
+}
+.one-map .mode-loading {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: var(--landing-muted);
+}
+
+/* Header */
+.one-map .mast {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 48px;
+  flex: none;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--landing-border);
+}
+.one-map .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.one-map .brand svg {
+  background: var(--landing-accent);
+  color: var(--landing-bg);
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 4px;
+}
+.one-map .map-tabs {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 2px;
+}
+.one-map .map-tabs > button[title] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--landing-muted);
+  cursor: pointer;
+}
+.one-map .map-tabs > button[title]:hover {
+  background: var(--selection);
+  color: var(--landing-accent);
+}
+.one-map .map-tabs > button[aria-current] {
+  color: var(--landing-accent);
+  box-shadow: inset 0 -3px var(--plot);
+}
+.one-map .mast-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.one-map :is(.brand, .map-tabs > button, .map-tabbar > button):focus-visible {
+  outline: 3px solid var(--landing-accent);
+  outline-offset: -3px;
+}
+.one-map .map-tabbar {
+  display: none;
+}
+
+/* Sandbox: the same docked panel and map as career mode */
+.one-map .sandbox {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(354px, 27vw, 440px) minmax(0, 1fr);
+}
+.one-map .sandbox.closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.one-map .sandbox.closed .dock {
+  display: none;
+}
+.one-map .dock {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--landing-border);
+  background: var(--landing-bg);
+}
+.one-map .dock > * {
+  min-height: 0;
+  flex: 1;
+}
+.one-map .docked > * {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.one-map .canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--landing-wash);
+}
+
+/* Hiding the panel gives its space to the map */
+.one-map .panel-toggle {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 56px;
+  margin-top: -28px;
+  border: 1px solid var(--landing-border);
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+  color: var(--landing-ink);
+  background: var(--landing-bg);
+  box-shadow: 2px 1px 6px #0002;
+  cursor: pointer;
+}
+.one-map .panel-toggle:hover {
+  color: var(--landing-accent);
+  background: var(--selection);
+}
+.one-map .panel-toggle:focus-visible {
+  outline: 3px solid var(--landing-accent);
+  outline-offset: -3px;
+}
+.one-map .panel-toggle[aria-expanded="false"] svg {
+  transform: rotate(180deg);
+}
+.one-map.panel-hidden .sandbox {
+  grid-template-columns: minmax(0, 1fr);
+}
+.one-map.panel-hidden .board {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+.one-map.panel-hidden :is(.dock, .desk, .welcome) {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .one-map .panel-toggle {
+    left: 50%;
+    top: auto;
+    bottom: 0;
+    width: 64px;
+    height: 28px;
+    margin: 0 0 0 -32px;
+    border: 1px solid var(--landing-border);
+    border-bottom: 0;
+    border-radius: 4px 4px 0 0;
+  }
+  .one-map .panel-toggle svg {
+    transform: rotate(-90deg);
+  }
+  .one-map .panel-toggle[aria-expanded="false"] svg {
+    transform: rotate(90deg);
+  }
+  .one-map.panel-hidden .sandbox {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .one-map.panel-hidden .board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 0;
+  }
+  .one-map .mast {
+    height: 42px;
+    padding: 0 12px;
+  }
+  .one-map .brand {
+    font-size: 17px;
+  }
+  .one-map .brand svg {
+    width: 26px;
+    height: 26px;
+  }
+  .one-map .map-tabs {
+    display: none;
+  }
+  .one-map .map-tabbar {
+    display: flex;
+    flex: none;
+    border-top: 1px solid var(--landing-border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .one-map .map-tabbar > * {
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+  }
+  .one-map .map-tabbar > button[aria-current] {
+    color: var(--landing-accent);
+    box-shadow: inset 0 3px var(--plot);
+  }
+  .one-map .sandbox {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 38fr) minmax(0, 62fr);
+  }
+  .one-map .sandbox.closed {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .one-map .dock {
+    grid-row: 2;
+    border-right: 0;
+    border-top: 1px solid var(--landing-border);
+  }
+  .one-map .sandbox:not(.closed) .canvas {
+    grid-row: 1;
+  }
+}

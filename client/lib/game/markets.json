@@ -1,0 +1,452 @@
+{
+  "rail": [
+    {
+      "code": "NE",
+      "lat": 44.060426,
+      "lon": -79.459289,
+      "name": "Newmarket GO"
+    },
+    {
+      "code": "AU",
+      "lat": 44.000758,
+      "lon": -79.459725,
+      "name": "Aurora GO"
+    },
+    {
+      "code": "KC",
+      "lat": 43.920037,
+      "lon": -79.526886,
+      "name": "King City GO"
+    },
+    {
+      "code": "MP",
+      "lat": 43.859481,
+      "lon": -79.506984,
+      "name": "Maple GO"
+    },
+    {
+      "code": "RU",
+      "lat": 43.838487,
+      "lon": -79.498819,
+      "name": "Rutherford GO"
+    },
+    {
+      "code": "DW",
+      "lat": 43.7536333,
+      "lon": -79.47835,
+      "name": "Downsview Park GO"
+    }
+  ],
+  "matrix": {
+    "00128:00129": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00128:00138": {
+      "flow": 315,
+      "shareSum": 6,
+      "direct": false
+    },
+    "00128:00148": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00128:00194": {
+      "flow": 140,
+      "shareSum": 6,
+      "direct": false
+    },
+    "00128:00228": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00128:02157": {
+      "flow": 7320,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00128:02413": {
+      "flow": 85,
+      "shareSum": 6,
+      "direct": false
+    },
+    "00128:02635": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00128:02661": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": true
+    },
+    "00128:02673": {
+      "flow": 7320,
+      "shareSum": 8,
+      "direct": true
+    },
+    "00128:02730": {
+      "flow": 265,
+      "shareSum": 9,
+      "direct": false
+    },
+    "00128:02751": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00128:02775": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00129:00138": {
+      "flow": 17050,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00129:00194": {
+      "flow": 9840,
+      "shareSum": 8,
+      "direct": true
+    },
+    "00129:02157": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00129:02413": {
+      "flow": 4340,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00129:02673": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": true
+    },
+    "00129:02730": {
+      "flow": 6435,
+      "shareSum": 11,
+      "direct": false
+    },
+    "00129:02815": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00138:00148": {
+      "flow": 17050,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00138:00194": {
+      "flow": 3410,
+      "shareSum": 4,
+      "direct": false
+    },
+    "00138:00228": {
+      "flow": 17050,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00138:02157": {
+      "flow": 695,
+      "shareSum": 6,
+      "direct": false
+    },
+    "00138:02413": {
+      "flow": 855,
+      "shareSum": 4,
+      "direct": false
+    },
+    "00138:02635": {
+      "flow": 17050,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00138:02661": {
+      "flow": 17050,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00138:02673": {
+      "flow": 695,
+      "shareSum": 6,
+      "direct": true
+    },
+    "00138:02730": {
+      "flow": 7030,
+      "shareSum": 7,
+      "direct": false
+    },
+    "00138:02751": {
+      "flow": 17050,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00138:02775": {
+      "flow": 17050,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00138:02815": {
+      "flow": 315,
+      "shareSum": 6,
+      "direct": false
+    },
+    "00148:00194": {
+      "flow": 9840,
+      "shareSum": 8,
+      "direct": true
+    },
+    "00148:02157": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00148:02413": {
+      "flow": 4340,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00148:02673": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00148:02730": {
+      "flow": 6435,
+      "shareSum": 11,
+      "direct": false
+    },
+    "00148:02815": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00194:00228": {
+      "flow": 9840,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00194:02157": {
+      "flow": 715,
+      "shareSum": 6,
+      "direct": false
+    },
+    "00194:02413": {
+      "flow": 2305,
+      "shareSum": 4,
+      "direct": false
+    },
+    "00194:02635": {
+      "flow": 9840,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00194:02661": {
+      "flow": 9840,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00194:02673": {
+      "flow": 715,
+      "shareSum": 6,
+      "direct": false
+    },
+    "00194:02730": {
+      "flow": 2335,
+      "shareSum": 7,
+      "direct": false
+    },
+    "00194:02751": {
+      "flow": 9840,
+      "shareSum": 8,
+      "direct": true
+    },
+    "00194:02775": {
+      "flow": 9840,
+      "shareSum": 8,
+      "direct": false
+    },
+    "00194:02815": {
+      "flow": 140,
+      "shareSum": 6,
+      "direct": false
+    },
+    "00228:02157": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00228:02413": {
+      "flow": 4340,
+      "shareSum": 8,
+      "direct": true
+    },
+    "00228:02673": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "00228:02730": {
+      "flow": 6435,
+      "shareSum": 11,
+      "direct": false
+    },
+    "00228:02815": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02157:02413": {
+      "flow": 425,
+      "shareSum": 6,
+      "direct": false
+    },
+    "02157:02635": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02157:02661": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02157:02730": {
+      "flow": 585,
+      "shareSum": 9,
+      "direct": false
+    },
+    "02157:02751": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02157:02775": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02157:02815": {
+      "flow": 7320,
+      "shareSum": 8,
+      "direct": false
+    },
+    "02413:02635": {
+      "flow": 4340,
+      "shareSum": 8,
+      "direct": false
+    },
+    "02413:02661": {
+      "flow": 4340,
+      "shareSum": 8,
+      "direct": false
+    },
+    "02413:02673": {
+      "flow": 425,
+      "shareSum": 6,
+      "direct": false
+    },
+    "02413:02730": {
+      "flow": 345,
+      "shareSum": 7,
+      "direct": false
+    },
+    "02413:02751": {
+      "flow": 4340,
+      "shareSum": 8,
+      "direct": false
+    },
+    "02413:02775": {
+      "flow": 4340,
+      "shareSum": 8,
+      "direct": false
+    },
+    "02413:02815": {
+      "flow": 85,
+      "shareSum": 6,
+      "direct": false
+    },
+    "02635:02673": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02635:02730": {
+      "flow": 6435,
+      "shareSum": 11,
+      "direct": false
+    },
+    "02635:02815": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02661:02673": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": true
+    },
+    "02661:02730": {
+      "flow": 6435,
+      "shareSum": 11,
+      "direct": false
+    },
+    "02661:02815": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02673:02730": {
+      "flow": 585,
+      "shareSum": 9,
+      "direct": false
+    },
+    "02673:02751": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02673:02775": {
+      "flow": 8785,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02673:02815": {
+      "flow": 7320,
+      "shareSum": 8,
+      "direct": true
+    },
+    "02730:02751": {
+      "flow": 6435,
+      "shareSum": 11,
+      "direct": false
+    },
+    "02730:02775": {
+      "flow": 6435,
+      "shareSum": 11,
+      "direct": true
+    },
+    "02730:02815": {
+      "flow": 265,
+      "shareSum": 9,
+      "direct": false
+    },
+    "02751:02815": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    },
+    "02775:02815": {
+      "flow": 2915,
+      "shareSum": 10,
+      "direct": false
+    }
+  }
+}

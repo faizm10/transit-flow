@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, forwardRef, useImperativeHandle } from "react";
+import { addVehicleImages, addVehicleLayers } from "@/lib/vehicleLayers";
+import { baseStyle, isDark, saveCamera, savedCamera, tintWater } from "@/lib/mapView";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css";
@@ -13,6 +15,7 @@ import { overlayBounds } from "@/lib/journey/mapOverlay";
 import {
   ALERT_BADGE_LAYER,
   ALERT_GLOW_LAYER,
+  addServiceAlertImages,
   addServiceAlertLayers,
   applyServiceAlerts,
   indexRailAlerts,
@@ -559,15 +562,16 @@ const Map = forwardRef<MapHandle, MapProps>(function Map(
     }
     mapboxgl.accessToken = token;
 
+    let dark = isDark();
+    let started = false;
+    const camera = savedCamera();
     let map: mapboxgl.Map;
     try {
       map = new mapboxgl.Map({
         container: containerRef.current,
-        style: "mapbox://styles/mapbox/outdoors-v12",
-        center: TORONTO_CENTER,
-        zoom: DEFAULT_ZOOM,
-        pitch: 40,
-        bearing: -10,
+        style: baseStyle(dark),
+        center: camera?.center ?? TORONTO_CENTER,
+        zoom: camera?.zoom ?? DEFAULT_ZOOM,
         minZoom: 7,
         maxZoom: 18,
         attributionControl: false,
@@ -580,9 +584,55 @@ const Map = forwardRef<MapHandle, MapProps>(function Map(
       return;
     }
 
-    map.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-left");
+    map.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-right");
+
+    // Changing the base style drops everything drawn on top of it. Copy our
+    // sources and layers across so drawings, vehicles and overlays survive.
+    const base = { sources: new Set<string>(), layers: new Set<string>() };
+    const recordBase = () => {
+      const style = map.getStyle();
+      base.sources = new Set(Object.keys(style.sources));
+      base.layers = new Set(style.layers.map((l) => l.id));
+    };
+    // White outlines glare on the dark map.
+    const outlineRoutes = () =>
+      map.setPaintProperty("go-routes-casing", "line-color", dark ? "#1f2430" : "#ffffff");
+    let kept: mapboxgl.StyleSpecification | null = null;
+    map.on("style.load", () => {
+      if (!kept) return;
+      const ours = kept;
+      const old = { ...base };
+      kept = null;
+      recordBase();
+      tintWater(map, dark);
+      addVehicleImages(map);
+      addServiceAlertImages(map);
+      for (const [id, source] of Object.entries(ours.sources))
+        if (!old.sources.has(id) && !map.getSource(id)) map.addSource(id, source);
+      for (const layer of ours.layers)
+        if (!old.layers.has(layer.id) && !map.getLayer(layer.id)) map.addLayer(layer);
+      if (ours.terrain) map.setTerrain(ours.terrain);
+      outlineRoutes();
+    });
+    const theme = new MutationObserver(() => {
+      if (isDark() === dark || !started) return;
+      dark = !dark;
+      // A second change before the first finishes reuses the same copy.
+      kept ??= map.getStyle();
+      map.setStyle(baseStyle(dark), {
+        diff: false,
+        localFontFamily: undefined,
+        localIdeographFontFamily: undefined,
+      } as Parameters<typeof map.setStyle>[1]);
+    });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    // The side panel opening or closing changes the map's width.
+    const resize = new ResizeObserver(() => map.resize());
+    resize.observe(containerRef.current);
 
     map.on("load", () => {
+      recordBase();
+      tintWater(map, dark);
       // ── 3D terrain ────────────────────────────────────────────────────────
       map.addSource("mapbox-dem", {
         type: "raster-dem",
@@ -952,75 +1002,12 @@ const Map = forwardRef<MapHandle, MapProps>(function Map(
       });
 
       // ── Simulation vehicles ────────────────────────────────────────────────
-      map.addSource("sim-vehicles", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-
-      // Halo ring — larger + softer for trains, tighter for buses
-      map.addLayer({
-        id: "sim-vehicles-halo",
-        type: "circle",
-        source: "sim-vehicles",
-        paint: {
-          "circle-radius": [
-            "case", ["==", ["get", "routeType"], 3], 8, 11,  // bus=8, train=11
-          ],
-          "circle-color": ["get", "color"],
-          "circle-opacity": [
-            "case", ["==", ["get", "routeType"], 3], 0.18, 0.25,  // bus slightly dimmer
-          ],
-          "circle-stroke-width": 0,
-        },
-      });
-
-      // Main dot — trains are larger squares-ish, buses are smaller circles
-      map.addLayer({
-        id: "sim-vehicles-dot",
-        type: "circle",
-        source: "sim-vehicles",
-        paint: {
-          "circle-radius": [
-            "case",
-            ["boolean", ["feature-state", "hovered"], false],
-            ["case", ["==", ["get", "routeType"], 3], 8, 10],   // hovered bus=8, train=10
-            ["case", ["==", ["get", "routeType"], 3], 5, 7],    // normal  bus=5, train=7
-          ],
-          "circle-color": ["get", "color"],
-          "circle-stroke-width": [
-            "case", ["==", ["get", "routeType"], 3], 1.5, 2,    // bus thinner stroke
-          ],
-          "circle-stroke-color": "#ffffff",
-          // buses get slight opacity so trains "pop" more when both are shown
-          "circle-opacity": [
-            "case", ["==", ["get", "routeType"], 3], 0.88, 1,
-          ],
-        },
-      });
-
-      // Route label — below the dot
-      map.addLayer({
-        id: "sim-vehicles-label",
-        type: "symbol",
-        source: "sim-vehicles",
-        layout: {
-          "text-field": ["get", "routeName"],
-          "text-size": ["case", ["==", ["get", "routeType"], 3], 8, 9],  // bus slightly smaller text
-          "text-font": ["DIN Offc Pro Bold", "Arial Unicode MS Bold"],
-          "text-offset": [0, 2.0],
-          "text-anchor": "top",
-          "text-allow-overlap": false,
-          "text-ignore-placement": false,
-        },
-        paint: {
-          "text-color": ["get", "color"],
-          "text-halo-color": "#ffffff",
-          "text-halo-width": 1.5,
-        },
-      });
+      addVehicleLayers(map);
 
       applyStoredVisibleRouteFilters(map);
 
+      outlineRoutes();
+      started = true;
       onLoad?.(map);
     });
 
@@ -1273,6 +1260,9 @@ const Map = forwardRef<MapHandle, MapProps>(function Map(
 
     return () => {
       onMapDestroy?.();
+      theme.disconnect();
+      resize.disconnect();
+      if (started) saveCamera(map);
       if (alertPulseRafRef.current !== null) {
         cancelAnimationFrame(alertPulseRafRef.current);
         alertPulseRafRef.current = null;
