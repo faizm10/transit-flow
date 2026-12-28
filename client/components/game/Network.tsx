@@ -7,7 +7,7 @@ import { busStops, geometry, opportunities } from "@/lib/game/lines";
 import type { Service } from "@/lib/game/economy";
 import type { GapEndpoint } from "@/lib/networkGaps";
 import { zoneText, type Metric, type Zone } from "@/lib/game/need";
-import { coordinate, showRoutes, showNeed } from "./mapLayers";
+import { coordinate, showRoutes, showNeed, showStops } from "./mapLayers";
 import { useStreetMap } from "./CareerMap";
 
 interface NetworkProps {
@@ -16,6 +16,8 @@ interface NetworkProps {
   zones?: Zone[];
   metric?: Metric;
   drawing?: boolean;
+  available?: GapEndpoint[];
+  onPlace?: (lat: number, lon: number) => void;
   picks?: GapEndpoint[];
   onStop?: (stop: GapEndpoint) => void;
   path?: [number, number][];
@@ -25,7 +27,6 @@ const noPicks: GapEndpoint[] = [];
 const region = opportunities.flatMap((service) =>
   service.stops.map(coordinate),
 );
-const locations = new Map(busStops.map((stop) => [stop.code, stop]));
 
 export default function Network({
   lines,
@@ -33,12 +34,18 @@ export default function Network({
   zones,
   metric = "Off",
   drawing = false,
+  available = busStops,
+  onPlace,
   picks = noPicks,
   onStop,
   path,
 }: NetworkProps) {
   const surface = useStreetMap();
   const visible = lines;
+  const locations = useMemo(
+    () => new Map(available.map((stop) => [stop.code, stop])),
+    [available],
+  );
   const focus = useMemo(
     () => (preview ? [preview] : visible),
     [preview, visible],
@@ -93,8 +100,8 @@ export default function Network({
     [surface],
   );
   useEffect(() => {
-    fit(true);
-  }, [fit, frame, path]);
+    if (!drawing || !onPlace) fit(true);
+  }, [fit, frame, path, drawing, onPlace]);
   useEffect(() => {
     if (!surface) return;
     const observer = new ResizeObserver(() => fit(false));
@@ -109,9 +116,14 @@ export default function Network({
   useEffect(() => {
     if (!surface) return;
     const { map } = surface;
+    if (drawing) showStops(map, available);
     for (const layer of ["bus-pins", "bus-labels"])
-      map.setLayoutProperty(layer, "visibility", drawing ? "visible" : "none");
-  }, [surface, drawing]);
+      map.setLayoutProperty(
+        layer,
+        "visibility",
+        drawing && !onPlace ? "visible" : "none",
+      );
+  }, [surface, drawing, available, onPlace]);
 
   useEffect(() => {
     if (surface) showNeed(surface.map, zones ?? [], metric);
@@ -121,6 +133,18 @@ export default function Network({
     if (!surface || (!drawing && !zones) || !onStop) return;
     const { map } = surface;
     const canvas = map.getCanvas();
+    if (drawing && onPlace) {
+      const drop = (e: MapMouseEvent) => {
+        const { lat, lng } = e.lngLat.wrap();
+        onPlace(lat, lng);
+      };
+      canvas.style.cursor = "crosshair";
+      map.on("click", drop);
+      return () => {
+        map.off("click", drop);
+        canvas.style.cursor = "";
+      };
+    }
     const tip = new surface.Popup({
       closeButton: false,
       closeOnClick: false,
@@ -135,7 +159,9 @@ export default function Network({
           [x - 6, y - 6],
           [x + 6, y + 6],
         ],
-        { layers: zones ? ["bus-pins", "need-areas"] : ["bus-pins"] },
+        {
+          layers: !drawing && zones ? ["bus-pins", "need-areas"] : ["bus-pins"],
+        },
       );
       let best: GapEndpoint | undefined;
       let distance = Infinity;
@@ -183,7 +209,7 @@ export default function Network({
       map.off("movestart", clear);
       clear();
     };
-  }, [surface, drawing, onStop, zones]);
+  }, [surface, drawing, onStop, zones, locations, onPlace]);
 
   // Only the selected stops need DOM markers. The full network is a map layer.
   useEffect(() => {

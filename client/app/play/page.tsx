@@ -5,7 +5,7 @@ import "./play.css";
 export const metadata: Metadata = {
   title: "Career mode | TransitFlow",
   description:
-    "Grow a regional transit network over ten years. Build bus lines, respond to delays and earn the funding for rail.",
+    "Build bus and train lines across the region. Place stops, set frequencies and reinvest daily fare profits.",
   alternates: { canonical: "/play" },
 };
 

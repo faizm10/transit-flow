@@ -6,14 +6,15 @@ import {
   Wallet,
 } from "lucide-react";
 import { quote, type Career } from "@/lib/game/career";
+import { dateLabel } from "@/lib/game/calendar";
 import { costs } from "@/lib/game/costs";
 import { Money, currency } from "./Money";
 import type { GameProps } from "./Plan";
 
 const tools = [
   ["routes", "Lines", "My network", Route],
-  ["build", "Build", "Create line", BusFront],
-  ["rail", "Rail", "Rail", TrainFront],
+  ["build", "Bus", "Bus · Create a bus line", BusFront],
+  ["rail", "Train", "Train · Create a train line", TrainFront],
   ["budget", "Budget", "Budget", Wallet],
   ["stats", "Stats", "Statistics", ChartNoAxesColumn],
 ] as const;
@@ -48,36 +49,15 @@ export function Budget({ game: g, update }: GameProps) {
   const last = g.history.at(-1);
   const fares = [5, costs.fare.value, 10];
   const options = fares.map((fare) => quote({ ...g, fare }));
-  const high = Math.max(1, ...options.map((o) => o.net));
+  const high = Math.max(1, ...options.map((o) => o.gross));
   const y = (n: number) => 105 - (90 * n) / high;
   return (
     <>
       <div className="ledger">
         <div>
-          <b>Annual budget</b>
-          <span>Last year</span>
-          <span>Plan</span>
-        </div>
-        <div>
-          Funding
-          <span>
-            {last ? (
-              <Money
-                amount={
-                  last.balance + last.expenses + last.response - last.revenue
-                }
-                caption="Prior funding"
-                detail="Operating grant plus regional contribution."
-              />
-            ) : (
-              "—"
-            )}
-          </span>
-          <Money
-            amount={g.operating + q.railGrant}
-            caption="Funding"
-            detail="Your annual grant plus any rail contribution."
-          />
+          <b>Daily budget</b>
+          <span>Yesterday</span>
+          <span>Today</span>
         </div>
         <div>
           Fares
@@ -96,31 +76,57 @@ export function Budget({ game: g, update }: GameProps) {
             amount={q.revenue}
             caption="Forecast fares"
             items={["fare"]}
-            detail={q.net.toLocaleString() + " new rides × " + currency(g.fare)}
+            detail={q.gross.toLocaleString() + " rides × " + currency(g.fare)}
           />
         </div>
         <div>
           Service
           <span>
             {last ? (
-              <Money amount={-last.expenses} caption="Prior service" />
+              <Money
+                amount={-last.expenses + last.rental}
+                caption="Prior service"
+              />
             ) : (
               "—"
             )}
           </span>
           <Money
-            amount={-q.expenses}
-            caption="Yearly service"
+            amount={-q.expenses + q.capital.rental}
+            caption="Daily service"
             items={[
               "busHour",
               "toll",
-              ...(q.railGrant ? ["trainHour" as const, "track" as const] : []),
+              ...(g.lines.some((s) => s.vehicle === "rail")
+                ? ["trainHour" as const, "track" as const]
+                : []),
             ]}
             detail={q.rows
               .map((r) => r.line.name + " " + currency(r.service.total))
               .join(" · ")}
           />
         </div>
+        {(q.capital.rental > 0 || !!last?.rental) && (
+          <div>
+            Train rental
+            <span>
+              {last ? (
+                <Money amount={-last.rental} caption="Previous rental" />
+              ) : (
+                "—"
+              )}
+            </span>
+            <Money
+              amount={-q.capital.rental}
+              caption="Daily train rental"
+              items={["coachRail", "locomotive"]}
+              detail={
+                q.capital.purchased.rail +
+                " rented sets. Game estimate based on a locomotive and 12 cars spread over 30 years."
+              }
+            />
+          </div>
+        )}
         <div>
           Incidents
           <span>
@@ -137,7 +143,7 @@ export function Budget({ game: g, update }: GameProps) {
           <span>—</span>
         </div>
         <div className="net">
-          <b>Balance</b>
+          <b>Profit</b>
           <span>
             {last ? (
               <Money amount={last.balance} caption="Prior balance" />
@@ -147,8 +153,8 @@ export function Budget({ game: g, update }: GameProps) {
           </span>
           <Money
             amount={q.balance}
-            caption="Annual balance"
-            detail="Funding plus fares, less service. Incident decisions are extra."
+            caption="Forecast profit"
+            detail="Fares less service and train rentals. Incident decisions are extra."
           />
         </div>
       </div>
@@ -161,7 +167,7 @@ export function Budget({ game: g, update }: GameProps) {
             onClick={() => update({ ...g, fare })}
           >
             {currency(fare)}
-            <small>{options[i].net.toLocaleString()} rides</small>
+            <small>{options[i].gross.toLocaleString()} rides</small>
           </button>
         ))}
       </div>
@@ -171,7 +177,7 @@ export function Budget({ game: g, update }: GameProps) {
             className="fare-chart"
             viewBox="0 0 300 124"
             role="img"
-            aria-label="Forecast annual new rides for each fare"
+            aria-label="Forecast daily rides for each fare"
           >
             {[15, 45, 75, 105].map((v) => (
               <path
@@ -182,7 +188,7 @@ export function Budget({ game: g, update }: GameProps) {
             ))}
             <polyline
               points={options
-                .map((o, i) => 20 + i * 130 + "," + y(o.net))
+                .map((o, i) => 20 + i * 130 + "," + y(o.gross))
                 .join(" ")}
               stroke="var(--plot)"
               strokeWidth="2.5"
@@ -192,7 +198,7 @@ export function Budget({ game: g, update }: GameProps) {
               <circle
                 key={i}
                 cx={20 + i * 130}
-                cy={y(o.net)}
+                cy={y(o.gross)}
                 r={fares[i] === g.fare ? 6 : 4}
                 stroke="var(--landing-bg)"
                 strokeWidth={2}
@@ -229,22 +235,12 @@ export function Budget({ game: g, update }: GameProps) {
           items={["priority", "terminal"]}
         />
       </div>
-      {!!q.councilGrant && (
-        <div className="fieldrow">
-          Council credit
-          <Money
-            amount={-q.councilGrant}
-            items={["coach"]}
-            caption="Council credit"
-          />
-        </div>
-      )}
       <div className="fieldrow">
-        Capital remaining
+        Cash after purchases
         <Money
           caption="After purchases"
           amount={g.capital - q.capital.total}
-          detail="Available capital less planned purchases, including any council credit."
+          detail="Available cash less planned purchases."
         />
       </div>
     </>
@@ -266,30 +262,43 @@ export function Stats({ game: g }: { game: Career }) {
         Spare vehicles <b>{q.rows.reduce((n, r) => n + r.fleet.spares, 0)}</b>
       </div>
       <div className="fieldrow">
-        New rides / year <b>{q.net.toLocaleString()}</b>
+        New rides today <b>{q.net.toLocaleString()}</b>
       </div>
-      <h2>Service history</h2>
+      <h2>Last 60 days</h2>
       {g.history.length === 0 ? (
         <p>
-          Run your first weekday to see rider counts, waits and on-time
-          performance here.
+          Run your first day to see rider counts, waits and on-time performance
+          here.
         </p>
       ) : (
         <table className="history">
           <thead>
             <tr>
-              <th>Year</th>
+              <th>Day</th>
               <th>New rides</th>
+              <th>Profit</th>
               <th>Wait</th>
               <th>On time</th>
             </tr>
           </thead>
           <tbody>
             {[...g.history].reverse().map((r) => (
-              <tr key={r.year}>
-                <td>{r.year}</td>
+              <tr key={r.day}>
+                <td title={dateLabel(r.day)}>{r.day}</td>
                 <td>{r.net.toLocaleString()}</td>
-                <td>{Math.round(r.wait)} min</td>
+                <td>
+                  <Money
+                    caption={dateLabel(r.day)}
+                    amount={r.balance}
+                    detail={
+                      "Fares " +
+                      currency(r.revenue) +
+                      " less service, rentals and response " +
+                      currency(r.expenses + r.response)
+                    }
+                  />
+                </td>
+                <td>{Math.round(r.wait)}m</td>
                 <td>{Math.round(r.reliability)}%</td>
               </tr>
             ))}

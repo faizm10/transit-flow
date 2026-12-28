@@ -3,36 +3,21 @@ import { useMemo, useState, useRef, useEffect } from "react";
 import { Play, Plus } from "lucide-react";
 import { Budget, Tools, Stats, type Tool } from "./Office";
 import MapTools from "./MapTools";
+import { begin, quote, type Career } from "@/lib/game/career";
 import {
-  begin,
-  buildRail,
-  canBuildRail,
-  quote,
-  railShare,
-  requestCouncil,
-  town,
-  totalRiders,
-  type Career,
-} from "@/lib/game/career";
-import {
-  isCustom,
-  marketId,
   maxStops,
+  serviceKey,
+  busStops,
   opportunities,
   palette,
-  rail,
 } from "@/lib/game/lines";
-import {
-  annual,
-  runningTime,
-  serviceCost,
-  trainPrice,
-  type Service,
-} from "@/lib/game/economy";
+import { runningTime, serviceCost, type Service } from "@/lib/game/economy";
 import { costs } from "@/lib/game/costs";
 import type { GapEndpoint } from "@/lib/networkGaps";
 import data from "../../public/gotransit/derived/network_gaps.json";
-import { CouncilRequest, LineBuilder } from "./LineBuilder";
+import { place, placed, trainStations } from "@/lib/game/places";
+import { Frequency } from "./Frequency";
+import { LineBuilder } from "./LineBuilder";
 import { displayZones, needZones, type Metric } from "@/lib/game/need";
 import { NeedGuide } from "./NeedGuide";
 import { Tutorial } from "./Tutorial";
@@ -48,6 +33,17 @@ export function Plan({ game: g, update }: GameProps) {
     [g.network, g.lines],
   );
   const layer = useMemo(() => displayZones(zones, metric), [zones, metric]);
+  const train = tab === "rail";
+  const drawing = tab === "build" || train;
+  const [snap, setSnap] = useState(false);
+  const available = useMemo(() => {
+    if (!drawing) return busStops;
+    const existing = train ? trainStations : busStops;
+    const mine = g.lines.flatMap((l) => l.stops.filter(placed));
+    return Array.from(
+      new Map([...mine, ...existing].map((s) => [s.code, s])).values(),
+    );
+  }, [drawing, train, g.lines]);
   const [picks, setPicks] = useState<GapEndpoint[]>([]);
   const [name, setName] = useState("");
   const [headway, setHeadway] = useState(60);
@@ -72,15 +68,26 @@ export function Plan({ game: g, update }: GameProps) {
   const purchased = q.capital.purchased;
   const { pending, path, legSeconds } = useDraftPath(picks, tab === "build");
   const hasLine = (s: Service) =>
-    g.lines.some((l) => marketId(l.stops) === marketId(s.stops));
+    g.lines.some((l) => serviceKey(l) === serviceKey(s));
   function select(stop: GapEndpoint) {
-    if (picks.includes(stop)) setPicks(picks.filter((s) => s !== stop));
+    if (picks.some((s) => s.code === stop.code))
+      setPicks(picks.filter((s) => s.code !== stop.code));
     else if (picks.length < maxStops) setPicks([...picks, stop]);
+  }
+  function drop(lat: number, lon: number) {
+    const point = place(
+      lat,
+      lon,
+      (train ? "Station " : "Stop ") + (picks.length + 1),
+    );
+    if (picks.length >= maxStops || picks.some((s) => s.code === point.code))
+      return;
+    setPicks([...picks, available.find((s) => s.code === point.code) ?? point]);
   }
   function chooseZone(stop: GapEndpoint) {
     setPreview(undefined);
     setTab("build");
-    if (!picks.includes(stop) && picks.length < maxStops)
+    if (!picks.some((s) => s.code === stop.code) && picks.length < maxStops)
       setPicks([...picks, stop]);
   }
   function change(s: Service, edits: Partial<Service>) {
@@ -91,7 +98,7 @@ export function Plan({ game: g, update }: GameProps) {
       ),
     });
   }
-  function add(s: Service, submit = false) {
+  function add(s: Service) {
     if (hasLine(s)) return;
     const line = {
       ...s,
@@ -99,7 +106,7 @@ export function Plan({ game: g, update }: GameProps) {
       priority: g.assets.priority.includes(s.id),
     };
     const planned = { ...g, lines: [...g.lines, line] };
-    update(submit ? requestCouncil(planned, line.id) : planned);
+    update(planned);
     setName("");
     setHeadway(60);
     added.current = true;
@@ -110,20 +117,20 @@ export function Plan({ game: g, update }: GameProps) {
     setPreview(undefined);
   }
   const over = q.capital.total > g.capital;
-  const request = town(g);
+
   const active = preview ?? g.lines.find((l) => l.id === open);
   return (
     <>
       <Network
         lines={g.lines}
-        preview={tab === "rail" ? rail : tab === "routes" ? active : undefined}
-        drawing={tab === "build"}
-        picks={tab === "build" ? picks : []}
+        preview={tab === "routes" ? active : undefined}
+        drawing={drawing}
+        available={available}
+        onPlace={drawing && !snap ? drop : undefined}
+        picks={drawing ? picks : []}
         zones={metric === "Off" ? undefined : layer}
         metric={metric}
-        onStop={
-          tab === "build" ? select : metric !== "Off" ? chooseZone : undefined
-        }
+        onStop={drawing ? select : metric !== "Off" ? chooseZone : undefined}
         path={path}
       />
       <MapTools
@@ -141,7 +148,7 @@ export function Plan({ game: g, update }: GameProps) {
         />
         <div className="scroll" ref={panel}>
           <div className="eyebrow">
-            Year {g.year} / Plan ·{" "}
+            Day {g.day} / Plan ·{" "}
             {g.network === "go" ? "Expand GO" : "From scratch"}
           </div>
           <div className="desk-title">
@@ -149,8 +156,8 @@ export function Plan({ game: g, update }: GameProps) {
               {
                 {
                   routes: "My lines",
-                  build: "Create a line",
-                  rail: "Rail project",
+                  build: "New bus line",
+                  rail: "New train line",
                   budget: "Budget",
                   stats: "Statistics",
                 }[tab]
@@ -164,13 +171,6 @@ export function Plan({ game: g, update }: GameProps) {
             )}
           </div>
           {tab === "routes" && !open && <Tutorial game={g} update={update} />}
-          {g.strikes > 0 && (
-            <p className="warning" role="alert">
-              {g.strikes === 1
-                ? "Deficit warning. A second shortfall forces cuts."
-                : "Forced cuts applied. Another deficit will close the office."}
-            </p>
-          )}
           {tab === "budget" && <Budget game={g} update={update} />}
           {tab === "stats" && <Stats game={g} />}
           {tab === "routes" && (
@@ -195,35 +195,6 @@ export function Plan({ game: g, update }: GameProps) {
                       {s.name} · {s.headway} min
                     </span>
                   </summary>
-                  {g.council?.id === s.id && (
-                    <div className="request" role="status">
-                      <strong>
-                        {g.council.grant
-                          ? "Council approved"
-                          : "Council declined"}
-                      </strong>
-                      {g.council.grant ? (
-                        q.councilGrant ? (
-                          <div>
-                            <Money
-                              caption="Council contribution"
-                              items={["coach"]}
-                              amount={q.councilGrant}
-                              detail="Applied to new buses for this line. Removing it cancels the credit."
-                            />{" "}
-                            deducted from fleet costs.
-                          </div>
-                        ) : (
-                          <p>No new buses needed. The grant is unused.</p>
-                        )
-                      ) : (
-                        <p>
-                          {g.council.reason} You can fund the line yourself or
-                          remove it.
-                        </p>
-                      )}
-                    </div>
-                  )}
                   {open === s.id && <Tutorial game={g} update={update} />}
                   <details className="extras">
                     <summary>
@@ -235,24 +206,18 @@ export function Plan({ game: g, update }: GameProps) {
                       ))}
                     </ol>
                   </details>
-                  {s.vehicle !== "rail" && (
+                  <Frequency
+                    value={s.headway}
+                    change={(headway) => change(s, { headway })}
+                  />
+                  {s.vehicle === "rail" ? (
+                    <p>
+                      Train · {fleet.scheduled} active + {fleet.spares} spare ·
+                      up to 2,400 riders each. See Budget for daily rental.
+                    </p>
+                  ) : (
                     <>
                       <div className="fieldrow">
-                        <label>
-                          Frequency
-                          <select
-                            value={s.headway}
-                            onChange={(e) =>
-                              change(s, { headway: Number(e.target.value) })
-                            }
-                          >
-                            {[60, 30, 15].map((n) => (
-                              <option key={n} value={n}>
-                                Every {n} min
-                              </option>
-                            ))}
-                          </select>
-                        </label>
                         <label>
                           Vehicle
                           <select
@@ -339,14 +304,14 @@ export function Plan({ game: g, update }: GameProps) {
                   )}
                   <div className="line-forecast">
                     <div className="fieldrow">
-                      New rides / year
-                      <strong>{annual(net).toLocaleString()}</strong>
+                      New rides today
+                      <strong>{net.toLocaleString()}</strong>
                     </div>
                     <div className="fieldrow">
-                      Service / year
+                      Service today
                       <Money
                         amount={service.total}
-                        caption="Annual service"
+                        caption="Daily service excluding rentals"
                         detail={
                           service.hours.toFixed(1) +
                           " hours including layover and empty running. " +
@@ -363,35 +328,18 @@ export function Plan({ game: g, update }: GameProps) {
                       />
                     </div>
                   </div>
-                  {isCustom(s) && !g.council && !g.lastHeadways[s.id] && (
-                    <CouncilRequest
-                      apply={() => update(requestCouncil(g, s.id))}
-                    />
-                  )}
-                  {s.vehicle !== "rail" && (
-                    <button
-                      className="plain"
-                      onClick={() =>
-                        update({ ...g, lines: g.lines.filter((l) => l !== s) })
-                      }
-                    >
-                      Remove route
-                    </button>
-                  )}
+                  <button
+                    className="plain"
+                    onClick={() =>
+                      update({ ...g, lines: g.lines.filter((l) => l !== s) })
+                    }
+                  >
+                    Remove route
+                  </button>
                 </details>
               ))}
-              {g.council && !g.lines.some((s) => s.id === g.council?.id) && (
-                <p className="request">
-                  Year {g.year} application used for {g.council.name}. No
-                  council credit applies to this plan.
-                </p>
-              )}
               <details className="suggestions" open={!g.lines.length}>
                 <summary>Suggested routes</summary>
-                <p className="request">
-                  Optional town request · {request.name}{" "}
-                  {hasLine(request) ? "✓" : "for +4 approval"}
-                </p>
                 {opportunities.map((s, i) => (
                   <div key={s.id} className="opportunity">
                     <div className="fieldrow">
@@ -418,22 +366,27 @@ export function Plan({ game: g, update }: GameProps) {
                       {s.minutes} min · Hourly ·{" "}
                       <Money
                         amount={serviceCost(s).total}
-                        caption="Estimated annual operating cost"
+                        caption="Estimated daily operating cost"
                         items={["busHour"]}
                         detail={
                           serviceCost(s).hours.toFixed(1) +
                           " service hours × hourly cost"
                         }
                       />{" "}
-                      / year
+                      / day
                     </div>
                   </div>
                 ))}
               </details>
             </>
           )}
-          {tab === "build" && (
+          {drawing && (
             <LineBuilder
+              train={train}
+              available={available}
+              drop={drop}
+              snap={snap}
+              setSnap={setSnap}
               game={g}
               picks={picks}
               setPicks={setPicks}
@@ -449,148 +402,49 @@ export function Plan({ game: g, update }: GameProps) {
               setHeadway={setHeadway}
             />
           )}
-          {tab === "rail" && (
-            <>
-              <h2>{rail.name}</h2>
-              <p>
-                Hourly service on the Metrolinx-owned Barrie corridor.
-                Freight-owned Milton tracks are unavailable in this scenario.
-              </p>
-              <p>
-                <a
-                  href="https://assets.metrolinx.com/image/upload/v1663237108/Documents/Metrolinx/BRCE-Final-EPR.pdf"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Track ownership ↗
-                </a>
-              </p>
-              {g.opening ? (
-                <strong>
-                  {g.year >= g.opening
-                    ? "Rail service in operation"
-                    : "Under construction · Opens in year " + g.opening}
-                </strong>
-              ) : (
-                <>
-                  <p>
-                    Available from year 4 with 350,000 cumulative new rides, 68%
-                    approval and enough capital. You have{" "}
-                    {totalRiders(g).toLocaleString()} rides and {g.approval}%
-                    approval.
-                  </p>
-                  <div className="cost-note">
-                    Three trainsets ·{" "}
-                    <Money
-                      amount={trainPrice * 3}
-                      items={["locomotive", "coachRail"]}
-                      caption="Fleet"
-                      detail="Three locomotives and 36 bi-level cars."
-                    />{" "}
-                    total. A simulated regional partner pays 80% of fleet and
-                    annual costs.
-                  </div>
-                  <div className="cost-note">
-                    Your share ·{" "}
-                    <Money
-                      caption="Rail capital"
-                      amount={railShare}
-                      items={["locomotive", "coachRail"]}
-                      detail="20% of three 12-car trainsets."
-                    />{" "}
-                    now and{" "}
-                    <Money
-                      caption="Annual rail operations"
-                      amount={Math.round(serviceCost(rail).total * 0.2)}
-                      items={["trainHour", "track"]}
-                      detail="20% after the regional match."
-                    />{" "}
-                    each year from year {g.year + 3}.
-                  </div>
-                  <p>
-                    Funding commits capital immediately. Open rail by year 10 to
-                    earn 22 points per year of service.
-                  </p>
-                  <button
-                    className="primary"
-                    disabled={!canBuildRail(g)}
-                    onClick={() => update(buildRail(g))}
-                  >
-                    Fund three-year rail project
-                  </button>
-                </>
-              )}
-            </>
-          )}
         </div>
-        {tab !== "build" && (
+        {!drawing && (
           <footer>
             {g.lines.length > 0 && (
               <>
                 <div className="fieldrow">
-                  <strong>
-                    {q.councilGrant ? "Upfront after grant" : "Upfront cost"}
-                  </strong>
+                  One-time purchases
                   <Money
                     amount={q.capital.total}
-                    caption="One-time purchases"
-                    items={[
-                      "coach",
-                      "double",
-                      ...(q.capital.upgrades
-                        ? ["terminal" as const, "priority" as const]
-                        : []),
-                    ]}
+                    caption="New buses and upgrades"
+                    items={["coach", "double", "priority", "terminal"]}
                     detail={
                       purchased.coach +
                       " coaches and " +
                       purchased.double +
-                      " double-deckers after reusing owned vehicles. Upgrades total " +
+                      " double-deckers, plus " +
                       currency(q.capital.upgrades) +
-                      "." +
-                      (q.councilGrant
-                        ? " Council covers " +
-                          currency(q.councilGrant) +
-                          " of the fleet cost."
-                        : "")
+                      " in upgrades."
                     }
                   />
                 </div>
                 <div
                   className={q.balance < 0 ? "fieldrow warning" : "fieldrow"}
                 >
-                  <span>
-                    {q.balance < 0
-                      ? "Yearly shortfall"
-                      : "Left after service / year"}
-                  </span>
+                  Forecast daily profit
                   <Money
                     amount={q.balance}
-                    caption="Forecast operating balance"
+                    caption="Daily profit"
                     detail={
-                      "Grant " +
-                      currency(g.operating) +
-                      " + regional match " +
-                      currency(q.railGrant) +
-                      " + fares " +
                       currency(q.revenue) +
-                      " − service " +
-                      currency(q.expenses)
+                      " in fares less " +
+                      currency(q.expenses) +
+                      " for service and rentals. Purchases and incidents are separate."
                     }
                   />
                 </div>
               </>
             )}
-            {over ? (
+            {over && (
               <p role="alert" className="warning">
-                Over capital budget. Reduce frequency or remove an upgrade.
+                Purchases exceed available cash. Increase minutes between
+                departures or remove upgrades.
               </p>
-            ) : (
-              q.balance < 0 && (
-                <p className="warning">
-                  Try fewer buses per hour to lower costs.
-                </p>
-              )
             )}
             <button
               className="primary wide"
@@ -598,7 +452,7 @@ export function Plan({ game: g, update }: GameProps) {
               onClick={() => update(begin(g))}
             >
               <Play size={15} fill="currentColor" />
-              Run weekday
+              Run day
             </button>
           </footer>
         )}

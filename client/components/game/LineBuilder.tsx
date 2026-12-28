@@ -1,56 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Landmark, Plus, X } from "lucide-react";
+import { ArrowUp, Plus, X } from "lucide-react";
 import type { GapEndpoint } from "@/lib/networkGaps";
-import { quote, type Career } from "@/lib/game/career";
-import { costs } from "@/lib/game/costs";
-import { annual, runningTime, type Service } from "@/lib/game/economy";
-import {
-  busiestStops,
-  busStops,
-  customLine,
-  hasFlow,
-  maxStops,
-} from "@/lib/game/lines";
+import { quote, maxRunMinutes, type Career } from "@/lib/game/career";
+import { placed } from "@/lib/game/places";
+import { Frequency } from "./Frequency";
+import { runningTime, type Service } from "@/lib/game/economy";
+import { busiestStops, customLine, hasFlow, maxStops } from "@/lib/game/lines";
 import { Money } from "./Money";
-
-export function CouncilRequest({
-  apply,
-  disabled,
-  draft,
-}: {
-  apply: () => void;
-  disabled?: boolean;
-  draft?: boolean;
-}) {
-  return (
-    <div className="request council">
-      <strong>
-        <Landmark size={17} aria-hidden /> Council grant
-      </strong>
-      <div className="cost-note">
-        Up to{" "}
-        <Money
-          amount={costs.coach.value}
-          caption="Council grant limit"
-          items={["coach"]}
-          detail="One application per year. The grant covers new buses for this line up to the price of one coach. Removing the line cancels the credit."
-        />{" "}
-        for new buses. Apply once per year.
-      </div>
-      <p>
-        Requires 50% approval, two new rides per service hour and a balanced
-        budget after funding.
-      </p>
-      <button className="primary wide" disabled={disabled} onClick={apply}>
-        Request council funding
-      </button>
-      {draft && <p>The line joins your plan even if council declines.</p>}
-    </div>
-  );
-}
 
 interface BuilderProps {
   game: Career;
+  train: boolean;
+  available: GapEndpoint[];
+  snap: boolean;
+  setSnap: (snap: boolean) => void;
+  drop: (lat: number, lon: number) => void;
+
   picks: GapEndpoint[];
   setPicks: (stops: GapEndpoint[]) => void;
   select: (stop: GapEndpoint) => void;
@@ -58,7 +23,7 @@ interface BuilderProps {
   legSeconds?: number[];
   path?: [number, number][];
   hasLine: (line: Service) => boolean;
-  add: (line: Service, submit?: boolean) => void;
+  add: (line: Service) => void;
   name: string;
   setName: (name: string) => void;
   headway: number;
@@ -67,6 +32,11 @@ interface BuilderProps {
 
 export function LineBuilder({
   game: g,
+  available,
+  train,
+  snap,
+  setSnap,
+  drop,
   picks,
   setPicks,
   select,
@@ -88,24 +58,30 @@ export function LineBuilder({
       ordered.current.scrollTop = ordered.current.scrollHeight;
   }, [picks.length]);
   const words = query.toLowerCase().trim().split(/\s+/);
-  const exact = busStops.find(
+  const exact = available.find(
     (stop) => stop.code.toLowerCase() === query.trim().toLowerCase(),
   );
   const results = query.trim()
-    ? (exact ? [exact] : busStops).filter((stop) => {
+    ? (exact ? [exact] : available).filter((stop) => {
         const text = (stop.name + " " + stop.code).toLowerCase();
-        return !picks.includes(stop) && words.every((w) => text.includes(w));
+        return (
+          !picks.some((s) => s.code === stop.code) &&
+          words.every((w) => text.includes(w))
+        );
       })
-    : busiestStops.filter((stop) => !picks.includes(stop));
-  const line = customLine(picks, legSeconds);
+    : (train ? available : busiestStops).filter(
+        (stop) => !picks.some((s) => s.code === stop.code),
+      );
+  const line = customLine(picks, legSeconds, train);
   const draft = line && {
     ...line,
-    path,
+    path: train ? undefined : path,
     name: name.trim() || line.name,
     headway,
     terminal: g.assets.terminals.includes(line.id),
     priority: g.assets.priority.includes(line.id),
   };
+  const reused = new Set(g.lines.flatMap((s) => s.stops.map((p) => p.code)));
   const duplicate = draft && hasLine(draft);
   const q =
     draft && !duplicate ? quote({ ...g, lines: [...g.lines, draft] }) : null;
@@ -122,6 +98,22 @@ export function LineBuilder({
   }
   return (
     <div className="builder">
+      <div className="tabs" role="group" aria-label="Map placement">
+        <button aria-pressed={!snap} onClick={() => setSnap(false)}>
+          Place anywhere
+        </button>
+        <button aria-pressed={snap} onClick={() => setSnap(true)}>
+          Use existing
+        </button>
+      </div>
+      <p>
+        {snap
+          ? "Tap a marker or search below."
+          : train
+            ? "Click the map to place stations. Track connects them in order."
+            : "Click the map to place bus stops. We’ll find roads between them."}{" "}
+        Pick 2–{maxStops}.
+      </p>
       <label>
         Line name
         <input
@@ -146,7 +138,23 @@ export function LineBuilder({
         {picks.map((stop, i) => (
           <li className="pick" key={stop.code}>
             <span className="stop-number">{i + 1}</span>
-            <span>{stop.name}</span>
+            {placed(stop) && !reused.has(stop.code) ? (
+              <input
+                type="text"
+                aria-label={(train ? "Station " : "Stop ") + (i + 1) + " name"}
+                maxLength={48}
+                value={stop.name}
+                onChange={(e) =>
+                  setPicks(
+                    picks.map((p, j) =>
+                      i === j ? { ...p, name: e.target.value } : p,
+                    ),
+                  )
+                }
+              />
+            ) : (
+              <span>{stop.name}</span>
+            )}
             {i > 0 && (
               <button
                 onClick={() => earlier(i)}
@@ -167,7 +175,7 @@ export function LineBuilder({
       {picks.length < maxStops && (
         <>
           <label className="search-stop">
-            Search GO bus stops
+            {train ? "Search stations" : "Search bus stops"}
             <input
               ref={input}
               type="search"
@@ -181,11 +189,48 @@ export function LineBuilder({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          {!query.trim() && !draft && (
-            <p>
-              Tap stops on the map or search {busStops.length} locations. Pick 2
-              to {maxStops} stops in order.
-            </p>
+          {!query.trim() && (
+            <details className="extras coordinates">
+              <summary>Place by coordinates</summary>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const data = new FormData(e.currentTarget);
+                  drop(Number(data.get("lat")), Number(data.get("lon")));
+                  e.currentTarget.reset();
+                }}
+              >
+                <div className="fieldrow">
+                  <label>
+                    Latitude
+                    <input
+                      name="lat"
+                      type="number"
+                      step="any"
+                      min={-85.0511}
+                      max={85.0511}
+                      required
+                      placeholder="43.65"
+                    />
+                  </label>
+                  <label>
+                    Longitude
+                    <input
+                      name="lon"
+                      type="number"
+                      step="any"
+                      min={-180}
+                      max={180}
+                      required
+                      placeholder="-79.38"
+                    />
+                  </label>
+                </div>
+                <button className="secondary wide" type="submit">
+                  {train ? "Place station" : "Place bus stop"}
+                </button>
+              </form>
+            </details>
           )}
           {(query.trim() || !draft) && (
             <div className="stop-results">
@@ -198,7 +243,9 @@ export function LineBuilder({
                     : "No matching stops left. Try another name or code."}
                 </p>
               ) : (
-                <div className="eyebrow">Busy GO stops</div>
+                <div className="eyebrow">
+                  {train ? "Existing stations" : "Busy GO stops"}
+                </div>
               )}
               {results.slice(0, 6).map((stop) => (
                 <button
@@ -208,15 +255,18 @@ export function LineBuilder({
                 >
                   <Plus size={16} aria-hidden />
                   <span>{stop.name}</span>
-                  <small>{stop.code}</small>
+                  <small>{placed(stop) ? "Yours" : stop.code}</small>
                 </button>
               ))}
             </div>
           )}
         </>
       )}
-      {!draft && (
-        <p>Start with your own budget or ask council to help buy a bus.</p>
+      {picks.some((s) => !s.name.trim()) && (
+        <p role="status">Give each location a name.</p>
+      )}
+      {picks.length > 1 && !line && picks.every((s) => s.name.trim()) && (
+        <p role="status">Choose distinct locations at least a metre apart.</p>
       )}
       {duplicate && (
         <p role="status" className="warning">
@@ -226,99 +276,76 @@ export function LineBuilder({
       )}
       {draft && q && row && (
         <>
-          <div className="fieldrow">
-            <label htmlFor="line-frequency">Frequency</label>
-            <select
-              id="line-frequency"
-              value={headway}
-              onChange={(e) => setHeadway(Number(e.target.value))}
-            >
-              {[60, 30, 15].map((n) => (
-                <option key={n} value={n}>
-                  Every {n} min
-                </option>
-              ))}
-            </select>
-          </div>
+          <Frequency value={headway} change={setHeadway} />
           <p role="status">
-            {pending
-              ? "Finding a road route…"
-              : path
-                ? "Road route ready"
-                : "Road routing unavailable. Stops will be linked directly."}
+            {train
+              ? "Direct track · rented trains · 2,400 riders per set"
+              : pending
+                ? "Finding a road route…"
+                : path
+                  ? "Road route ready"
+                  : "Road routing unavailable. Stops will be linked directly."}
           </p>
           <div className="line-forecast">
-            <div className="eyebrow">Line forecast</div>
             <strong>
-              {runningTime(draft)} min each way · {row.fleet.total} coaches
+              {runningTime(draft)} min each way · {row.fleet.total}{" "}
+              {train ? "trainsets" : "coaches"}
             </strong>
             <div className="fieldrow">
-              New rides / year <b>{annual(row.net).toLocaleString()}</b>
-            </div>
-            <div className="fieldrow">
-              Service / year{" "}
-              <Money
-                amount={row.service.total}
-                caption="Annual operations"
-                items={["busHour"]}
-                detail={
-                  row.service.hours.toFixed(1) + " service hours × hourly cost."
-                }
-              />
+              Estimated rides today <b>{row.gross.toLocaleString()}</b>
             </div>
             <p>
-              {hasFlow(picks)
+              {!train && hasFlow(picks) && !picks.some(placed)
                 ? "Based on regional commuting flows."
-                : "Estimated from nearby residents and stop activity."}{" "}
-              {(annual(row.net) / row.service.hours).toFixed(1)} new rides per
-              service hour.
+                : "Estimated using nearby residents and an assumed trip rate."}
             </p>
-            <div className="eyebrow">Whole plan before applying</div>
+            <div className="eyebrow">Network with this line</div>
             <div className="fieldrow">
-              Capital needed{" "}
+              One-time purchases{" "}
               <Money
                 amount={q.capital.total}
-                caption="Planned capital"
-                items={["coach", "double"]}
-                detail="All new vehicles and upgrades, after using owned vehicles and any existing council credit."
+                caption="Purchases"
+                items={["coach", "double", "priority", "terminal"]}
+                detail="Buses and upgrades stay with you. Rent trains by the day."
               />
             </div>
-            <div className="fieldrow">
-              Operating balance{" "}
+            {!!q.capital.rental && (
+              <div className="fieldrow">
+                Train rental / day{" "}
+                <Money
+                  amount={q.capital.rental}
+                  caption="Train rental"
+                  items={["locomotive", "coachRail"]}
+                  detail="Game estimate. One locomotive and 12 cars spread over 30 years for each rented set."
+                />
+              </div>
+            )}
+            <div className={q.balance < 0 ? "fieldrow warning" : "fieldrow"}>
+              Forecast daily profit{" "}
               <Money
                 amount={q.balance}
-                caption="Planned balance"
-                detail="Grants and fares less annual service for the full network."
+                caption="Daily profit"
+                detail="Fares less service and rentals, before any incident response."
               />
             </div>
             {q.capital.total > g.capital && (
               <p className="warning">
-                Over budget before funding. Reduce costs or secure a grant
-                before running.
+                Purchases exceed cash. Try more minutes between departures.
+              </p>
+            )}
+            {draft.minutes > maxRunMinutes && (
+              <p className="warning">
+                Split this route into trips under 12 hours each way.
               </p>
             )}
           </div>
           <button
-            className="secondary wide"
-            disabled={pending}
+            className="primary wide"
+            disabled={pending || draft.minutes > maxRunMinutes}
             onClick={() => add(draft)}
           >
             Add to plan
           </button>
-          {g.council ? (
-            <p>
-              Year {g.year} application used for {g.council.name}. You can apply
-              again next year.
-            </p>
-          ) : g.lastHeadways[draft.id] ? (
-            <p>Council supports new lines only.</p>
-          ) : (
-            <CouncilRequest
-              draft
-              disabled={pending}
-              apply={() => add(draft, true)}
-            />
-          )}
         </>
       )}
     </div>

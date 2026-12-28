@@ -10,6 +10,7 @@ import {
   type StartingNetwork,
   type Difficulty,
 } from "@/lib/game/career";
+import { dateLabel } from "@/lib/game/calendar";
 import { readCareer, saveKey } from "@/lib/game/save";
 import { Plan } from "./Plan";
 import { RunDay } from "./RunDay";
@@ -80,25 +81,16 @@ export default function CareerGame() {
         {g && (
           <div className="metrics">
             <div>
-              <small>Year</small>
-              <strong>
-                {g.year} · {2025 + g.year}
-              </strong>
+              <small>Day {g.day}</small>
+              <strong>{dateLabel(g.day)}</strong>
             </div>
             <div>
-              <small>Annual funds</small>
-              <Money
-                amount={g.operating}
-                caption="Operating grant"
-                detail="Annual funding before fares. Pays for service and response crews."
-              />
-            </div>
-            <div>
-              <small>Capital</small>
+              <small>Cash</small>
               <Money
                 amount={g.capital}
-                caption="Capital available"
-                detail="Carryover plus annual allocation for vehicles and construction."
+                caption="Available cash"
+                full
+                detail="Starting cash plus daily profits, less losses and purchases. Select Budget to see your forecast."
               />
             </div>
             <div>
@@ -134,18 +126,16 @@ export default function CareerGame() {
         </div>
       )}
       <div ref={board} className={g ? "board" : "board intro"}>
-        <CareerMap network={g?.network ?? network}>
+        <CareerMap serviceDay={g?.day ?? 1} network={g?.network ?? network}>
           {!g ? (
             <>
               <Network lines={[]} />
               <section className="welcome">
-                <div className="eyebrow">
-                  Greater Toronto & Hamilton · 01—10
-                </div>
+                <div className="eyebrow">Greater Toronto & Hamilton</div>
                 <h1>Career mode</h1>
                 <p>
-                  Build bus lines, carry more riders and grow your network over
-                  ten years.
+                  Place stops and stations anywhere. Run buses and trains, then
+                  reinvest your daily profits.
                 </p>
                 <fieldset>
                   <legend>Starting network</legend>
@@ -170,7 +160,7 @@ export default function CareerGame() {
                   </p>
                 </fieldset>
                 <fieldset>
-                  <legend>Funding</legend>
+                  <legend>Starting cash</legend>
                   <div className="tabs">
                     {(["Realistic", "Relaxed"] as const).map((mode) => (
                       <button
@@ -184,8 +174,8 @@ export default function CareerGame() {
                   </div>
                   <p>
                     {difficulty === "Relaxed"
-                      ? "50% more money for vehicles and service."
-                      : "Standard funding and real-world cost estimates."}
+                      ? "$17,625,000 to start · 50% more cash."
+                      : "$11,750,000 to start · Real-world cost estimates."}
                   </p>
                 </fieldset>
                 {confirm && (
@@ -210,7 +200,7 @@ export default function CareerGame() {
                   }}
                 >
                   Continue
-                  {save ? " · Year " + save.year + " · " + save.phase : ""}
+                  {save ? " · Day " + save.day + " · " + save.phase : ""}
                 </button>
                 <details
                   open={help}
@@ -218,12 +208,11 @@ export default function CareerGame() {
                 >
                   <summary>How to play</summary>
                   <p>
-                    Create your own bus line or pick a suggestion. Once a year
-                    you can ask council to help fund a new line you designed.
-                    Check both budgets. Vehicles and upgrades stay with you. Tap
-                    any amount for its source. Respond to weekday incidents or
-                    skip to results. Three consecutive operating deficits close
-                    the office. Earn a grade after year ten, then keep playing.
+                    Choose Bus or Train and tap the map in order. Set minutes
+                    between departures, then add the line. Buy buses once and
+                    rent trains by the day. Check Budget to change fares. Run a
+                    day or skip to its results. Keep cash above zero to expand.
+                    Get a grade after ten years and keep playing.{" "}
                   </p>
                 </details>
                 <p className="fine">

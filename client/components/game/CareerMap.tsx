@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { Map as StreetMap, Marker, Popup } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { dayType } from "@/lib/game/calendar";
 import type { StartingNetwork } from "@/lib/game/career";
 import type { Weekday } from "@/lib/game/weekday";
 import { installLayers, showExisting } from "./mapLayers";
@@ -24,21 +25,27 @@ export const useWeekday = () => useContext(Timetable);
 export function CareerMap({
   children,
   network,
+  serviceDay,
 }: {
   children: ReactNode;
   network: StartingNetwork;
+  serviceDay: number;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [surface, setSurface] = useState<Surface | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
-  const [day, setDay] = useState<Weekday | null>(null);
+  const kind = dayType(serviceDay);
+  const [days, setDays] = useState<
+    Partial<Record<ReturnType<typeof dayType>, Weekday>>
+  >({});
+  const day = days[kind] ?? null;
   const [missing, setMissing] = useState(false);
   const timetable = network === "go" ? day : null;
   useEffect(() => {
     if (network !== "go" || day) return;
     const controller = new AbortController();
-    fetch("/gotransit/derived/career_weekday.json", {
+    fetch("/gotransit/derived/career_" + kind + ".json", {
       signal: controller.signal,
     })
       .then((r) => r.json())
@@ -46,7 +53,7 @@ export function CareerMap({
         if (!Array.isArray(data.trips) || !data.lines)
           throw Error("Invalid timetable");
         if (!controller.signal.aborted) {
-          setDay(data);
+          setDays((prev) => ({ ...prev, [kind]: data }));
           setMissing(false);
         }
       })
@@ -54,7 +61,7 @@ export function CareerMap({
         if (!controller.signal.aborted) setMissing(true);
       });
     return () => controller.abort();
-  }, [network, day]);
+  }, [network, day, kind]);
   useEffect(() => {
     if (surface) showExisting(surface.map, timetable);
   }, [surface, timetable]);
@@ -166,7 +173,7 @@ export function CareerMap({
         role="region"
       >
         <div className="street-map" ref={container} />
-        {surface && network === "go" && missing && (
+        {surface && network === "go" && !day && missing && (
           <p className="map-note" role="status">
             GO timetable unavailable. Your own lines still work.
           </p>
