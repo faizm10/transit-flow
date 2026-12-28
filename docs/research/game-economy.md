@@ -94,4 +94,4 @@ Run `npm run balance -- 8` in `client/` for eight paired Expand GO seeds per str
 | One high-demand hourly line, no intervention | 8 / 0 | 8 / 0 |
 | Balanced, keep $1.5M and pay for interventions | 8 / 1 | 8 / 8 |
 
-Expansion reviews occur every 90 days. First place compares unrounded scores of surviving offices. No strategy earned an A in this sample. These results cover the suggested bus services only. Custom urban rail can reach much larger catchments, and the model omits construction costs.
+Expansion reviews occur every 90 days. First place compares unrounded scores of surviving offices. No strategy earned an A in this sample. These results cover the suggested bus services only. Custom urban rail can reach much larger catchments, but new stations and track must be paid for first.
