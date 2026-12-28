@@ -89,7 +89,7 @@ export function CareerMap({
       const style = () =>
         dark
           ? "mapbox://styles/mapbox/dark-v11"
-          : "mapbox://styles/mapbox/outdoors-v12";
+          : "mapbox://styles/mapbox/light-v11";
       const instance = new gl.Map({
         container: element!,
         accessToken: token,
@@ -124,6 +124,8 @@ export function CareerMap({
       instance.on("style.load", () => {
         if (disposed) return;
         styleReady = true;
+        if (!dark && instance.getLayer("water"))
+          instance.setPaintProperty("water", "fill-color", "#a7c7ca");
         installLayers(instance, dark);
         window.clearTimeout(timeout);
         setFailed(false);

@@ -6,7 +6,7 @@ import { Scan } from "lucide-react";
 import { busStops, geometry, opportunities } from "@/lib/game/lines";
 import type { Service } from "@/lib/game/economy";
 import type { GapEndpoint } from "@/lib/networkGaps";
-import { zoneText, type Zone } from "@/lib/game/need";
+import { zoneText, type Metric, type Zone } from "@/lib/game/need";
 import { coordinate, showRoutes, showNeed } from "./mapLayers";
 import { useStreetMap } from "./CareerMap";
 
@@ -14,6 +14,7 @@ interface NetworkProps {
   lines: Service[];
   preview?: Service;
   zones?: Zone[];
+  metric?: Metric;
   drawing?: boolean;
   picks?: GapEndpoint[];
   onStop?: (stop: GapEndpoint) => void;
@@ -30,6 +31,7 @@ export default function Network({
   lines,
   preview,
   zones,
+  metric = "Off",
   drawing = false,
   picks = noPicks,
   onStop,
@@ -112,8 +114,8 @@ export default function Network({
   }, [surface, drawing]);
 
   useEffect(() => {
-    if (surface) showNeed(surface.map, zones ?? []);
-  }, [surface, zones]);
+    if (surface) showNeed(surface.map, zones ?? [], metric);
+  }, [surface, zones, metric]);
 
   useEffect(() => {
     if (!surface || (!drawing && !zones) || !onStop) return;

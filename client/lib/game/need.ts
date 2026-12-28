@@ -9,6 +9,7 @@ const people: Record<string, number> = population;
 const visits = new Map(locations.map((stop) => [stop.code, stop.calls]));
 export const residents = (code: string) => people[code] ?? 0;
 export const weekdayCalls = (code: string) => visits.get(code) ?? 0;
+export type Metric = "Off" | "Need" | "Homes" | "Service";
 export interface Zone {
   stop: GapEndpoint;
   population: number;
@@ -27,7 +28,7 @@ export function needZones(network: StartingNetwork, lines: Service[]): Zone[] {
   const zones: Zone[] = [];
   for (const stop of busStops) {
     const population = residents(stop.code);
-    if (!population) continue;
+
     let calls = network === "go" ? weekdayCalls(stop.code) : 0;
     for (const line of lines) {
       if (line.stops.some((s) => nearby(s, stop)))
@@ -38,6 +39,18 @@ export function needZones(network: StartingNetwork, lines: Service[]): Zone[] {
     zones.push({ stop, population, calls, score, level });
   }
   return zones.sort((a, b) => b.score - a.score);
+}
+
+export function displayZones(zones: Zone[], metric: Metric) {
+  if (metric === "Off") return [];
+  if (metric === "Need") return zones.filter((z) => z.score >= 1000);
+  return zones
+    .map((zone) => ({
+      ...zone,
+      score: metric === "Homes" ? zone.population : zone.calls * 90,
+    }))
+    .filter((z) => z.score > 0)
+    .sort((a, b) => b.score - a.score);
 }
 
 export function zoneText(zone: Zone) {

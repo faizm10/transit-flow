@@ -86,7 +86,7 @@ export default function CareerGame() {
               </strong>
             </div>
             <div>
-              <small>Yearly funds</small>
+              <small>Annual funds</small>
               <Money
                 amount={g.operating}
                 caption="Operating grant"
@@ -94,7 +94,7 @@ export default function CareerGame() {
               />
             </div>
             <div>
-              <small>For vehicles</small>
+              <small>Capital</small>
               <Money
                 amount={g.capital}
                 caption="Capital available"
@@ -105,9 +105,17 @@ export default function CareerGame() {
               <small>New rides</small>
               <strong>{totalRiders(g).toLocaleString()}</strong>
             </div>
-            <div>
+            <div className="approval">
               <small>Approval</small>
-              <strong>{g.approval}%</strong>
+              <strong>
+                <meter
+                  aria-label="Public approval"
+                  min={0}
+                  max={100}
+                  value={g.approval}
+                />
+                {g.approval}%
+              </strong>
             </div>
           </div>
         )}

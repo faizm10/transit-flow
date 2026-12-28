@@ -26,7 +26,7 @@
   font-size: 14px;
 }
 .game h1 {
-  font-size: clamp(30px, 3.4vw, 44px);
+  font-size: 24px;
   line-height: 1.05;
   letter-spacing: -0.045em;
   font-weight: 600;
@@ -63,7 +63,7 @@
   justify-content: space-between;
 }
 .game .mast {
-  padding: 10px clamp(14px, 2.5vw, 36px);
+  padding: 4px 16px;
   border-bottom: var(--edge);
   z-index: 4;
   background: var(--landing-bg);
@@ -79,11 +79,11 @@
   width: 30px;
   height: 30px;
   padding: 5px;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 .game .metrics {
   flex: 1;
-  max-width: 780px;
+  max-width: 1100px;
   justify-content: space-evenly;
   font-variant-numeric: tabular-nums;
 }
@@ -102,7 +102,7 @@
 }
 .game .metrics strong,
 .game .metrics .amount {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
 }
 .game .amount {
@@ -116,13 +116,13 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(380px, 34vw, 500px);
+  grid-template-columns: clamp(354px, 27vw, 440px) minmax(0, 1fr);
   position: relative;
 }
 .game .network,
 .game .sky {
   position: relative;
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1;
   min-height: 0;
   overflow: hidden;
@@ -146,16 +146,17 @@
   text-align: center;
 }
 .game .fit-routes {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1;
   align-self: start;
-  justify-self: start;
+  justify-self: end;
+  transform: translateY(68px);
   margin: 10px;
   background: var(--landing-bg);
   color: var(--landing-ink);
   padding: 9px;
   z-index: 3;
-  border-radius: 6px;
+  border-radius: 3px;
   box-shadow:
     0 0 0 2px #0001,
     0 2px 6px #0002;
@@ -198,7 +199,7 @@
   bottom: 100%;
   white-space: nowrap;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--landing-ink);
   color: var(--landing-bg);
   pointer-events: none;
@@ -220,21 +221,23 @@
   z-index: 3;
 }
 .game .desk {
-  grid-column: 2;
+  grid-column: 1;
+  border-left: none;
+  border-right: var(--edge);
   grid-row: 1;
 }
 .game .scroll,
 .game .welcome {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: clamp(18px, 2.2vw, 32px);
+  padding: 16px;
   scrollbar-width: thin;
 }
 .game .scroll {
   flex: 1;
 }
 .game .desk footer {
-  padding: 14px clamp(18px, 2.2vw, 32px);
+  padding: 10px 16px;
   border-top: var(--edge);
   background: var(--landing-bg);
   font-size: 14px;
@@ -249,7 +252,7 @@
   margin-top: 8px;
 }
 .game .intro {
-  grid-template-columns: clamp(400px, 39vw, 610px) 1fr;
+  grid-template-columns: clamp(390px, 32vw, 520px) 1fr;
 }
 .game .intro .network,
 .game .intro .fit-routes {
@@ -260,11 +263,11 @@
   grid-row: 1;
   border-left: none;
   border-right: var(--edge);
-  padding: clamp(28px, 5vw, 80px);
+  padding: clamp(22px, 3vw, 48px);
   justify-content: safe center;
 }
 .game .welcome h1 {
-  font-size: clamp(43px, 4.5vw, 68px);
+  font-size: clamp(40px, 3.5vw, 58px);
   font-weight: 550;
   line-height: 1;
   margin: 17px 0;
@@ -292,7 +295,7 @@
 .game .tabs button {
   font-weight: 600;
   font-size: 15px;
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 10px 14px;
 }
 .game .primary,
@@ -305,7 +308,7 @@
 }
 .game .primary:hover,
 .game .add:hover:not(:disabled) {
-  background: #09603f;
+  background: var(--landing-accent);
   color: white;
 }
 .game .secondary {
@@ -320,7 +323,7 @@
   justify-content: stretch;
   gap: 2px;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--landing-wash);
   margin: 9px 0 16px;
 }
@@ -330,11 +333,6 @@
   font-size: 14px;
   white-space: nowrap;
 }
-.game .tabs .create-line {
-  flex: 1.25;
-  color: var(--landing-accent);
-}
-.game .tabs .create-line[aria-pressed="true"],
 .game .council .primary {
   background: var(--landing-accent);
   color: var(--landing-bg);
@@ -437,18 +435,34 @@
   white-space: nowrap;
   font-size: 14px;
 }
+.game .line > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.game .line > summary::after {
+  content: "+";
+  margin-left: auto;
+}
+.game .line[open] > summary::after {
+  content: "−";
+}
 .game .line i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
-  margin: 0 7px;
+  color: white;
+  font-size: 12px;
+  font-style: normal;
 }
 .game .request,
 .game .warning {
   margin: 14px 0;
   background: var(--landing-wash);
-  border-radius: 10px;
+  border-radius: 4px;
   padding: 12px;
   color: var(--landing-ink);
 }
@@ -474,7 +488,7 @@
   display: block;
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   padding: 7px;
-  border-radius: 6px;
+  border-radius: 3px;
   max-width: 100%;
   background: var(--landing-bg);
   margin: 5px 0 8px;
@@ -557,6 +571,9 @@
     grid-template-rows: clamp(125px, 29dvh, 300px) minmax(0, 1fr);
   }
   .game .network,
+  .game .sky,
+  .game .map-tools,
+  .game .fit-routes,
   .game .intro .network,
   .game .intro .fit-routes {
     grid-column: 1;
@@ -677,35 +694,6 @@
   background: var(--landing-bg);
   padding: 6px 10px;
 }
-.game .need-key {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: start;
-  justify-self: start;
-  margin: 10px 0 0 56px;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  background: var(--landing-bg);
-  box-shadow: 0 1px 6px #0003;
-  border-radius: 8px;
-  font-size: 13px;
-}
-.game .need-key button {
-  min-height: 36px;
-  padding: 6px 10px;
-  font-weight: 650;
-}
-.game .need-key button[aria-pressed="true"] span {
-  color: var(--landing-accent);
-}
-.game .need-key div {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 10px 0 3px;
-  font-size: 12px;
-}
 .game .level {
   flex-shrink: 0;
   display: inline-block;
@@ -724,7 +712,7 @@
 }
 .game .need-guide {
   padding: 2px 12px;
-  border-radius: 8px;
+  border-radius: 4px;
   background: var(--landing-wash);
   margin: 0 0 12px;
 }
@@ -780,29 +768,295 @@
   overflow-y: auto;
   padding: 0 5px;
 }
-@media (max-width: 440px) {
-  .game .need-key {
-    font-size: 12px;
-  }
-  .game .need-key div {
-    font-size: 11px;
-    padding: 0 7px 0 0;
-    gap: 3px;
-  }
-  .game .need-key button {
-    padding: 6px;
-  }
-  .game .need-key .level {
-    width: 8px;
-    height: 8px;
+
+.game.marketing-shell {
+  --landing-bg: #faf7f0;
+  --landing-ink: #38332f;
+  --landing-wash: #f0ebe3;
+  --landing-border: #d9d2c9;
+  --landing-accent: #9b3450;
+  --selection: #f8e2e4;
+  --plot: #ce506e;
+  border-top: 4px solid #364159;
+  color: var(--landing-ink);
+  background: var(--landing-bg);
+}
+.dark .game.marketing-shell {
+  --landing-bg: #212631;
+  --landing-ink: #faf3e7;
+  --landing-wash: #2e3441;
+  --landing-border: #494c58;
+  --landing-accent: #ff9eb6;
+  --selection: #51333f;
+  --plot: #ff90ac;
+  border-color: var(--plot);
+}
+.game .desk-title,
+.game .office-tools,
+.game .ledger > div,
+.game .fare-choices,
+.game .tool-strip,
+.game .tool-strip > *,
+.game .map-caption,
+.game .add,
+.game .approval strong {
+  display: flex;
+  align-items: center;
+}
+.game .approval strong {
+  gap: 8px;
+}
+.game .approval meter {
+  height: 17px;
+  width: clamp(80px, 15vw, 290px);
+}
+.game meter::-webkit-meter-bar {
+  background: var(--landing-border);
+  border: none;
+  border-radius: 0;
+}
+.game meter::-webkit-meter-optimum-value {
+  background: #329375;
+}
+.game .desk-title {
+  justify-content: space-between;
+  margin: 6px 0 12px;
+}
+.game .desk-title h1 {
+  margin: 0;
+}
+.game .desk-title .add {
+  gap: 5px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.game .office-tools {
+  background: var(--landing-wash);
+  border-bottom: var(--edge);
+}
+.game .office-tools button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 9px 1px 7px;
+  gap: 3px;
+  border-right: var(--edge);
+  font-size: 12px;
+  color: var(--secondary);
+  font-weight: 550;
+}
+.game .office-tools button:last-child {
+  border: none;
+}
+.game .office-tools button[aria-pressed="true"] {
+  background: var(--landing-bg);
+  box-shadow: inset 0 3px var(--plot);
+  color: var(--landing-accent);
+}
+.game .office-tools button:hover,
+.game .tool-strip button:hover,
+.game .fare-choices button:hover,
+.game .need-guide button:hover,
+.game .add:hover:not(:disabled) {
+  color: var(--landing-accent);
+  background: var(--selection);
+}
+.game .office-tools button:focus-visible,
+.game .tool-strip button:focus-visible {
+  outline-offset: -3px;
+}
+.game .ledger > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  min-height: 32px;
+  gap: 4px;
+  font-size: 14px;
+  text-align: left;
+}
+.game .ledger > div > :not(:first-child),
+.game .ledger > div > span {
+  text-align: right;
+}
+.game .ledger > div > button {
+  justify-self: end;
+}
+.game .ledger > div:first-child {
+  color: var(--secondary);
+  font-size: 12px;
+  border-bottom: var(--edge);
+}
+.game .ledger .net {
+  border-top: var(--edge);
+}
+.game .fare-chart {
+  width: 100%;
+  margin: 8px 0;
+}
+.game .fare-choices {
+  border: var(--edge);
+}
+.game .fare-choices button {
+  flex: 1;
+  border-right: var(--edge);
+  padding: 7px 0;
+  font-weight: 600;
+}
+.game .fare-choices small {
+  display: block;
+  font-size: 11px;
+  color: var(--secondary);
+  font-weight: 400;
+}
+.game .history {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.game .history :is(th, td) {
+  border-bottom: var(--edge);
+  padding: 8px 0;
+  text-align: right;
+}
+.game .history :is(th, td):first-child {
+  text-align: left;
+}
+.game .map-tools {
+  grid-row: 1;
+  align-self: start;
+  justify-self: start;
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin: 11px;
+  z-index: 3;
+  font-size: 13px;
+}
+@media (min-width: 801px) {
+  .game .map-tools {
+    grid-column: 2;
   }
 }
-@media (max-width: 360px) {
-  .game .need-key {
-    flex-direction: column;
-    align-items: flex-start;
+.game .tool-strip,
+.game .map-caption {
+  background: var(--landing-bg);
+  border: var(--edge);
+  box-shadow: 0 2px 6px #30233a12;
+  border-radius: 3px;
+}
+.game .tool-strip > * {
+  padding: 5px 10px;
+  border-right: var(--edge);
+  gap: 5px;
+  min-height: 32px;
+  font-weight: 500;
+}
+.game .tool-strip > *:last-child,
+.game .fare-choices button:last-child {
+  border-right: none;
+}
+.game .tool-strip [aria-pressed="true"],
+.game .fare-choices [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--plot);
+  color: var(--landing-accent);
+  background: var(--selection);
+}
+.game .map-caption {
+  padding: 5px 9px;
+  gap: 6px;
+  font-size: 12px;
+}
+.game .level.Need,
+.game .level.High {
+  background: #ed795b;
+}
+.game .level.Homes {
+  background: #9261af;
+}
+.game .level.Service {
+  background: #336daa;
+}
+.game .fit-routes {
+  padding: 6px;
+  margin: 10px;
+  box-shadow: 0 0 0 2px #0001;
+}
+.game .mapboxgl-ctrl-group {
+  background: var(--landing-bg);
+  border-radius: 3px;
+}
+.game .primary:hover {
+  background: var(--landing-accent);
+  color: var(--landing-bg);
+}
+.game .scroll .opportunity {
+  padding: 9px 0;
+}
+.game .scroll .opportunity p,
+.game .tutorial p,
+.game .request,
+.game .cost-note {
+  font-size: 13px;
+}
+.game .routeName {
+  font-size: 15px;
+}
+.game .line {
+  padding: 5px 0;
+}
+.game .line select {
+  font-size: 14px;
+}
+.game .add {
+  font-size: 14px;
+}
+.game .extras > summary:hover,
+.game .plain:hover {
+  color: var(--landing-accent);
+}
+@media (max-width: 800px) {
+  .game .approval meter {
+    display: none;
   }
-  .game .need-key div {
-    padding: 0 8px 6px;
+  .game .map-tools {
+    margin: 7px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .game .tool-strip > * {
+    min-height: 30px;
+    padding: 4px 7px;
+  }
+  .game .map-caption {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  .game .office-tools button {
+    padding: 7px 0 5px;
+    font-size: 11px;
+  }
+  .game .office-tools svg {
+    width: 16px;
+    height: 16px;
+  }
+  .game .desk .scroll {
+    padding: 12px 14px;
+  }
+  .game .desk-title h1 {
+    font-size: 22px;
+  }
+  .game .desk .eyebrow {
+    font-size: 10px;
+  }
+  .game .desk-title {
+    margin: 4px 0 10px;
+  }
+  .game .tabs button {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 800px) and (max-height: 600px) {
+  .game .map-caption,
+  .game .fit-routes {
+    display: none;
   }
 }

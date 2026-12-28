@@ -1,4 +1,4 @@
-import type { Zone } from "@/lib/game/need";
+import type { Metric, Zone } from "@/lib/game/need";
 import type { Map as StreetMap, GeoJSONSource } from "mapbox-gl";
 import type { LiveVehicle } from "@/lib/operations";
 import type { Weekday, ScheduledVehicle } from "@/lib/game/weekday";
@@ -51,7 +51,7 @@ export function installLayers(map: StreetMap, dark: boolean) {
     id: "need-areas",
     type: "circle",
     source: "need",
-    filter: [">=", ["get", "score"], 1000],
+
     paint: {
       "circle-radius": [
         "interpolate",
@@ -65,10 +65,10 @@ export function installLayers(map: StreetMap, dark: boolean) {
         ["*", 7, ["get", "size"]],
       ],
       "circle-color": ["get", "color"],
-      "circle-opacity": 0.32,
-      "circle-stroke-width": 1.5,
+      "circle-opacity": 0.61,
+      "circle-stroke-width": 0.5,
       "circle-stroke-color": ["get", "color"],
-      "circle-stroke-opacity": 0.8,
+      "circle-stroke-opacity": 0.35,
     },
   });
   map.addLayer({
@@ -296,7 +296,7 @@ export function showVehicles(
   map.getSource<GeoJSONSource>("vehicles")?.setData(data);
 }
 
-export function showNeed(map: StreetMap, zones: Zone[]) {
+export function showNeed(map: StreetMap, zones: Zone[], metric: Metric) {
   map.getSource<GeoJSONSource>("need")?.setData({
     type: "FeatureCollection",
     features: [...zones].reverse().map(({ stop, score, level }) => ({
@@ -305,13 +305,13 @@ export function showNeed(map: StreetMap, zones: Zone[]) {
       properties: {
         code: stop.code,
         score,
-        size: Math.min(9, Math.sqrt(score) / 14 + 1.5),
+        size: Math.min(10, Math.sqrt(score) / 19 + 1),
         color:
-          level === "High"
-            ? "#d52d54"
-            : level === "Medium"
-              ? "#ea8513"
-              : "#d7aa11",
+          metric === "Service"
+            ? "#336daa"
+            : metric === "Homes"
+              ? "#9261af"
+              : "#ed795b",
       },
     })),
   });

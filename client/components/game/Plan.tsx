@@ -1,6 +1,8 @@
 "use client";
 import { useMemo, useState, useRef, useEffect } from "react";
-import { Button } from "@astryxdesign/core/Button";
+import { Play, Plus } from "lucide-react";
+import { Budget, Tools, Stats, type Tool } from "./Office";
+import MapTools from "./MapTools";
 import {
   begin,
   buildRail,
@@ -31,7 +33,7 @@ import { costs } from "@/lib/game/costs";
 import type { GapEndpoint } from "@/lib/networkGaps";
 import data from "../../public/gotransit/derived/network_gaps.json";
 import { CouncilRequest, LineBuilder } from "./LineBuilder";
-import { needZones } from "@/lib/game/need";
+import { displayZones, needZones, type Metric } from "@/lib/game/need";
 import { NeedGuide } from "./NeedGuide";
 import { Tutorial } from "./Tutorial";
 import Network from "./Network";
@@ -39,13 +41,13 @@ import { useDraftPath } from "./useDraftPath";
 import { Money, currency } from "./Money";
 export type GameProps = { game: Career; update: (g: Career) => void };
 export function Plan({ game: g, update }: GameProps) {
-  const [tab, setTab] = useState<"routes" | "build" | "rail">("routes");
-  const [showNeed, setShowNeed] = useState(!g.lines.length);
+  const [tab, setTab] = useState<Tool>("routes");
+  const [metric, setMetric] = useState<Metric>(g.lines.length ? "Off" : "Need");
   const zones = useMemo(
     () => needZones(g.network, g.lines),
     [g.network, g.lines],
   );
-  const needVisible = showNeed && tab !== "rail";
+  const layer = useMemo(() => displayZones(zones, metric), [zones, metric]);
   const [picks, setPicks] = useState<GapEndpoint[]>([]);
   const [name, setName] = useState("");
   const [headway, setHeadway] = useState(60);
@@ -101,7 +103,7 @@ export function Plan({ game: g, update }: GameProps) {
     setName("");
     setHeadway(60);
     added.current = true;
-    setShowNeed(false);
+    setMetric("Off");
     setTab("routes");
     setOpen(s.id);
     setPicks([]);
@@ -114,40 +116,53 @@ export function Plan({ game: g, update }: GameProps) {
     <>
       <Network
         lines={g.lines}
-        preview={tab === "rail" ? rail : tab === "build" ? undefined : active}
+        preview={tab === "rail" ? rail : tab === "routes" ? active : undefined}
         drawing={tab === "build"}
         picks={tab === "build" ? picks : []}
-        zones={needVisible ? zones : undefined}
-        onStop={tab === "build" ? select : needVisible ? chooseZone : undefined}
+        zones={metric === "Off" ? undefined : layer}
+        metric={metric}
+        onStop={
+          tab === "build" ? select : metric !== "Off" ? chooseZone : undefined
+        }
         path={path}
       />
-      {tab !== "rail" && (
-        <div className="need-key">
-          <button
-            aria-pressed={showNeed}
-            onClick={() => setShowNeed(!showNeed)}
-          >
-            <span aria-hidden>{showNeed ? "✓" : "+"}</span> Transit need
-          </button>
-          {showNeed && (
-            <div>
-              <i className="level Lower" />
-              Low
-              <i className="level Medium" />
-              Med
-              <i className="level High" />
-              High
-            </div>
-          )}
-        </div>
-      )}
+      <MapTools
+        metric={metric}
+        setMetric={setMetric}
+        existing={g.network === "go"}
+      />
       <section className="desk">
+        <Tools
+          tab={tab}
+          select={(t) => {
+            setPreview(undefined);
+            setTab(t);
+          }}
+        />
         <div className="scroll" ref={panel}>
           <div className="eyebrow">
             Year {g.year} / Plan ·{" "}
             {g.network === "go" ? "Expand GO" : "From scratch"}
           </div>
-          <h1>{tab === "build" ? "Create a line" : "Plan your service"}</h1>
+          <div className="desk-title">
+            <h1>
+              {
+                {
+                  routes: "My lines",
+                  build: "Create a line",
+                  rail: "Rail project",
+                  budget: "Budget",
+                  stats: "Statistics",
+                }[tab]
+              }
+            </h1>
+            {tab === "routes" && (
+              <button className="add" onClick={() => setTab("build")}>
+                <Plus size={15} />
+                New line
+              </button>
+            )}
+          </div>
           {tab === "routes" && !open && <Tutorial game={g} update={update} />}
           {g.strikes > 0 && (
             <p className="warning" role="alert">
@@ -156,61 +171,11 @@ export function Plan({ game: g, update }: GameProps) {
                 : "Forced cuts applied. Another deficit will close the office."}
             </p>
           )}
-          <div className="tabs">
-            <button
-              aria-pressed={tab === "routes"}
-              onClick={() => setTab("routes")}
-            >
-              My network
-            </button>
-            <button
-              className="create-line"
-              aria-label="Create line"
-              aria-pressed={tab === "build"}
-              onClick={() => setTab("build")}
-            >
-              + Create line
-            </button>
-            <button
-              aria-pressed={tab === "rail"}
-              onClick={() => setTab("rail")}
-            >
-              Rail
-            </button>
-          </div>
-          {tab === "routes" && needVisible && (
-            <NeedGuide zones={zones} choose={chooseZone} />
-          )}
+          {tab === "budget" && <Budget game={g} update={update} />}
+          {tab === "stats" && <Stats game={g} />}
           {tab === "routes" && (
             <>
-              {g.lines.length > 0 && (
-                <details className="extras">
-                  <summary>Adjust fares</summary>
-                  <div className="fieldrow">
-                    <label>
-                      Fare per ride{" "}
-                      <select
-                        value={g.fare}
-                        onChange={(e) =>
-                          update({ ...g, fare: Number(e.target.value) })
-                        }
-                      >
-                        {[5, costs.fare.value, 10].map((n) => (
-                          <option key={n} value={n}>
-                            {currency(n)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <Money
-                      amount={g.fare}
-                      caption="Fare"
-                      items={["fare"]}
-                      detail="Choose a model fare. Higher fares reduce demand."
-                    />
-                  </div>
-                </details>
-              )}
+              <NeedGuide zones={zones} choose={chooseZone} />
               {q.rows.map(({ line: s, service, fleet, net }, i) => (
                 <details
                   className="line"
@@ -223,8 +188,12 @@ export function Plan({ game: g, update }: GameProps) {
                   }}
                 >
                   <summary>
-                    <i style={{ background: palette[i % palette.length] }} />
-                    {s.name} · {s.headway} min
+                    <i style={{ background: palette[i % palette.length] }}>
+                      {i + 1}
+                    </i>
+                    <span>
+                      {s.name} · {s.headway} min
+                    </span>
                   </summary>
                   {g.council?.id === s.id && (
                     <div className="request" role="status">
@@ -411,46 +380,6 @@ export function Plan({ game: g, update }: GameProps) {
                   )}
                 </details>
               ))}
-              {!!g.lines.length && (
-                <details className="extras">
-                  <summary>Annual budget breakdown</summary>
-                  <div className="fieldrow">
-                    New rides<strong>{q.net.toLocaleString()}</strong>
-                  </div>
-                  <div className="fieldrow">
-                    <span>Service / year</span>
-                    <Money
-                      caption="Yearly service"
-                      amount={q.expenses}
-                      items={[
-                        "busHour",
-                        "toll",
-                        ...(q.railGrant
-                          ? ["trainHour" as const, "track" as const]
-                          : []),
-                      ]}
-                      detail={q.rows
-                        .map(
-                          (r) => r.line.name + " " + currency(r.service.total),
-                        )
-                        .join(" · ")}
-                    />
-                  </div>
-                  <div className="fieldrow">
-                    <span>Fare income / year</span>
-                    <Money
-                      amount={q.revenue}
-                      caption="Forecast fares"
-                      items={["fare"]}
-                      detail={
-                        q.net.toLocaleString() +
-                        " incremental trips × " +
-                        currency(g.fare)
-                      }
-                    />
-                  </div>
-                </details>
-              )}
               {g.council && !g.lines.some((s) => s.id === g.council?.id) && (
                 <p className="request">
                   Year {g.year} application used for {g.council.name}. No
@@ -467,8 +396,6 @@ export function Plan({ game: g, update }: GameProps) {
                   <div
                     key={s.id}
                     className="opportunity"
-                    onMouseEnter={() => setPreview(s)}
-                    onMouseLeave={() => setPreview(undefined)}
                   >
                     <div className="fieldrow">
                       <button
@@ -667,13 +594,14 @@ export function Plan({ game: g, update }: GameProps) {
                 </p>
               )
             )}
-            <Button
-              width="100%"
-              label="Run weekday"
-              variant="primary"
-              isDisabled={over || !g.lines.length}
+            <button
+              className="primary wide"
+              disabled={over || !g.lines.length}
               onClick={() => update(begin(g))}
-            />
+            >
+              <Play size={15} fill="currentColor" />
+              Run weekday
+            </button>
           </footer>
         )}
       </section>
