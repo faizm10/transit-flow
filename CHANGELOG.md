@@ -7,7 +7,7 @@ Notable changes to TransitFlow. The format follows
 
 ### Added
 
-- **Career mode** at `/play` with two starting balances, a first-day guide,
+- **Career mode** with two starting balances, a first-day guide,
   local autosave, daily profit and cash, incident decisions, a ten-year
   grade and endless play. Skip finishes one day. Fast-forward simulates
   7, 30 or 365 days with a separate settlement for each.
@@ -72,6 +72,11 @@ Notable changes to TransitFlow. The format follows
   Reproduce it with `npm run five-years`.
 
 ### Changed
+
+- **One map page.** Explore, Design, Test and Career are now tabs on `/map` with
+  the same header, side panel, colours and base map. The map keeps its position
+  when you switch, Back moves between tabs, and Design asks before discarding
+  unsaved work. `/play` redirects to the Career tab.
 
 - **Career map** uses real Mapbox streets and GO rail shapes. Select stops
   on the map or in the list. Custom routes follow Mapbox Directions when available.

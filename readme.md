@@ -38,15 +38,17 @@
 | **Schedules** | Inspect departure times for every GO line, or view and edit your own route's timetable |
 | **Gap Finder** | Compare five [researched bus proposals](docs/research/gap-finder.md) and take every stop into the route builder |
 | **Simulate** | Watch scheduled trips or switch on Live conditions for [modelled demand, capacity and delays](docs/research/simulation.md) |
-| **Career** | Build bus and train lines at `/play`, set frequencies and reinvest [daily profits](docs/research/game-economy.md). Earn a grade after ten years and keep playing |
+| **Career** | Build bus and train lines in the **Career** tab, set frequencies and reinvest [daily profits](docs/research/game-economy.md). Earn a grade after ten years and keep playing |
 | **Community** | Share your network designs publicly and load routes created by other users |
 
 ---
 
 ## Two ways to play
 
-- **Sandbox** at `/map` has no budget. Start with a Gap Finder proposal, design a route or load scheduled GO service. During playback, select a vehicle to follow it, inspect a disruption or change speed. Sound is optional and starts off.
-- **Career** at `/play` lets you start from scratch or expand scheduled GO trains and buses. Compare estimated need, population and service on the [planning map](docs/research/game-economy.md#starting-network-and-transit-need). Select **Bus** or **Train** and click the map in order. You can also enter coordinates or use 603 GO bus locations and 71 rail stations. Name your line and set 1–240 whole minutes between departures. The five researched routes remain optional. Tick **Include the TTC** for a harder career where Toronto’s subways, streetcars and buses compete for riders.
+Both live on the map page at `/map`. Switch between them with the tabs at the top, or at the bottom on a phone.
+
+- **Sandbox** (Explore, Design and Test) has no budget. Start with a Gap Finder proposal, design a route or load scheduled GO service. During playback, select a vehicle to follow it, inspect a disruption or change speed. Sound is optional and starts off.
+- **Career** lets you start from scratch or expand scheduled GO trains and buses. Compare estimated need, population and service on the [planning map](docs/research/game-economy.md#starting-network-and-transit-need). Select **Bus** or **Train** and click the map in order. You can also enter coordinates or use 603 GO bus locations and 71 rail stations. Name your line and set 1–240 whole minutes between departures. The five researched routes remain optional. Tick **Include the TTC** for a harder career where Toronto’s subways, streetcars and buses compete for riders.
 - **Budget** compares fares with running costs and train rentals. Buses, new train stations and track are one-time purchases. Profit grows your cash reserve and losses draw it down. **Run day** plays a dated service day. **Skip day** settles just that day. **Fast-forward** runs 7, 30 or 365 days with the same plan. **Stats** keeps the latest 60 daily results. Your browser retains one career separate from the sandbox. Starting over requires confirmation.
 
 TransitFlow is an independent simulation with no affiliation with GO Transit or Metrolinx. Passenger counts, proposed journey times and game finances are estimates. Timetables come from GTFS.

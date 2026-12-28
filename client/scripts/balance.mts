@@ -1,4 +1,4 @@
-// Run the same rules, schedule and passenger simulation used by /play.
+// Run the same rules, schedule and passenger simulation used by career mode.
 import {
   begin,
   decisionsFor,
