@@ -22,7 +22,7 @@ export const POSTS = [
     slug: "five-years",
     title: "How long does it take to earn a train?",
     date: "27.12.26",
-    readingTime: "4 min",
+    readingTime: "5 min",
     tag: "Simulation",
     excerpt:
       "We ran career mode from 2027 to 2032. One plan earned a train, then we added the TTC and it went bankrupt.",

@@ -1,6 +1,6 @@
 // Five game years under the current /play rules, from the first service day.
 // Writes the figures quoted in the blog post at /blog/five-years.
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import {
   begin,
   decisionsFor,
@@ -179,6 +179,8 @@ function play(seed: number, ttc: boolean, plan: (g: Career) => Career) {
     profit = 0;
   const purchases: { day: number; date: string; line: string }[] = [];
   const annual = [];
+  // Cash every 30 days, for the chart.
+  const balances = [{ day: 1, cash: game.capital }];
   for (;;) {
     const planned = plan(game);
     for (const line of planned.lines)
@@ -201,6 +203,8 @@ function play(seed: number, ttc: boolean, plan: (g: Career) => Career) {
     wait += report.wait;
     days++;
     const over = game.phase === "over";
+    if (over || game.day % 30 === 0 || game.day === lastDay)
+      balances.push({ day: game.day, cash: game.capital });
     if (over || game.day === anniversary(year) - 1) {
       annual.push({
         year,
@@ -230,14 +234,56 @@ function play(seed: number, ttc: boolean, plan: (g: Career) => Career) {
     score: score(game),
     purchases,
     annual,
+    balances,
+    game,
   };
 }
 
-const results = plans.map(({ name, ttc, plan }) => ({
-  name,
-  ttc,
-  runs: seeds.map((seed) => play(seed, ttc, plan)),
-}));
+const mean = (values: number[]) =>
+  Math.round(values.reduce((sum, n) => sum + n, 0) / values.length);
+const finals: Record<string, Career> = {};
+const results = plans.map(({ name, ttc, plan }) => {
+  const played = seeds.map((seed) => play(seed, ttc, plan));
+  finals[`${name}${ttc ? " with TTC" : ""}`] = played[0].game;
+  // Average the runs point by point. A closed career ends at its last day.
+  const points = Math.min(...played.map((r) => r.balances.length));
+  const cash = Array.from({ length: points }, (_, i) => ({
+    day: mean(played.map((r) => r.balances[i].day)),
+    cash: mean(played.map((r) => r.balances[i].cash)),
+  }));
+  return {
+    name,
+    ttc,
+    cash,
+    runs: played.map(({ balances, game, ...run }) => run),
+  };
+});
+// The same lines on the same first weekday, with and without the TTC.
+const firstDay = (service: Service, ttc: boolean) => ({
+  ...newCareer("Realistic", seeds[0], "go", ttc),
+  lines: [service],
+});
+const compare = [streets[0], streets[1], suburbs[0]].map((service) => {
+  const [before, after] = [false, true].map((ttc) => {
+    const q = quote(firstDay(service, ttc));
+    return {
+      rides: Math.round(q.rows[0].gross),
+      profit: Math.round(q.balance),
+    };
+  });
+  return { name: service.name, before, after };
+});
+// Set SAVES to a folder to keep the careers used for the post's screenshots.
+if (process.env.SAVES) {
+  mkdirSync(process.env.SAVES, { recursive: true });
+  finals["Yonge before"] = firstDay(streets[0], false);
+  finals["Yonge after"] = firstDay(streets[0], true);
+  for (const [name, game] of Object.entries(finals))
+    writeFileSync(
+      `${process.env.SAVES}/${name.toLowerCase().replaceAll(" ", "-")}.json`,
+      JSON.stringify(game.phase === "results" ? nextDay(game) : game),
+    );
+}
 const buildCost = (service: Service) =>
   quote({ ...newCareer("Realistic", 1, "go"), lines: [service] }).capital
     .building.total;
@@ -250,6 +296,7 @@ const output = {
   northYorkBuild: buildCost(northYork),
   firstTrainBuild: buildCost(trains[0]),
   suburbanTrainBuild: buildCost(suburbanTrain),
+  compare,
   results,
 };
 writeFileSync(
