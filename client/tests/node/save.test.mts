@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { commute } from "../../lib/game/commute";
+import { needZones, displayZones } from "../../lib/game/need";
+import { scheduledFleet, type Weekday } from "../../lib/game/weekday";
 import { costs } from "../../lib/game/costs";
 import { quote, requestCouncil } from "../../lib/game/career";
 import assert from "node:assert/strict";
@@ -137,4 +141,85 @@ for (const edits of [
 assert.equal(
   begin(requestCouncil({ ...plan, approval: 49 }, airport.id)).phase,
   "run",
+);
+
+const ground = { ...newCareer("Realistic", 17, "empty"), lines: [airport] };
+assert.equal(quote(ground).rows[0].diversion, 0);
+assert.equal(quote(ground).rows[0].gross, quote(ground).rows[0].net);
+assert.equal(quote(plan).rows[0].diversion, 0.75);
+assert.equal(
+  readCareer(JSON.stringify({ ...plan, network: undefined }))?.network,
+  "go",
+);
+assert.equal(readCareer(JSON.stringify({ ...plan, network: "invalid" })), null);
+assert.equal(nextYear(finish(begin(ground))).network, "empty");
+const empty = needZones("empty", []),
+  existing = needZones("go", []);
+assert.equal(
+  empty.reduce((n, z) => n + z.population, 0),
+  3571313,
+);
+assert.ok(existing[0].score < empty[0].score);
+assert.equal(displayZones(empty, "Service").length, 0);
+assert.ok(displayZones(existing, "Service").length > 0);
+assert.equal(displayZones(existing, "Off").length, 0);
+const hub = empty[0].stop;
+const served = needZones("empty", [customLine([hub, stop("PA")])!]).find(
+  (z) => z.stop === hub,
+)!;
+assert.equal(served.score, empty[0].score / 2);
+assert.equal(served.calls, 32);
+const long = customLine(busStops.slice(0, 25), Array(24).fill(120))!;
+assert.equal(long.stops.length, 25);
+assert.deepEqual(
+  readCareer(JSON.stringify({ ...ground, lines: [long] }))?.lines,
+  [long],
+);
+assert.equal(
+  readCareer(
+    JSON.stringify({ ...ground, lines: [{ ...long, legSeconds: [1] }] }),
+  ),
+  null,
+);
+const multi = customLine(
+  [stop("00132"), stop("02654"), stop("PA")],
+  [180, 780],
+)!;
+const schedule = scheduled(multi, "#fff");
+for (const trip of schedule) {
+  const times = trip.stops.map((s) => s.t);
+  assert.equal(times[0], trip.departSec);
+  assert.equal(times[2], trip.arriveSec);
+  assert.ok(times[0] < times[1] && times[1] < times[2]);
+  assert.equal(
+    times[1] - times[0] < times[2] - times[1],
+    trip.stops[0].stop_id === "00132",
+  );
+}
+const flows = commute(multi.stops);
+for (let period = 0; period < 3; period++) {
+  const total = Object.values(flows)
+    .flat()
+    .reduce((n, f) => n + f[period].share, 0);
+  assert.ok(Math.abs(total - 2) < 1e-8);
+}
+assert.notEqual(flows["00132"][0][0].share, flows["00132"][0][2].share);
+const data = JSON.parse(
+  readFileSync("public/gotransit/derived/career_weekday.json", "utf8"),
+) as Weekday;
+assert.equal(data.trips.length, 1794);
+for (const [key, calls] of data.trips) {
+  const line = data.lines[key];
+  assert.equal(calls[0][2], 0);
+  assert.equal(calls.at(-1)![2], line.path.length - 1);
+  for (let i = 1; i < calls.length; i++) {
+    assert.ok(calls[i][0] >= calls[i - 1][1] && calls[i][2] > calls[i - 1][2]);
+  }
+}
+const peak = scheduledFleet(data)(8 * 3600);
+assert.ok(
+  peak.some((v) => v.routeType === 2) && peak.some((v) => v.routeType === 3),
+);
+assert.ok(
+  peak.every((v) => v.pos.every(Number.isFinite) && Number.isFinite(v.bearing)),
 );
