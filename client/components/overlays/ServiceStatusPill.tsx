@@ -106,7 +106,7 @@ export default function ServiceStatusPill({
   return (
     <Card
       padding={0}
-      className={`absolute right-4 top-20 z-20 w-64 overflow-hidden shadow-md max-md:right-2 max-md:top-2 max-md:w-auto max-md:max-w-[calc(100vw-14rem)] ${className ?? ""}`}
+      className={`absolute right-14 top-3 max-lg:top-16 z-20 w-64 overflow-hidden shadow-md max-md:w-auto max-md:max-w-[calc(100vw-14rem)] ${className ?? ""}`}
     >
       <List aria-label="GO service" density="compact">
         <ListItem

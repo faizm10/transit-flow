@@ -34,7 +34,7 @@ export default function MapTools({
       local ? "visible" : "none",
     );
     return () => {
-      if (map.getCanvas().isConnected && map.getLayer("career-bus")) {
+      if (map.getCanvas()?.isConnected && map.getLayer("career-bus")) {
         map.setLayoutProperty("career-bus", "visibility", "visible");
         map.setLayoutProperty("career-rail", "visibility", "visible");
         map.setLayoutProperty("career-ttc", "visibility", "visible");

@@ -109,8 +109,8 @@ const BADGE_GLYPHS: Record<string, string> = {
   [NOTICE_COLOR]: "i",
 };
 
-/** Add the alert overlay layers. Call once, inside map.on("load"). */
-export function addServiceAlertLayers(map: mapboxgl.Map): void {
+/** Style changes drop images, so this also runs after one. */
+export function addServiceAlertImages(map: mapboxgl.Map): void {
   for (const [color, id] of Object.entries(BADGE_IMAGE_IDS)) {
     if (!map.hasImage(id)) {
       map.addImage(id, makeBadgeImage(color, BADGE_GLYPHS[color] ?? "!"), {
@@ -118,6 +118,11 @@ export function addServiceAlertLayers(map: mapboxgl.Map): void {
       });
     }
   }
+}
+
+/** Add the alert overlay layers. Call once, inside map.on("load"). */
+export function addServiceAlertLayers(map: mapboxgl.Map): void {
+  addServiceAlertImages(map);
 
   const hiddenFilter: mapboxgl.FilterSpecification = [
     "in",

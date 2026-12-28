@@ -32,7 +32,7 @@ export function RunDay({ game: g, update }: GameProps) {
   const surface = useStreetMap();
   useEffect(
     () => () => {
-      if (surface?.map.getCanvas().isConnected)
+      if (surface?.map.getCanvas()?.isConnected)
         showVehicles(surface.map, [], []);
     },
     [surface],

@@ -29,7 +29,7 @@ export default function MapCameraControls({ map }: { map: Map }) {
   }, [map]);
 
   return (
-    <div role="group" aria-label="Map camera" className="absolute bottom-3 right-3 z-10">
+    <div role="group" aria-label="Map camera" className="absolute right-2.5 top-2.5 z-10">
       <Card padding={0.5} className="flex flex-col gap-0.5 shadow-md">
         <IconButton label="Zoom in" icon={<Plus aria-hidden />} variant="ghost" isDisabled={!camera.canZoomIn} onClick={() => map.zoomIn()} />
         <IconButton label="Zoom out" icon={<Minus aria-hidden />} variant="ghost" isDisabled={!camera.canZoomOut} onClick={() => map.zoomOut()} />

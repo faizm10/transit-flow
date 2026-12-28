@@ -416,7 +416,7 @@ export default function FiveYearsPost() {
         </p>
         <p>
           None of our careers opened a train with the TTC included.{" "}
-          <Link href="/play">Try career mode</Link> and see if you can.
+          <Link href="/map?mode=career">Try career mode</Link> and see if you can.
         </p>
       </div>
     </article>

@@ -26,7 +26,7 @@ TransitFlow is a browser-based GO Transit network design simulator. Users can ex
 | **Schedules** | Inspect departure times for every GO line or view/edit your own route's timetable |
 | **Gap Finder** | Compare five [researched bus proposals](docs/research/gap-finder.md) and take every stop into the route builder |
 | **Simulate** | Watch scheduled trips or switch on Live conditions for [modelled demand, capacity and delays](docs/research/simulation.md) |
-| **Career** | Build bus and train lines at `/play`, set frequencies and reinvest [daily profits](docs/research/game-economy.md). Earn a grade after ten years and keep playing |
+| **Career** | Build bus and train lines at `/map?mode=career`, set frequencies and reinvest [daily profits](docs/research/game-economy.md). Earn a grade after ten years and keep playing |
 | **Community** | Share your network designs publicly, load routes created by other users |
 | **Service Updates** | Live GO Transit service alerts (delays, cancellations) scraped server-side |
 
@@ -52,7 +52,7 @@ TransitFlow is a browser-based GO Transit network design simulator. Users can ex
 ```
 Browser
   └── Next.js App Router (client/)
-        ├── /map              — main map page (Mapbox GL, 2400+ lines of state)
+        ├── /map              — sandbox and career mode, picked by the `mode` parameter
         ├── /community        — public route feed (Neon DB, infinite scroll)
         ├── /service-updates  — server-scraped GO Transit alerts (5-min cache)
         ├── /auth/signin      — custom branded OAuth page
@@ -119,7 +119,8 @@ Or from `client/`: `npm run gtfs:derive`
 
 - **The GO feed's data is pre-computed at build time** — no heavy processing at request time. Simulation runs entirely client-side from pre-built JSON artifacts. Imported *datasets* work the other way: normalized in Postgres and queried per request.
 - **The map loads a minified geometry layer.** `variant_lines.min.geojson` is 3.0 MB against the 59.3 MB full-precision file, same features, ≤6 m deviation. Regenerate with `npm run gtfs:minify`.
-- **The sandbox page** coordinates Mapbox layers, draw mode, the route builder and GTFS overlays through hooks, custom events and `localStorage`. The simulation clock lives outside page state.
+- **The sandbox and career mode share one page.** `components/map/MapPage.tsx` holds the header, tabs and unsaved-work prompt. It mounts `Sandbox` or `CareerGame` from the `mode` parameter, and `/play` redirects to career. Each mode has its own Mapbox map. `lib/mapView.ts` gives them the same base style and carries the view between them. `components/map/shell.css` sets the shared palette. Clean up map layers only while the canvas is connected, because the map may be removed first.
+- **The sandbox** (`components/map/Sandbox.tsx`) coordinates Mapbox layers, draw mode, the route builder and GTFS overlays through hooks, custom events and `localStorage`. The simulation clock lives outside page state.
 - **Community routes use optimistic UI** — deletes and posts update the feed immediately before the DB confirms.
 - **Service alerts are scraped server-side** with a 5-minute cache — no client requests to gotransit.com.
 - **Bug reporting requires no GitHub account** — form POSTs to `/api/bug-report` which creates a GitHub issue via a server-side PAT.

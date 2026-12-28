@@ -1,4 +1,4 @@
-// Five game years under the current /play rules, from the first service day.
+// Five game years under the current career rules, from the first service day.
 // Writes the figures quoted in the blog post at /blog/five-years.
 import { mkdirSync, writeFileSync } from "node:fs";
 import {

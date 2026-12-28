@@ -6,12 +6,12 @@ const SITE_URL =
 export const metadata: Metadata = {
   title: "Map",
   description:
-    "Explore GO Transit routes on an interactive live map. Browse train lines, design custom routes, run simulations, and compare schedules — all in your browser.",
+    "Explore GO Transit routes on an interactive live map. Browse train lines, design and test your own routes, or run a transit agency in career mode.",
   alternates: { canonical: `${SITE_URL}/map` },
   openGraph: {
     title: "GO Transit Map — TransitFlow",
     description:
-      "Explore GO Transit routes on an interactive live map. Browse train lines, design custom routes, run simulations, and compare schedules — all in your browser.",
+      "Explore GO Transit routes on an interactive live map. Browse train lines, design and test your own routes, or run a transit agency in career mode.",
     url: `${SITE_URL}/map`,
   },
   robots: {

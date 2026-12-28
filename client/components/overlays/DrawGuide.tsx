@@ -21,7 +21,7 @@ export default function DrawGuide({ onFinish, onCancel, mode = "route" }: DrawGu
   }, []);
 
   return (
-    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none max-md:top-14 max-md:w-[calc(100vw-1rem)]">
+    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 pointer-events-none max-md:w-[calc(100vw-1rem)]">
       <div className="pointer-events-auto flex flex-col items-center gap-3">
         <Card padding={2} className="w-full shadow-md">
           <Banner

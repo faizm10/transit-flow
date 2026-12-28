@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useUnsaved } from "@/components/map/shellContext";
 import {
   ArrowLeft, ArrowRight, Check, Plus, X, MapPin, ChevronUp, ChevronDown, Loader2,
   Pencil, Move, RotateCcw,
@@ -227,6 +228,7 @@ export default function ExtendRouteWizard({
   const [customHeadway, setCustomHeadway] = useState<string>("");
   const [direction, setDirection] = useState<"one-way" | "two-way">("two-way");
   const [saving, setSaving] = useState(false);
+  useUnsaved("extend", extensionStops.length > 0 || branchStopIndex !== null || excludedBaseStopKeys.length > 0);
 
   // ── Derived values ─────────────────────────────────────────────────────────
   const multiplier = freqChip === "quarter" ? 0.25 : freqChip === "half" ? 0.5 : freqChip === "same" ? 1 : 1;

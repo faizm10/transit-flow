@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
+import { useUnsaved } from "@/components/map/shellContext";
 import {
   Train, Bus, Pencil, ArrowRight, ArrowLeft, Check,
   Plus, X, MapPin, Clock, Move,
@@ -899,6 +900,16 @@ export default function BuilderWizard({
   const [pendingTrainStationName, setPendingTrainStationName] = useState("");
   const [saveTrainStationToLibrary, setSaveTrainStationToLibrary] = useState(true);
 
+  // ── Unsaved work ─────────────────────────────────────────────────────────
+  const draft = JSON.stringify([
+    name, description, color, stops, scheduleType, frequencyInterval, serviceStart, serviceEnd,
+    peakEnabled, peakInterval, fixedDepartures, returnEnabled, returnDepartures, twoWay,
+    returnStart, returnEnd, returnInterval, returnPeakEnabled, returnPeakInterval,
+    manualOutbound, manualReturn, connFeederId, connStopId, connHoldMins, connReturnEnabled, connBufferMins,
+  ]);
+  const [openedDraft] = useState(draft);
+  useUnsaved("builder", draft !== openedDraft || pendingBusStop !== null || pendingTrainStation !== null);
+
   // ── Snap drawn train geometry to actual rail network ─────────────────────
   const [isSnappingToRail, setIsSnappingToRail] = useState(false);
   const [snapRailError, setSnapRailError] = useState<string | null>(null);
@@ -1606,9 +1617,7 @@ export default function BuilderWizard({
   }
 
   function handleCancel() {
-    pendingSnapBusRouteAfterVertexEditRef.current = false;
-    if (isEditing) onEditDone();
-    onClearPreview();
+    // The page asks about unsaved work, then clears the map tools.
     onCancel();
   }
 

@@ -1,20 +1,21 @@
 "use client";
 
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
-import { FlaskConical, Map as MapIcon, Pencil, Share2, Train, Users } from "lucide-react";
+import Link from "next/link";
+import { FlaskConical, Gamepad2, Map as MapIcon, Pencil, Share2, TrainFront, Users } from "lucide-react";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import BugReportButton from "@/components/BugReportButton";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import type { CustomRoute } from "@/lib/gtfs";
 
-/** The four steps of the main flow. Share is an action, not a panel. */
-export type MapStep = "explore" | "design" | "test";
+/** The tabs of the map page. Share is an action, not a tab. */
+export type MapStep = "explore" | "design" | "test" | "career";
 
 const STEPS: { step: MapStep; label: string; hint: string; icon: typeof MapIcon }[] = [
   { step: "explore", label: "Explore", hint: "Browse GO lines and timetables", icon: MapIcon },
   { step: "design", label: "Design", hint: "Extend a line or draw a new route", icon: Pencil },
   { step: "test", label: "Test", hint: "Try journeys, network impact and simulation", icon: FlaskConical },
+  { step: "career", label: "Career", hint: "Run your own lines on a budget", icon: Gamepad2 },
 ];
 
 interface MapNavProps {
@@ -40,7 +41,7 @@ function ShareMenu({
           variant="ghost"
           size="sm"
           icon={!isMobile && <Share2 aria-hidden />}
-          className={isMobile ? "min-h-14 min-w-0 flex-1" : undefined}
+          className={isMobile ? "h-auto min-w-0 flex-1" : undefined}
         >
           {isMobile ? <MobileStepLabel label="Share" icon={Share2} /> : "Share"}
         </Button>
@@ -84,73 +85,52 @@ function MobileStepLabel({ label, icon: Icon }: { label: string; icon: typeof Ma
   );
 }
 
-function HomeButton() {
+/** Shared by every mode, so switching tabs never moves the header. */
+export function MapHeader({ active, onStep, customRoutes, onShare }: MapNavProps) {
   return (
-    <Button href="/" label="TransitFlow home" variant="ghost" size="sm" icon={<Train aria-hidden />}>
-      TransitFlow
-    </Button>
-  );
-}
-
-/**
- * Explore → Design → Test → Share. On phones the steps move to a bottom
- * bar so they stay reachable while leaving the map visible.
- */
-export default function MapNav({ active, onStep, customRoutes, onShare }: MapNavProps) {
-  return (
-    <>
-      <nav aria-label="TransitFlow steps" className="absolute left-1/2 top-4 z-30 hidden -translate-x-1/2 md:block">
-        <Card padding={1} className="flex items-center gap-1 whitespace-nowrap shadow-md">
-          <HomeButton />
-          <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
-          {STEPS.map(({ step, label, hint, icon: Icon }) => (
-            <Button
-              key={step}
-              label={label}
-              tooltip={hint}
-              icon={<Icon aria-hidden />}
-              variant={active === step ? "primary" : "ghost"}
-              size="sm"
-              aria-current={active === step ? "step" : undefined}
-              onClick={() => onStep(step)}
-            />
-          ))}
-          <ShareMenu customRoutes={customRoutes} onShare={onShare} onStep={onStep} side="bottom" />
-          <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
-          <AnimatedThemeToggler />
-          <BugReportButton variant="icon" />
-        </Card>
-      </nav>
-
-      <div className="absolute left-2 top-2 z-30 md:hidden">
-        <Card padding={0.5} className="flex items-center gap-0.5 shadow-md">
-          <HomeButton />
-          <AnimatedThemeToggler />
-          <BugReportButton variant="icon" />
-        </Card>
-      </div>
-
-      <nav
-        aria-label="TransitFlow steps"
-        className="absolute inset-x-0 bottom-0 z-40 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
-      >
-        {STEPS.map(({ step, label, icon }) => (
-          <Button
+    <header className="mast">
+      <Link className="brand" href="/" aria-label="TransitFlow home">
+        <TrainFront size={21} aria-hidden />
+        TransitFlow
+      </Link>
+      <nav aria-label="TransitFlow steps" className="map-tabs">
+        {STEPS.map(({ step, label, hint, icon: Icon }) => (
+          <button
             key={step}
-            label={label}
-            variant={active === step ? "secondary" : "ghost"}
+            type="button"
+            title={hint}
             aria-current={active === step ? "step" : undefined}
             onClick={() => onStep(step)}
-            className="min-h-14 min-w-0 flex-1"
           >
-            <MobileStepLabel label={label} icon={icon} />
-          </Button>
+            <Icon size={16} aria-hidden />
+            {label}
+          </button>
         ))}
-        <ShareMenu customRoutes={customRoutes} onShare={onShare} onStep={onStep} side="top" />
+        <ShareMenu customRoutes={customRoutes} onShare={onShare} onStep={onStep} side="bottom" />
       </nav>
-    </>
+      <div className="mast-tools">
+        <AnimatedThemeToggler />
+        <BugReportButton variant="icon" />
+      </div>
+    </header>
   );
 }
 
-/** Height reserved for the mobile bottom tab bar (keep in sync with the nav above). */
-export const MOBILE_NAV_OFFSET = "max-md:bottom-[calc(3.75rem+env(safe-area-inset-bottom))]";
+/** On phones the same tabs sit at the bottom, within thumb reach. */
+export function MapTabBar({ active, onStep, customRoutes, onShare }: MapNavProps) {
+  return (
+    <nav aria-label="TransitFlow steps" className="map-tabbar">
+      {STEPS.map(({ step, label, icon }) => (
+        <button
+          key={step}
+          type="button"
+          aria-current={active === step ? "step" : undefined}
+          onClick={() => onStep(step)}
+        >
+          <MobileStepLabel label={label} icon={icon} />
+        </button>
+      ))}
+      <ShareMenu customRoutes={customRoutes} onShare={onShare} onStep={onStep} side="top" />
+    </nav>
+  );
+}

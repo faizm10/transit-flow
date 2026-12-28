@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * The map page's main flow: Explore → Design → Test → Share.
+ * The map page's tabs: Explore, Design, Test, Career and Share.
  *
  * None of these assertions need the map canvas. CI's headless Chromium may
  * not have WebGL, and the page must stay usable without it, so the panels are
@@ -29,12 +29,12 @@ async function seedRoutes(page: Page, routes: unknown[]) {
 
 const steps = (page: Page) => page.getByRole("navigation", { name: "TransitFlow steps" }).filter({ visible: true });
 
-test("the steps read Explore, Design, Test, Share on desktop and mobile", async ({ page }) => {
+test("the steps read Explore, Design, Test, Career, Share on desktop and mobile", async ({ page }) => {
   await page.goto("/map?mode=browse");
   const nav = steps(page);
   for (const width of [960, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const label of ["Explore", "Design", "Test", "Share"]) {
+    for (const label of ["Explore", "Design", "Test", "Career", "Share"]) {
       await expect(nav.getByRole("button", { name: new RegExp(label) })).toBeVisible();
     }
     await expect(nav.getByRole("button", { name: /Explore/ })).toHaveAttribute("aria-current", "step");
@@ -305,4 +305,59 @@ test("phones get a bottom tab bar and a bottom-sheet panel", async ({ page }) =>
   const panelBox = await panel.boundingBox();
   expect(panelBox && navBox && panelBox.y < navBox.y).toBeTruthy();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("career mode shares the map page and its old address still works", async ({ page }) => {
+  await seedRoutes(page, [ROUTE]);
+  await page.goto("/play");
+  await expect(page).toHaveURL(/\/map\?mode=career$/);
+  const tab = (name: string) => steps(page).getByRole("button", { name });
+  await expect(tab("Career")).toHaveAttribute("aria-current", "step");
+  await page.getByRole("button", { name: "New career" }).click();
+  await expect(page.getByText(/Day 1 \/ Plan/)).toBeVisible();
+
+  // Both saves are still there after a trip to the sandbox and back.
+  await tab("Explore").click();
+  await page.getByRole("tab", { name: /Mine/ }).click();
+  await expect(page.getByRole("button", { name: "Actions for E2E Express" })).toBeVisible();
+  await tab("Test").click();
+  await expect(page.getByRole("heading", { name: "Test your route" })).toBeVisible();
+  await page.goBack();
+  await expect(tab("Explore")).toHaveAttribute("aria-current", "step");
+  await page.goBack();
+  await expect(tab("Career")).toHaveAttribute("aria-current", "step");
+  await page.getByRole("button", { name: /Continue · Day 1/ }).click();
+  await expect(page.getByText(/Day 1 \/ Plan/)).toBeVisible();
+});
+
+test("leaving Design asks before discarding an unsaved route", async ({ page }) => {
+  await mockDesignStops(page);
+  await page.goto("/map?mode=browse");
+  const tab = (name: string) => steps(page).getByRole("button", { name });
+  const ask = page.getByRole("dialog", { name: "Discard unsaved changes?" });
+
+  // Nothing to lose yet, so there is nothing to ask.
+  await tab("Design").click();
+  await page.getByRole("button", { name: /Bus route/ }).click();
+  await tab("Test").click();
+  await expect(page.getByRole("heading", { name: "Test your route" })).toBeVisible();
+  await page.goBack();
+
+  await page.getByRole("button", { name: /Bus route/ }).click();
+  await page.getByRole("textbox", { name: "Search stops…" }).fill("Alpha");
+  await page.getByRole("button", { name: "Alpha GO", exact: true }).click();
+  const stop = page.getByRole("button", { name: "Remove Alpha GO" });
+  await expect(stop).toBeVisible();
+
+  await tab("Career").click();
+  await ask.getByRole("button", { name: "Keep editing" }).click();
+  await expect(stop).toBeVisible();
+  await page.goBack();
+  await ask.getByRole("button", { name: "Keep editing" }).click();
+  await expect(stop).toBeVisible();
+  await expect(page).toHaveURL(/mode=build/);
+
+  await tab("Career").click();
+  await ask.getByRole("button", { name: "Discard" }).click();
+  await expect(page.getByRole("heading", { name: "Career mode" })).toBeVisible();
 });

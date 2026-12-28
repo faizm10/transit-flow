@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
@@ -17,6 +18,8 @@ const millions = (cost: number) => "$" + (cost / 1e6).toFixed(1) + "M";
 interface GapFinderBetaProps {
   mapRef: RefObject<MapHandle | null>;
   mapLoaded: boolean;
+  /** The side panel the list opens in. */
+  dock: HTMLElement | null;
   /** Hand off to the route builder with this corridor as the starting point. */
   onDesignRoute: (gap: NetworkGap) => void;
   /** Fires when the panel opens/closes so the page can clear other panels. */
@@ -28,6 +31,7 @@ interface GapFinderBetaProps {
 export default function GapFinderBeta({
   mapRef,
   mapLoaded,
+  dock,
   onDesignRoute,
   onOpenChange,
   hidden,
@@ -60,7 +64,7 @@ export default function GapFinderBeta({
           [Math.min(...lons), Math.min(...lats)],
           [Math.max(...lons), Math.max(...lats)],
         ],
-        { padding: window.innerWidth < 768 ? { top: 50, bottom: window.innerHeight * .65, left: 40, right: 40 } : { top: 80, bottom: 80, left: 370, right: 80 }, maxZoom: 11, duration: 600 }
+        { padding: { top: 56, bottom: 32, left: 40, right: 48 }, maxZoom: 11, duration: 600 }
       );
     },
     [mapRef]
@@ -108,7 +112,7 @@ export default function GapFinderBeta({
 
   if (!open) {
     return (
-      <div className="pointer-events-auto absolute left-4 top-4 z-30 max-md:left-2 max-md:top-14">
+      <div className="pointer-events-auto absolute left-3 top-3 z-30">
         <Card padding={0.5} className="shadow-md">
           <Button
             label="Gap Finder Beta"
@@ -119,7 +123,7 @@ export default function GapFinderBeta({
             onClick={openPanel}
             className="max-lg:px-2"
           >
-            <span className="inline-flex items-center gap-2 md:max-[880px]:hidden">
+            <span className="inline-flex items-center gap-2 ">
               Gap Finder <Badge label="Beta" />
             </span>
           </Button>
@@ -128,8 +132,9 @@ export default function GapFinderBeta({
     );
   }
 
-  return (
-    <Card padding={0} className="pointer-events-auto absolute bottom-4 left-4 top-20 shadow-md z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden max-md:inset-x-2 max-md:top-auto max-md:h-[60dvh] max-md:w-auto max-md:max-w-none max-md:bottom-[calc(3.75rem+env(safe-area-inset-bottom)+0.5rem)]">
+  if (!dock) return null;
+  return createPortal(
+    <section aria-label="Gap Finder" className="flex h-full min-h-0 flex-col">
       {/* header */}
       <div className="flex items-center gap-2 border-b border-[var(--landing-border)] px-4 py-3">
         <Sparkles className="h-4 w-4 shrink-0 text-[var(--landing-amber)]" />
@@ -203,6 +208,7 @@ export default function GapFinderBeta({
           How it works →
         </Link>
       </div>
-    </Card>
+    </section>,
+    dock,
   );
 }

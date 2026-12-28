@@ -5,6 +5,7 @@ import type { Map as MapboxMap } from "mapbox-gl";
 import type { SimTrip } from "@/lib/simulation";
 import { createOperations } from "@/lib/operations";
 import { drawVehicles } from "@/lib/drawVehicles";
+import { liveSource } from "@/lib/vehicleLayers";
 
 export function usePlayback(
   trips: SimTrip[],
@@ -73,7 +74,7 @@ export function usePlayback(
     seek(previousTrips.current === trips ? clock.time : start, true);
     previousTrips.current = trips;
     return () => {
-      if (map?.getSource("sim-vehicles")) drawVehicles(map, [], date);
+      if (liveSource(map, "sim-vehicles")) drawVehicles(map, [], date);
     };
   }, [seek, start, clock, trips, map, date]);
   useEffect(() => {
