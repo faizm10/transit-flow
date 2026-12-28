@@ -10,37 +10,54 @@ import {
 } from "react";
 import type { Map as StreetMap, Marker, Popup } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import type { SimulationData } from "@/lib/simulation";
-import { installLayers, showRail } from "./mapLayers";
+import type { StartingNetwork } from "@/lib/game/career";
+import type { Weekday } from "@/lib/game/weekday";
+import { installLayers, showExisting } from "./mapLayers";
 
 type Surface = { map: StreetMap; Marker: typeof Marker; Popup: typeof Popup };
 const MapContext = createContext<Surface | null>(null);
-const Trains = createContext<SimulationData["trips"]>([]);
+const Timetable = createContext<Weekday | null>(null);
 export const useStreetMap = () => useContext(MapContext);
-export const useBackgroundRail = () => useContext(Trains);
+export const useWeekday = () => useContext(Timetable);
 
 // Keep one WebGL canvas alive across the menu, planning, operations and reports.
-export function CareerMap({ children }: { children: ReactNode }) {
+export function CareerMap({
+  children,
+  network,
+}: {
+  children: ReactNode;
+  network: StartingNetwork;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const [surface, setSurface] = useState<Surface | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
-  const [trips, setTrips] = useState<SimulationData["trips"]>([]);
+  const [day, setDay] = useState<Weekday | null>(null);
+  const [missing, setMissing] = useState(false);
+  const timetable = network === "go" ? day : null;
   useEffect(() => {
+    if (network !== "go" || day) return;
     const controller = new AbortController();
-    fetch("/api/simulation?date=2027-01-06&start=00:00", {
+    fetch("/gotransit/derived/career_weekday.json", {
       signal: controller.signal,
     })
       .then((r) => r.json())
-      .then((data: SimulationData) => {
-        if (Array.isArray(data.trips)) setTrips(data.trips);
+      .then((data: Weekday) => {
+        if (!Array.isArray(data.trips) || !data.lines)
+          throw Error("Invalid timetable");
+        if (!controller.signal.aborted) {
+          setDay(data);
+          setMissing(false);
+        }
       })
-      .catch(() => {}); // A missing background timetable never blocks play.
+      .catch(() => {
+        if (!controller.signal.aborted) setMissing(true);
+      });
     return () => controller.abort();
-  }, []);
+  }, [network, day]);
   useEffect(() => {
-    if (surface) showRail(surface.map, trips);
-  }, [surface, trips]);
+    if (surface) showExisting(surface.map, timetable);
+  }, [surface, timetable]);
 
   useEffect(() => {
     const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
@@ -72,7 +89,7 @@ export function CareerMap({ children }: { children: ReactNode }) {
       const style = () =>
         dark
           ? "mapbox://styles/mapbox/dark-v11"
-          : "mapbox://styles/mapbox/outdoors-v12";
+          : "mapbox://styles/mapbox/light-v11";
       const instance = new gl.Map({
         container: element!,
         accessToken: token,
@@ -107,6 +124,8 @@ export function CareerMap({ children }: { children: ReactNode }) {
       instance.on("style.load", () => {
         if (disposed) return;
         styleReady = true;
+        if (!dark && instance.getLayer("water"))
+          instance.setPaintProperty("water", "fill-color", "#a7c7ca");
         installLayers(instance, dark);
         window.clearTimeout(timeout);
         setFailed(false);
@@ -147,6 +166,11 @@ export function CareerMap({ children }: { children: ReactNode }) {
         role="region"
       >
         <div className="street-map" ref={container} />
+        {surface && network === "go" && missing && (
+          <p className="map-note" role="status">
+            GO timetable unavailable. Your own lines still work.
+          </p>
+        )}
         {!surface && (
           <div className="map-status" role="status">
             {failed ? (
@@ -171,7 +195,7 @@ export function CareerMap({ children }: { children: ReactNode }) {
           </div>
         )}
       </div>
-      <Trains.Provider value={trips}>{children}</Trains.Provider>
+      <Timetable.Provider value={timetable}>{children}</Timetable.Provider>
     </MapContext.Provider>
   );
 }

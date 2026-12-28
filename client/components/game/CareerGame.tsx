@@ -7,6 +7,7 @@ import {
   newCareer,
   totalRiders,
   type Career,
+  type StartingNetwork,
   type Difficulty,
 } from "@/lib/game/career";
 import { readCareer, saveKey } from "@/lib/game/save";
@@ -24,6 +25,7 @@ export default function CareerGame() {
   const [help, setHelp] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>("Realistic");
+  const [network, setNetwork] = useState<StartingNetwork>("go");
   const [notice, setNotice] = useState("");
   useEffect(() => {
     try {
@@ -53,7 +55,7 @@ export default function CareerGame() {
       setConfirm(true);
       return;
     }
-    update(newCareer(difficulty, Math.floor(Math.random() * 1e8)));
+    update(newCareer(difficulty, Math.floor(Math.random() * 1e8), network));
     setMenu(false);
     setConfirm(false);
   }
@@ -84,7 +86,7 @@ export default function CareerGame() {
               </strong>
             </div>
             <div>
-              <small>Operating</small>
+              <small>Annual funds</small>
               <Money
                 amount={g.operating}
                 caption="Operating grant"
@@ -103,9 +105,17 @@ export default function CareerGame() {
               <small>New rides</small>
               <strong>{totalRiders(g).toLocaleString()}</strong>
             </div>
-            <div>
+            <div className="approval">
               <small>Approval</small>
-              <strong>{g.approval}%</strong>
+              <strong>
+                <meter
+                  aria-label="Public approval"
+                  min={0}
+                  max={100}
+                  value={g.approval}
+                />
+                {g.approval}%
+              </strong>
             </div>
           </div>
         )}
@@ -124,19 +134,41 @@ export default function CareerGame() {
         </div>
       )}
       <div ref={board} className={g ? "board" : "board intro"}>
-        <CareerMap>
+        <CareerMap network={g?.network ?? network}>
           {!g ? (
             <>
-              <Network intro lines={[]} />
+              <Network lines={[]} />
               <section className="welcome">
                 <div className="eyebrow">
                   Greater Toronto & Hamilton · 01—10
                 </div>
                 <h1>Career mode</h1>
                 <p>
-                  Run a regional expansion office. Open your first bus line, win
-                  over riders and bring rail service to more people.
+                  Build bus lines, carry more riders and grow your network over
+                  ten years.
                 </p>
+                <fieldset>
+                  <legend>Starting network</legend>
+                  <div className="tabs">
+                    <button
+                      aria-pressed={network === "empty"}
+                      onClick={() => setNetwork("empty")}
+                    >
+                      Start from scratch
+                    </button>
+                    <button
+                      aria-pressed={network === "go"}
+                      onClick={() => setNetwork("go")}
+                    >
+                      Expand GO
+                    </button>
+                  </div>
+                  <p>
+                    {network === "empty"
+                      ? "Start with no GO buses or trains. You choose the first line."
+                      : "Keep scheduled GO buses and trains. Pay only for lines you add."}
+                  </p>
+                </fieldset>
                 <fieldset>
                   <legend>Funding</legend>
                   <div className="tabs">
@@ -152,8 +184,8 @@ export default function CareerGame() {
                   </div>
                   <p>
                     {difficulty === "Relaxed"
-                      ? "50% more funding with the same operating rules."
-                      : "Standard grants and researched cost estimates."}
+                      ? "50% more money for vehicles and service."
+                      : "Standard funding and real-world cost estimates."}
                   </p>
                 </fieldset>
                 {confirm && (

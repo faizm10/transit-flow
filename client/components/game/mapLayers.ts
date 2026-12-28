@@ -1,6 +1,7 @@
+import type { Metric, Zone } from "@/lib/game/need";
 import type { Map as StreetMap, GeoJSONSource } from "mapbox-gl";
 import type { LiveVehicle } from "@/lib/operations";
-import type { SimTrip } from "@/lib/simulation";
+import type { Weekday, ScheduledVehicle } from "@/lib/game/weekday";
 import { vehicleSprite } from "@/lib/vehicleLayers";
 import { busStops, geometry, palette } from "@/lib/game/lines";
 import type { Service } from "@/lib/game/economy";
@@ -10,13 +11,31 @@ type Coord = [number, number];
 export const coordinate = (s: GapEndpoint): Coord => [s.lon, s.lat];
 
 export function installLayers(map: StreetMap, dark: boolean) {
-  for (const id of ["go-tracks", "routes", "stops", "vehicles"]) {
+  for (const id of [
+    "go-tracks",
+    "go-buses",
+    "need",
+    "routes",
+    "stops",
+    "vehicles",
+  ]) {
     map.addSource(id, {
       type: "geojson",
       data: { type: "FeatureCollection", features: [] },
     });
   }
   const smooth = { "line-cap": "round", "line-join": "round" } as const;
+  map.addLayer({
+    id: "career-bus",
+    type: "line",
+    source: "go-buses",
+    layout: smooth,
+    paint: {
+      "line-width": 1.6,
+      "line-color": dark ? "#88c9bc" : "#167465",
+      "line-opacity": 0.48,
+    },
+  });
   map.addLayer({
     id: "career-rail",
     type: "line",
@@ -26,6 +45,30 @@ export function installLayers(map: StreetMap, dark: boolean) {
       "line-width": 2,
       "line-color": dark ? "#9caab9" : "#475569",
       "line-opacity": 0.58,
+    },
+  });
+  map.addLayer({
+    id: "need-areas",
+    type: "circle",
+    source: "need",
+
+    paint: {
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        7,
+        ["get", "size"],
+        10,
+        ["*", 2.5, ["get", "size"]],
+        14,
+        ["*", 7, ["get", "size"]],
+      ],
+      "circle-color": ["get", "color"],
+      "circle-opacity": 0.61,
+      "circle-stroke-width": 0.5,
+      "circle-stroke-color": ["get", "color"],
+      "circle-stroke-opacity": 0.35,
     },
   });
   map.addLayer({
@@ -137,6 +180,9 @@ export function installLayers(map: StreetMap, dark: boolean) {
       "text-halo-width": 2,
     },
   });
+  map.addImage("background-bus", vehicleSprite(false, 0, true), {
+    pixelRatio: 3,
+  });
   map.addImage("background-train", vehicleSprite(true, 0, true), {
     pixelRatio: 3,
   });
@@ -161,15 +207,16 @@ export function installLayers(map: StreetMap, dark: boolean) {
     },
   });
 }
-export function showRail(map: StreetMap, trips: SimTrip[]) {
-  // A weekday includes many departures with identical GTFS shapes.
-  const paths = new Map<string, Coord[]>();
-  for (const { shape } of trips)
-    if (shape.length > 1) paths.set(JSON.stringify(shape), shape);
-  map.getSource<GeoJSONSource>("go-tracks")?.setData({
-    type: "MultiLineString",
-    coordinates: Array.from(paths.values()),
-  });
+export function showExisting(map: StreetMap, day: Weekday | null) {
+  const lines = Object.values(day?.lines ?? {});
+  for (const type of [2, 3]) {
+    map
+      .getSource<GeoJSONSource>(type === 2 ? "go-tracks" : "go-buses")
+      ?.setData({
+        type: "MultiLineString",
+        coordinates: lines.filter((l) => l.type === type).map((l) => l.path),
+      });
+  }
 }
 export function showRoutes(
   map: StreetMap,
@@ -225,24 +272,47 @@ export function showRoutes(
 export function showVehicles(
   map: StreetMap,
   players: LiveVehicle[],
-  trains: LiveVehicle[],
+  existing: ScheduledVehicle[],
 ) {
   const data: GeoJSON.FeatureCollection<GeoJSON.Point> = {
     type: "FeatureCollection",
     features: [],
   };
-  for (const batch of [trains, players]) {
-    const background = batch === trains;
-    for (const v of batch) {
-      const icon = background
-        ? "background-train"
-        : v.routeType + "-" + Math.ceil((3 * v.load) / v.capacity);
-      data.features.push({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: v.pos },
-        properties: { background, icon, bearing: v.bearing },
-      });
-    }
+  function add(
+    v: Pick<ScheduledVehicle, "pos" | "bearing">,
+    icon: string,
+    background: boolean,
+  ) {
+    data.features.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: v.pos },
+      properties: { background, icon, bearing: v.bearing },
+    });
   }
+  for (const v of existing)
+    add(v, v.routeType === 2 ? "background-train" : "background-bus", true);
+  for (const v of players)
+    add(v, v.routeType + "-" + Math.ceil((3 * v.load) / v.capacity), false);
   map.getSource<GeoJSONSource>("vehicles")?.setData(data);
+}
+
+export function showNeed(map: StreetMap, zones: Zone[], metric: Metric) {
+  map.getSource<GeoJSONSource>("need")?.setData({
+    type: "FeatureCollection",
+    features: [...zones].reverse().map(({ stop, score, level }) => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: coordinate(stop) },
+      properties: {
+        code: stop.code,
+        score,
+        size: Math.min(10, Math.sqrt(score) / 19 + 1),
+        color:
+          metric === "Service"
+            ? "#336daa"
+            : metric === "Homes"
+              ? "#9261af"
+              : "#ed795b",
+      },
+    })),
+  });
 }

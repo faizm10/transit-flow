@@ -1,10 +1,16 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Landmark, Plus, X } from "lucide-react";
 import type { GapEndpoint } from "@/lib/networkGaps";
 import { quote, type Career } from "@/lib/game/career";
 import { costs } from "@/lib/game/costs";
 import { annual, runningTime, type Service } from "@/lib/game/economy";
-import { busiestStops, busStops, customLine, hasFlow } from "@/lib/game/lines";
+import {
+  busiestStops,
+  busStops,
+  customLine,
+  hasFlow,
+  maxStops,
+} from "@/lib/game/lines";
 import { Money } from "./Money";
 
 export function CouncilRequest({
@@ -49,6 +55,7 @@ interface BuilderProps {
   setPicks: (stops: GapEndpoint[]) => void;
   select: (stop: GapEndpoint) => void;
   pending: boolean;
+  legSeconds?: number[];
   path?: [number, number][];
   hasLine: (line: Service) => boolean;
   add: (line: Service, submit?: boolean) => void;
@@ -64,6 +71,7 @@ export function LineBuilder({
   setPicks,
   select,
   pending,
+  legSeconds,
   path,
   hasLine,
   add,
@@ -74,14 +82,22 @@ export function LineBuilder({
 }: BuilderProps) {
   const [query, setQuery] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const ordered = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (ordered.current)
+      ordered.current.scrollTop = ordered.current.scrollHeight;
+  }, [picks.length]);
   const words = query.toLowerCase().trim().split(/\s+/);
+  const exact = busStops.find(
+    (stop) => stop.code.toLowerCase() === query.trim().toLowerCase(),
+  );
   const results = query.trim()
-    ? busStops.filter((stop) => {
+    ? (exact ? [exact] : busStops).filter((stop) => {
         const text = (stop.name + " " + stop.code).toLowerCase();
         return !picks.includes(stop) && words.every((w) => text.includes(w));
       })
     : busiestStops.filter((stop) => !picks.includes(stop));
-  const line = customLine(picks);
+  const line = customLine(picks, legSeconds);
   const draft = line && {
     ...line,
     path,
@@ -117,14 +133,16 @@ export function LineBuilder({
         />
       </label>
       <div className="fieldrow">
-        <b>Stops · {picks.length}/6</b>
+        <b>
+          Stops · {picks.length}/{maxStops}
+        </b>
         {!!picks.length && (
           <button className="plain" onClick={() => setPicks([])}>
             Clear stops
           </button>
         )}
       </div>
-      <ol aria-label="Stops in order" aria-live="polite">
+      <ol ref={ordered} aria-label="Stops in order" aria-live="polite">
         {picks.map((stop, i) => (
           <li className="pick" key={stop.code}>
             <span className="stop-number">{i + 1}</span>
@@ -146,7 +164,7 @@ export function LineBuilder({
           </li>
         ))}
       </ol>
-      {picks.length < 6 && (
+      {picks.length < maxStops && (
         <>
           <label className="search-stop">
             Search GO bus stops
@@ -165,8 +183,8 @@ export function LineBuilder({
           </label>
           {!query.trim() && !draft && (
             <p>
-              Tap stops on the map or search {busStops.length} locations. Pick
-              two to six stops in order.
+              Tap stops on the map or search {busStops.length} locations. Pick 2
+              to {maxStops} stops in order.
             </p>
           )}
           {(query.trim() || !draft) && (
@@ -251,7 +269,7 @@ export function LineBuilder({
             <p>
               {hasFlow(picks)
                 ? "Based on regional commuting flows."
-                : "Estimated from weekday GO stop activity."}{" "}
+                : "Estimated from nearby residents and stop activity."}{" "}
               {(annual(row.net) / row.service.hours).toFixed(1)} new rides per
               service hour.
             </p>

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Career } from "./career";
-import { isBusStop, marketId, rail } from "./lines";
+import { maxStops, isBusStop, marketId, rail } from "./lines";
 import { costs } from "./costs";
 
 export const saveKey = "transitflow.career";
@@ -10,7 +10,7 @@ const names = z.array(z.string());
 const service = z.object({
   id: z.string().min(1),
   name: z.string(),
-  minutes: z.number().positive().max(3600),
+  minutes: z.number().positive().max(24000),
   headway: z.union([z.literal(15), z.literal(30), z.literal(60)]),
   vehicle: z.enum(["coach", "double", "rail"]),
   demand: n.max(100000),
@@ -20,6 +20,10 @@ const service = z.object({
   tollKm: n,
   terminal: z.boolean(),
   priority: z.boolean(),
+  legSeconds: z
+    .array(n.positive())
+    .max(maxStops - 1)
+    .optional(),
   path: z
     .array(
       z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
@@ -36,7 +40,7 @@ const service = z.object({
       }),
     )
     .min(2)
-    .max(6),
+    .max(maxStops),
 });
 const report = z.object({
   year: count,
@@ -59,6 +63,7 @@ const report = z.object({
 });
 const save = z.object({
   version: z.literal(1),
+  network: z.enum(["go", "empty"]).default("go"),
   difficulty: z.enum(["Realistic", "Relaxed"]),
   year: count.min(1),
   seed: count,
@@ -103,6 +108,8 @@ export function readCareer(raw: string | null): Career | null {
     if ((g.phase === "over") !== g.strikes >= 3) return null;
     if (g.history.some((r, i) => r.year !== i + 1)) return null;
     for (const line of g.lines) {
+      if (line.legSeconds && line.legSeconds.length !== line.stops.length - 1)
+        return null;
       if (new Set(line.stops.map((s) => s.code)).size !== line.stops.length)
         return null;
       if (line.vehicle === "rail") {

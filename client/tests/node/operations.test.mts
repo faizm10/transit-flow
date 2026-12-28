@@ -88,3 +88,21 @@ assert.equal(clean.results().onTimePct, 100);
 assert.equal(clean.results().finished, 3);
 assert.equal(clean.results().arrived, 0);
 console.log("Operations, schedule and passenger checks passed");
+
+// In traffic the coach advances while losing time. An incident instead
+// holds it at a platform. Mid-segment interpolation must respect both.
+const traffic = createOperations([first], {
+  live: true,
+  seed: 1,
+  incidents: [],
+  peakSlowdown: 0.1,
+  hourly: { B: 0 },
+});
+traffic.advance(25350);
+const slow = traffic.vehicles()[0];
+assert.equal(slow.delay, 30);
+assert.ok(slow.pos[0] > 0 && slow.pos[0] < 0.5);
+traffic.advance(25859);
+assert.equal(traffic.results().finished, 0);
+traffic.advance(25860);
+assert.equal(traffic.results().finished, 1);

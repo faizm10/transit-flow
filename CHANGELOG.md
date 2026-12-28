@@ -13,6 +13,10 @@ Notable changes to TransitFlow. The format follows
 - **Create line** on the career street map. Name a service, search or tap
   603 GO bus locations, arrange stops, choose a frequency and apply for
   council funding once a year. Suggested routes remain optional.
+- **Starting network** lets players build from scratch or expand the GO
+  timetable. Plan up to 25 stops using population, service and estimated
+  need layers. Compare fare projections and watch rush-hour slowdowns
+  and directional commutes in the weekday simulation.
 - **Live conditions** for sandbox playback with seeded passengers, boarding
   limits, queues, delays and events. Inspect and follow a vehicle, jump to
   an incident, speed up the day or enable sound.

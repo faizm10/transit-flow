@@ -79,7 +79,11 @@ interface Group {
   count: number;
   missed: boolean;
 }
+// Per origin, the AM, off-peak and PM share of arrivals and cumulative
+// weights for the downstream stops in travel order.
+export type StopDemand = { share: number; cumulative: number[] }[][];
 interface Platform {
+  demand?: StopDemand[number];
   stop: SimStop;
   route: string;
   groups: Group[];
@@ -102,6 +106,8 @@ export interface OperationsOptions {
   live: boolean;
   seed: number;
   incidents?: Incident[];
+  demandByTerminus?: Record<string, StopDemand>;
+  peakSlowdown?: number;
   // Modelled arrivals per hour per direction, distributed across origin stops.
   hourly?: Record<string, number>;
   vehicles?: Record<string, VehicleType>;
@@ -149,8 +155,11 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
       if (!q) {
         const hourly =
           options.hourly?.[route] ?? (trip.route_type === 2 ? 650 : 72);
+        const demand =
+          options.demandByTerminus?.[trip.stops[0].stop_id ?? ""]?.[i];
         q = {
           stop,
+          demand,
           route,
           groups: [],
           waiting: 0,
@@ -159,7 +168,7 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
           last: stop.t,
           index: i,
           destinations: trip.stops.length - i - 1,
-          hourly: hourly / (trip.stops.length - 1),
+          hourly: demand ? hourly : hourly / (trip.stops.length - 1),
         };
         platforms.set(key, q);
       }
@@ -175,6 +184,7 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
       capacity: spec.seats + spec.standing,
       aboard: trip.stops.map(() => 0),
       delay: 0,
+      traffic: 0,
       index: 0,
       applied: new Set<Incident>(),
     };
@@ -230,11 +240,21 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
           : 0.65;
     for (const e of incidents)
       if (e.surge > 1 && happening(e, q.route, q.stop)) factor *= e.surge;
-    const count = Math.floor((q.hourly * factor) / 60 + random());
+    const pattern =
+      q.demand?.[hour >= 7 && hour < 10 ? 0 : hour >= 16 && hour < 19 ? 2 : 1];
+    const count = Math.floor(
+      (q.hourly * factor * (pattern?.share ?? 1)) / 60 + random(),
+    );
     if (!count) return;
+    const draw = random();
+    let offset = Math.floor(draw * q.destinations);
+    if (pattern) {
+      const cut = draw * pattern.cumulative.at(-1)!;
+      offset = pattern.cumulative.findIndex((weight) => weight > cut);
+    }
     q.groups.push({
       at: time,
-      dest: q.index + 1 + Math.floor(random() * q.destinations),
+      dest: q.index + 1 + offset,
       count,
       missed: false,
     });
@@ -297,6 +317,14 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
         }
       }
     }
+    const hour = (time / 3600) % 24;
+    const peak = (hour >= 7 && hour < 10) || (hour >= 16 && hour < 19);
+    const seconds = trip.stops[index + 1].t - stop.t;
+    run.traffic =
+      options.live && peak && trip.route_type === 3
+        ? Math.round(seconds * (options.peakSlowdown ?? 0))
+        : 0;
+    run.delay += run.traffic;
     run.index++;
     schedule(run);
   }
@@ -319,7 +347,13 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
     for (const r of active) {
       const a = r.trip.stops[r.index - 1],
         b = r.trip.stops[r.index];
-      const t = Math.max(a.t, at - r.delay);
+      // A breakdown holds the bus at its stop. Traffic stretches motion
+      // over the next segment, rather than parking the bus for the delay.
+      const elapsed = Math.max(0, at - a.t - r.delay + r.traffic);
+      const duration = b.t - a.t;
+      const t = r.traffic
+        ? a.t + (elapsed * duration) / (duration + r.traffic)
+        : Math.max(a.t, at - r.delay);
       const v = getActiveVehicles([r.trip], caches, t)[0];
       if (!v) continue;
       const ahead =

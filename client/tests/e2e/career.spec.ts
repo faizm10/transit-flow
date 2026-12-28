@@ -40,7 +40,7 @@ test("first-year guide and priced decisions work on a phone with reduced motion"
   const button = (name: string | RegExp) => page.getByRole("button", { name });
   await button("New career").click();
   await button(/Add Confederation/).press("Enter");
-  await expect(page.locator("details[open] summary")).toBeFocused();
+  await expect(page.locator("details.line[open] > summary")).toBeFocused();
   await button("Skip tutorial").press("Enter");
   await page.getByTitle("Unit price · Details").press("Enter");
   await expect(page.getByRole("dialog")).toContainText("Highway coach");
@@ -126,4 +126,73 @@ test("a player designs a line and gets one council decision before running it", 
   await button("Remove route").click();
   await expect(page.getByText(/Year 2 application used/)).toBeVisible();
   await expect(button("Run weekday")).toBeEnabled();
+});
+
+test("start from scratch, pick a need zone and save a long custom line", async ({
+  page,
+}) => {
+  await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (r) => r.abort());
+  await page.goto("/play");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Start from scratch").click();
+  await button("New career").click();
+  await expect(button("GO bus")).toHaveCount(0);
+  await expect(button("Transit need")).toHaveAttribute("aria-pressed", "true");
+  await button("Homes").click();
+  await expect(page.getByText("Population within 2 km")).toBeVisible();
+  await button("Transit need").click();
+  await page.getByText("Where is service needed?").click();
+  await page.locator(".need-guide button").first().click();
+  await expect(page.getByRole("listitem").first()).toContainText(
+    "Union Station",
+  );
+  for (const code of ["PA", "00132", "02654", "02655", "00354", "00989"]) {
+    await page.getByRole("searchbox").fill(code);
+    await page
+      .getByRole("button", { name: new RegExp("Add stop .* " + code + "$") })
+      .click();
+  }
+  await expect(page.getByRole("listitem")).toHaveCount(7);
+  await page.getByLabel("Line name").fill("Crosstown");
+  await button("Add to plan").click();
+  await button("Budget").click();
+  await page.locator(".fare-choices button").last().click();
+  await expect(page.getByTitle("Fare · Details")).toHaveText("$10");
+  await button("Statistics").click();
+  await expect(page.getByText("Active lines")).toContainText("1");
+  await page.reload();
+  await page.getByRole("button", { name: /Continue · Year 1/ }).click();
+  await expect(button("GO rail")).toHaveCount(0);
+  await page.getByText("Crosstown · 60 min").click();
+  await page.getByText(/^7 stops/).click();
+  await expect(page.locator("details.line li")).toHaveCount(7);
+  await button("Budget").click();
+  await expect(page.getByTitle("Fare · Details")).toHaveText("$10");
+});
+
+test("expansion map layers and the playback controls are independent", async ({
+  page,
+}) => {
+  await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (r) => r.abort());
+  await page.goto("/play");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("New career").click();
+  await button("GO rail").click();
+  await expect(button("GO rail")).toHaveAttribute("aria-pressed", "false");
+  await expect(button("GO bus")).toHaveAttribute("aria-pressed", "true");
+  await button("Service").click();
+  await expect(page.getByText("Weekday visits within 500 m")).toBeVisible();
+  await page.getByRole("button", { name: /Add Confederation/ }).click();
+  await button("Run weekday").click();
+  await button("Pause").click();
+  await button("Slower").click();
+  await expect(page.getByText("180×")).toBeVisible();
+  await button("Faster").click();
+  await button("Resume").click();
+  await button("Skip day").click();
+  await expect(
+    page.getByRole("heading", { name: "Year 1 results" }),
+  ).toBeVisible();
 });
