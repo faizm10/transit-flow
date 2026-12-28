@@ -4,6 +4,7 @@ import type { GapEndpoint } from "@/lib/networkGaps";
 import { quote, maxRunMinutes, type Career } from "@/lib/game/career";
 import { placed } from "@/lib/game/places";
 import { Frequency } from "./Frequency";
+import { TtcRivals } from "./TtcRivals";
 import { runningTime, type Service } from "@/lib/game/economy";
 import { busiestStops, customLine, hasFlow, maxStops } from "@/lib/game/lines";
 import { costs } from "@/lib/game/costs";
@@ -303,6 +304,7 @@ export function LineBuilder({
             {!!row.rivals.length && (
               <p>Shares riders with {row.rivals.join(", ")}.</p>
             )}
+            {row.ttc && <TtcRivals {...row.ttc} />}
             {train && (
               <>
                 <div className="eyebrow">Pay once to build</div>

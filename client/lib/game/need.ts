@@ -2,6 +2,7 @@ import type { StartingNetwork } from "./career";
 import { departures, type Service } from "./economy";
 import type { GapEndpoint } from "../networkGaps";
 import { busStops } from "./lines";
+import { ttcCalls } from "./ttc";
 import population from "./population.json";
 import locations from "./busStops.json";
 
@@ -24,12 +25,17 @@ function nearby(a: GapEndpoint, b: GapEndpoint) {
 
 // Each census area contributes to at most one stop. An hourly two-way
 // service (32 daily calls) halves that stop's uncovered-population score.
-export function needZones(network: StartingNetwork, lines: Service[]): Zone[] {
+export function needZones(
+  network: StartingNetwork,
+  lines: Service[],
+  ttc = false,
+): Zone[] {
   const zones: Zone[] = [];
   for (const stop of busStops) {
     const population = residents(stop.code);
 
     let calls = network === "go" ? weekdayCalls(stop.code) : 0;
+    if (ttc) calls += ttcCalls(stop.code);
     for (const line of lines) {
       if (line.stops.some((s) => nearby(s, stop))) calls += departures(line);
     }

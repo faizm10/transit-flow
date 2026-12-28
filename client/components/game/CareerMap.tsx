@@ -13,7 +13,12 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { dayType } from "@/lib/game/calendar";
 import type { StartingNetwork } from "@/lib/game/career";
 import type { Weekday } from "@/lib/game/weekday";
-import { installLayers, showExisting } from "./mapLayers";
+import {
+  installLayers,
+  showExisting,
+  showTtc,
+  type TtcRoute,
+} from "./mapLayers";
 
 type Surface = { map: StreetMap; Marker: typeof Marker; Popup: typeof Popup };
 const MapContext = createContext<Surface | null>(null);
@@ -26,10 +31,12 @@ export function CareerMap({
   children,
   network,
   serviceDay,
+  ttc,
 }: {
   children: ReactNode;
   network: StartingNetwork;
   serviceDay: number;
+  ttc: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [surface, setSurface] = useState<Surface | null>(null);
@@ -65,6 +72,23 @@ export function CareerMap({
   useEffect(() => {
     if (surface) showExisting(surface.map, timetable);
   }, [surface, timetable]);
+
+  const [ttcRoutes, setTtcRoutes] = useState<TtcRoute[] | null>(null);
+  useEffect(() => {
+    if (!ttc || ttcRoutes) return;
+    const controller = new AbortController();
+    // Competition uses bundled data, so a failed download only hides the lines.
+    fetch("/gotransit/derived/career_ttc.json", { signal: controller.signal })
+      .then((r) => r.json())
+      .then((routes: TtcRoute[]) => {
+        if (!controller.signal.aborted) setTtcRoutes(routes);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [ttc, ttcRoutes]);
+  useEffect(() => {
+    if (surface) showTtc(surface.map, ttc && ttcRoutes ? ttcRoutes : []);
+  }, [surface, ttc, ttcRoutes]);
 
   useEffect(() => {
     const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;

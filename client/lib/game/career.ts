@@ -23,6 +23,7 @@ import {
 import { palette, scheduled } from "./lines";
 import { placed } from "./places";
 import { sharedFrequency } from "./sharing";
+import { ttcDepartures, ttcRivals } from "./ttc";
 
 export type Difficulty = "Realistic" | "Relaxed";
 export type StartingNetwork = "go" | "empty";
@@ -50,6 +51,7 @@ export interface Career {
   seed: number;
   difficulty: Difficulty;
   network: StartingNetwork;
+  ttc: boolean;
   phase: Phase;
   day: number;
   capital: number;
@@ -70,11 +72,13 @@ export function newCareer(
   difficulty: Difficulty,
   seed: number,
   network: StartingNetwork = "go",
+  ttc = false,
 ): Career {
   return {
     version: 2,
     difficulty,
     network,
+    ttc,
     seed,
     phase: "plan",
     day: 1,
@@ -108,7 +112,19 @@ export function forecasts(game: Career) {
     // Commuter markets count people. Free placement uses a daily trip rate.
     const tripsPerPerson =
       line.vehicle === "rail" || line.stops.some(placed) ? 1 : 2;
-    const { frequency, rivals } = sharedFrequency(line, game.lines);
+    const alone = sharedFrequency(line, game.lines);
+    const { rivals } = alone;
+    let { frequency } = alone;
+    let ttc = null;
+    if (game.ttc) {
+      frequency = sharedFrequency(
+        line,
+        game.lines,
+        ttcDepartures(line, game.day),
+      ).frequency;
+      const share = 1 - frequency / alone.frequency;
+      if (share >= 0.05) ttc = { share, routes: ttcRivals(line) };
+    }
     const demand = Math.round(
       ridership(baseline, game.fare, reliability, game.trust, frequency) *
         tripsPerPerson *
@@ -125,6 +141,7 @@ export function forecasts(game: Career) {
       diversion,
       demand,
       rivals,
+      ttc,
       gross,
       net: incremental(gross, diversion),
       service: serviceCost(line),

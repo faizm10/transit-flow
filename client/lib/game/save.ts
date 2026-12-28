@@ -63,6 +63,7 @@ const report = z.object({
 });
 const common = z.object({
   network: z.enum(["go", "empty"]).default("go"),
+  ttc: z.boolean().default(false),
   difficulty: z.enum(["Realistic", "Relaxed"]),
 
   seed: count,

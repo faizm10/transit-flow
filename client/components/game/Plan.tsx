@@ -21,6 +21,7 @@ import { Frequency } from "./Frequency";
 import { LineBuilder } from "./LineBuilder";
 import { displayZones, needZones, type Metric } from "@/lib/game/need";
 import { NeedGuide } from "./NeedGuide";
+import { TtcRivals } from "./TtcRivals";
 import { Tutorial } from "./Tutorial";
 import Network from "./Network";
 import { useDraftPath } from "./useDraftPath";
@@ -30,8 +31,8 @@ export function Plan({ game: g, update }: GameProps) {
   const [tab, setTab] = useState<Tool>("routes");
   const [metric, setMetric] = useState<Metric>(g.lines.length ? "Off" : "Need");
   const zones = useMemo(
-    () => needZones(g.network, g.lines),
-    [g.network, g.lines],
+    () => needZones(g.network, g.lines, g.ttc),
+    [g.network, g.lines, g.ttc],
   );
   const layer = useMemo(() => displayZones(zones, metric), [zones, metric]);
   const train = tab === "rail";
@@ -138,6 +139,7 @@ export function Plan({ game: g, update }: GameProps) {
         metric={metric}
         setMetric={setMetric}
         existing={g.network === "go"}
+        ttc={g.ttc}
       />
       <section className="desk">
         <Tools
@@ -151,6 +153,7 @@ export function Plan({ game: g, update }: GameProps) {
           <div className="eyebrow">
             Day {g.day} / Plan ·{" "}
             {g.network === "go" ? "Expand GO" : "From scratch"}
+            {g.ttc && " · TTC"}
           </div>
           <div className="desk-title">
             <h1>
@@ -176,121 +179,124 @@ export function Plan({ game: g, update }: GameProps) {
           {tab === "stats" && <Stats game={g} />}
           {tab === "routes" && (
             <>
-              <NeedGuide zones={zones} choose={chooseZone} />
-              {q.rows.map(({ line: s, service, fleet, net, rivals }, i) => (
-                <details
-                  className="line"
-                  key={s.id}
-                  open={open === s.id}
-                  onToggle={(e) => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.currentTarget.open) setOpen(s.id);
-                    else if (open === s.id) setOpen("");
-                  }}
-                >
-                  <summary>
-                    <i style={{ background: palette[i % palette.length] }}>
-                      {i + 1}
-                    </i>
-                    <span>
-                      {s.name} · {s.headway} min
-                    </span>
-                  </summary>
-                  {open === s.id && <Tutorial game={g} update={update} />}
-                  <details className="extras">
-                    <summary>
-                      {s.stops.length} stops · {runningTime(s)} min each way
-                    </summary>
-                    <ol>
-                      {s.stops.map((stop) => (
-                        <li key={stop.code}>{stop.name}</li>
-                      ))}
-                    </ol>
-                  </details>
-                  <Frequency
-                    value={s.headway}
-                    change={(headway) => change(s, { headway })}
-                  />
-                  {s.vehicle === "rail" ? (
-                    <p>
-                      Train · {fleet.scheduled} active + {fleet.spares} spare ·
-                      up to 2,400 riders each. See Budget for daily rental.
-                    </p>
-                  ) : (
-                    <>
-                      <div className="fieldrow">
-                        <label>
-                          Vehicle
-                          <select
-                            value={s.vehicle}
-                            onChange={(e) =>
-                              change(s, {
-                                vehicle: e.target.value as Service["vehicle"],
-                              })
-                            }
-                          >
-                            <option value="coach">Coach · 55</option>
-                            <option value="double">Double-decker · 81</option>
-                          </select>
-                        </label>
-                      </div>
-                      <div className="fieldrow">
-                        <span>
-                          {fleet.scheduled} active + {fleet.spares} spare
-                        </span>
-                        <div>
-                          <Money
-                            caption="Unit price"
-                            amount={costs[s.vehicle].value}
-                            items={[s.vehicle]}
-                          />{" "}
-                          each
-                        </div>
-                      </div>
-                    </>
-                  )}
-                  <div className="line-forecast">
-                    <div className="fieldrow">
-                      New rides today
-                      <strong>{net.toLocaleString()}</strong>
-                    </div>
-                    {!!rivals.length && (
-                      <p>
-                        Shares riders with {rivals.join(", ")}. Riders split
-                        between nearby lines.
-                      </p>
-                    )}
-                    <div className="fieldrow">
-                      Service today
-                      <Money
-                        amount={service.total}
-                        caption="Daily service excluding rentals"
-                        detail={
-                          service.hours.toFixed(1) +
-                          " hours including layover and empty running. " +
-                          currency(service.labour) +
-                          " service + " +
-                          currency(service.access) +
-                          " access."
-                        }
-                        items={
-                          s.vehicle === "rail"
-                            ? ["trainHour", "track"]
-                            : ["busHour"]
-                        }
-                      />
-                    </div>
-                  </div>
-                  <button
-                    className="plain"
-                    onClick={() =>
-                      update({ ...g, lines: g.lines.filter((l) => l !== s) })
-                    }
+              <NeedGuide zones={zones} choose={chooseZone} ttc={g.ttc} />
+              {q.rows.map(
+                ({ line: s, service, fleet, net, rivals, ttc }, i) => (
+                  <details
+                    className="line"
+                    key={s.id}
+                    open={open === s.id}
+                    onToggle={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.currentTarget.open) setOpen(s.id);
+                      else if (open === s.id) setOpen("");
+                    }}
                   >
-                    Remove route
-                  </button>
-                </details>
-              ))}
+                    <summary>
+                      <i style={{ background: palette[i % palette.length] }}>
+                        {i + 1}
+                      </i>
+                      <span>
+                        {s.name} · {s.headway} min
+                      </span>
+                    </summary>
+                    {open === s.id && <Tutorial game={g} update={update} />}
+                    <details className="extras">
+                      <summary>
+                        {s.stops.length} stops · {runningTime(s)} min each way
+                      </summary>
+                      <ol>
+                        {s.stops.map((stop) => (
+                          <li key={stop.code}>{stop.name}</li>
+                        ))}
+                      </ol>
+                    </details>
+                    <Frequency
+                      value={s.headway}
+                      change={(headway) => change(s, { headway })}
+                    />
+                    {s.vehicle === "rail" ? (
+                      <p>
+                        Train · {fleet.scheduled} active + {fleet.spares} spare
+                        · up to 2,400 riders each. See Budget for daily rental.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="fieldrow">
+                          <label>
+                            Vehicle
+                            <select
+                              value={s.vehicle}
+                              onChange={(e) =>
+                                change(s, {
+                                  vehicle: e.target.value as Service["vehicle"],
+                                })
+                              }
+                            >
+                              <option value="coach">Coach · 55</option>
+                              <option value="double">Double-decker · 81</option>
+                            </select>
+                          </label>
+                        </div>
+                        <div className="fieldrow">
+                          <span>
+                            {fleet.scheduled} active + {fleet.spares} spare
+                          </span>
+                          <div>
+                            <Money
+                              caption="Unit price"
+                              amount={costs[s.vehicle].value}
+                              items={[s.vehicle]}
+                            />{" "}
+                            each
+                          </div>
+                        </div>
+                      </>
+                    )}
+                    <div className="line-forecast">
+                      <div className="fieldrow">
+                        New rides today
+                        <strong>{net.toLocaleString()}</strong>
+                      </div>
+                      {!!rivals.length && (
+                        <p>
+                          Shares riders with {rivals.join(", ")}. Riders split
+                          between nearby lines.
+                        </p>
+                      )}
+                      {ttc && <TtcRivals {...ttc} />}
+                      <div className="fieldrow">
+                        Service today
+                        <Money
+                          amount={service.total}
+                          caption="Daily service excluding rentals"
+                          detail={
+                            service.hours.toFixed(1) +
+                            " hours including layover and empty running. " +
+                            currency(service.labour) +
+                            " service + " +
+                            currency(service.access) +
+                            " access."
+                          }
+                          items={
+                            s.vehicle === "rail"
+                              ? ["trainHour", "track"]
+                              : ["busHour"]
+                          }
+                        />
+                      </div>
+                    </div>
+                    <button
+                      className="plain"
+                      onClick={() =>
+                        update({ ...g, lines: g.lines.filter((l) => l !== s) })
+                      }
+                    >
+                      Remove route
+                    </button>
+                  </details>
+                ),
+              )}
               <details className="suggestions" open={!g.lines.length}>
                 <summary>Suggested routes</summary>
                 {opportunities.map((s, i) => (

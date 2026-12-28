@@ -267,3 +267,27 @@ test("fast-forward explicitly runs seven daily ledgers including a weekend", asy
   await button("Statistics").click();
   await expect(page.locator(".history tbody tr")).toHaveCount(7);
 });
+
+test("the optional TTC competes for riders and survives a reload", async ({
+  page,
+}) => {
+  await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (r) => r.abort());
+  await page.goto("/play");
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  const option = page.getByRole("checkbox", { name: /Include the TTC/ });
+  await expect(option).not.toBeChecked();
+  await option.check();
+  await button("New career").click();
+  await button(/Bus · Create/).click();
+  await page.getByText("Place by coordinates").click();
+  for (const lat of ["43.6453", "43.7615"]) {
+    await page.getByLabel("Latitude").fill(lat);
+    await page.getByLabel("Longitude").fill("-79.4");
+    await button("Place bus stop").click();
+  }
+  await expect(page.getByText(/TTC takes about \d+% .*Line 1/)).toBeVisible();
+  await button("Add to plan").click();
+  await page.reload();
+  await button(/Continue · Day 1/).click();
+  await expect(page.getByText("Expand GO · TTC")).toBeVisible();
+});
