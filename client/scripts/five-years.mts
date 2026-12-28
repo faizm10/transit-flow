@@ -75,6 +75,42 @@ const trains = [
     station("Bloor GO"),
   ]),
 ];
+// Busy places the TTC doesn't reach, for careers that include it. Other local
+// operators, such as MiWay and HSR, are still missing from the model.
+const suburbs = [
+  line("Hamilton east", [
+    [43.257, -79.87, "Downtown"],
+    [43.25, -79.83, "Sherman"],
+    [43.235, -79.77, "Stoney Creek"],
+  ]),
+  line("Hamilton Mountain", [
+    [43.257, -79.87, "Downtown"],
+    [43.23, -79.875, "Mohawk"],
+    [43.205, -79.89, "Rymal"],
+  ]),
+  line("Hamilton west", [
+    [43.257, -79.87, "Downtown"],
+    [43.26, -79.92, "McMaster"],
+  ]),
+  line("Mississauga east", [
+    [43.593, -79.642, "City Centre"],
+    [43.59, -79.6, "Cooksville"],
+  ]),
+  streets[2],
+  line("Richmond Hill ↔ Markham", [
+    [43.78, -79.415, "Yonge"],
+    [43.84, -79.38, "Leslie"],
+    [43.856, -79.337, "Unionville"],
+  ]),
+  line("Oshawa north", [
+    [43.897, -78.865, "Downtown"],
+    [43.92, -78.87, "Rossland"],
+  ]),
+];
+const suburbanTrain = trainLine("Erindale ↔ Cooksville train", [
+  station("Erindale GO"),
+  station("Cooksville GO"),
+]);
 // The first version of this experiment ran this line without paying to build.
 const northYork = trainLine("Downtown ↔ North York", [
   place(43.6453, -79.3806, "Downtown"),
@@ -97,17 +133,44 @@ function expand(game: Career, options: Service[], reserve = 1500000) {
   }
   return current;
 }
-const plans = {
-  "One bus route": (g: Career) =>
-    g.lines.length ? g : { ...g, lines: [byDemand[0]] },
-  "Two suggested buses": (g: Career) =>
-    g.day === 1 || g.day % 90 === 0 ? expand(g, byDemand) : g,
-  "Busy streets, then trains": (g: Career) =>
-    g.day === 1 || g.day % 90 === 0 ? expand(g, [...streets, ...trains]) : g,
-};
+// Repeat the plan that works without the TTC, whatever the forecast says.
+function copy(game: Career, options: Service[]) {
+  let current = game;
+  for (const line of options) {
+    if (current.lines.some((s) => s.id === line.id)) continue;
+    const candidate = { ...current, lines: [...current.lines, line] };
+    if (quote(candidate).capital.total <= current.capital - 1500000)
+      current = candidate;
+  }
+  return current;
+}
+const review = (g: Career) => g.day === 1 || g.day % 90 === 0;
+const plans = [
+  {
+    name: "Suggested buses",
+    ttc: false,
+    plan: (g: Career) => (review(g) ? expand(g, byDemand) : g),
+  },
+  {
+    name: "Busy streets",
+    ttc: false,
+    plan: (g: Career) => (review(g) ? expand(g, [...streets, ...trains]) : g),
+  },
+  {
+    name: "Busy streets",
+    ttc: true,
+    plan: (g: Career) => (review(g) ? copy(g, streets) : g),
+  },
+  {
+    name: "Around the TTC",
+    ttc: true,
+    plan: (g: Career) =>
+      review(g) ? expand(g, [...suburbs, suburbanTrain]) : g,
+  },
+];
 
-function play(seed: number, plan: (g: Career) => Career) {
-  let game = newCareer("Realistic", seed, "go");
+function play(seed: number, ttc: boolean, plan: (g: Career) => Career) {
+  let game = newCareer("Realistic", seed, "go", ttc);
   let year = 1,
     rides = 0,
     onTime = 0,
@@ -160,6 +223,7 @@ function play(seed: number, plan: (g: Career) => Career) {
     seed,
     survived: game.phase !== "over",
     day: game.day,
+    date: dateLabel(game.day),
     cash: Math.round(game.capital),
     newRides: game.lifetimeRides,
     approval: game.approval,
@@ -169,9 +233,10 @@ function play(seed: number, plan: (g: Career) => Career) {
   };
 }
 
-const results = Object.entries(plans).map(([name, plan]) => ({
+const results = plans.map(({ name, ttc, plan }) => ({
   name,
-  runs: seeds.map((seed) => play(seed, plan)),
+  ttc,
+  runs: seeds.map((seed) => play(seed, ttc, plan)),
 }));
 const buildCost = (service: Service) =>
   quote({ ...newCareer("Realistic", 1, "go"), lines: [service] }).capital
@@ -184,14 +249,20 @@ const output = {
   trackPerKm: costs.newTrack.value,
   northYorkBuild: buildCost(northYork),
   firstTrainBuild: buildCost(trains[0]),
+  suburbanTrainBuild: buildCost(suburbanTrain),
   results,
 };
 writeFileSync(
   "lib/game/fiveYears.json",
   JSON.stringify(output, null, 2) + "\n",
 );
-for (const { name, runs } of results) {
-  console.log("\n" + name, "· survived", runs.filter((r) => r.survived).length);
+for (const { name, ttc, runs } of results) {
+  console.log(
+    "\n" + name,
+    ttc ? "with the TTC" : "",
+    "· survived",
+    runs.filter((r) => r.survived).length,
+  );
   console.table(
     runs.map(({ annual, purchases, ...r }) => ({
       ...r,
