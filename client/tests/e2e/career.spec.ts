@@ -145,6 +145,8 @@ test("place new train stations and bus stops offline and run both on day one", a
   }
   await expect(page.getByText("Metro · 17 min")).toBeVisible();
   await expect(page.getByText("Connector · 23 min")).toBeVisible();
+  // Both lines link the same two places, so the plan warns about the overlap.
+  await expect(page.getByText(/Shares riders with Metro/)).toBeVisible();
   await button("Budget").click();
   await expect(page.getByTitle("Daily train rental · Details")).toBeVisible();
   await button("Run day").click();

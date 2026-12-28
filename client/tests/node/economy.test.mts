@@ -214,3 +214,51 @@ assert.equal(
   Array.from(simulateDays({ ...game, day: anniversary(10) - 1 }, 7)).length,
   1,
 );
+
+// Nearby copies split one market instead of each collecting all of it.
+function trainAt(shift: number, headway: number) {
+  const stops = [
+    place(43.6453, -79.3806 + shift, "South"),
+    place(43.7, -79.4 + shift, "Middle"),
+    place(43.7615, -79.4111 + shift, "North"),
+  ];
+  return { ...customLine(stops, undefined, true)!, headway };
+}
+const scratch = newCareer("Realistic", 1, "empty");
+const plan = (...lines: ReturnType<typeof trainAt>[]) =>
+  quote({ ...scratch, lines });
+const half = plan(trainAt(0, 30));
+const copies = plan(trainAt(0, 60), trainAt(0.0001, 60));
+assert.ok(Math.abs(copies.gross / half.gross - 1) < 0.01);
+assert.deepEqual(
+  copies.rows.map((row) => row.rivals.length),
+  [1, 1],
+);
+assert.ok(
+  plan(trainAt(0, 30), trainAt(0.0001, 30), trainAt(0.0002, 30)).balance <
+    half.balance,
+);
+const distant = trainAt(0.1, 30);
+assert.equal(
+  plan(trainAt(0, 30), distant).gross,
+  half.gross + plan(distant).gross,
+);
+// A shared interchange alone does not make two lines compete.
+const crossing = {
+  ...customLine(
+    [place(43.6453, -79.3806, "South"), place(43.64, -79.55, "West")],
+    undefined,
+    true,
+  )!,
+  headway: 30,
+};
+assert.equal(
+  plan(trainAt(0, 30), crossing).gross,
+  half.gross + plan(crossing).gross,
+);
+const suggested = quote({ ...game, lines: opportunities });
+for (const row of suggested.rows) {
+  assert.equal(row.gross, quote({ ...game, lines: [row.line] }).gross);
+  assert.deepEqual(row.rivals, []);
+}
+console.log("Overlapping line checks passed");
