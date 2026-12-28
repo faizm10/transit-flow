@@ -1,5 +1,5 @@
 import type { StartingNetwork } from "./career";
-import type { Service } from "./economy";
+import { departures, type Service } from "./economy";
 import type { GapEndpoint } from "../networkGaps";
 import { busStops } from "./lines";
 import population from "./population.json";
@@ -31,8 +31,7 @@ export function needZones(network: StartingNetwork, lines: Service[]): Zone[] {
 
     let calls = network === "go" ? weekdayCalls(stop.code) : 0;
     for (const line of lines) {
-      if (line.stops.some((s) => nearby(s, stop)))
-        calls += (2 * 16 * 60) / line.headway;
+      if (line.stops.some((s) => nearby(s, stop))) calls += departures(line);
     }
     const score = population / (1 + calls / 32);
     const level = score >= 8000 ? "High" : score >= 3500 ? "Medium" : "Lower";

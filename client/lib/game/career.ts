@@ -1,9 +1,14 @@
-import { createOperations, randomStream, type Incident } from "../operations";
+import {
+  createOperations,
+  fleet,
+  randomStream,
+  type Incident,
+} from "../operations";
 import { commute } from "./commute";
 import { costs } from "./costs";
+import { anniversary, dayType, serviceDate } from "./calendar";
 import {
-  annual,
-  days,
+  departures,
   existingAssets,
   fleetNeeded,
   incremental,
@@ -11,27 +16,22 @@ import {
   retention,
   ridership,
   serviceCost,
+  validFrequency,
   type Assets,
   type Service,
 } from "./economy";
-import {
-  isCustom,
-  marketId,
-  opportunities,
-  palette,
-  rail,
-  scheduled,
-} from "./lines";
+import { palette, scheduled } from "./lines";
+import { placed } from "./places";
 
 export type Difficulty = "Realistic" | "Relaxed";
 export type StartingNetwork = "go" | "empty";
 export type Phase = "plan" | "run" | "results" | "over" | "ending";
 export interface Report {
-  year: number;
+  day: number;
   revenue: number;
   expenses: number;
+  rental: number;
   capitalSpent: number;
-  councilGrant?: number;
   balance: number;
   net: number;
   gross: number;
@@ -43,51 +43,46 @@ export interface Report {
   highlight: string;
   problem: string;
   response: number;
-  request: boolean;
 }
 export interface Career {
-  version: 1;
+  version: 2;
   seed: number;
   difficulty: Difficulty;
   network: StartingNetwork;
   phase: Phase;
-  year: number;
+  day: number;
   capital: number;
-  operating: number;
   approval: number;
-  strikes: number;
   lines: Service[];
   assets: Assets;
   history: Report[];
-  opening: number | null;
+  lifetimeRides: number;
+  railDays: number;
   trust: number;
   lastHeadways: Record<string, number>;
   fare: number;
   actions: boolean[];
   tutorial: boolean;
-  council?: { id: string; name: string; grant: number; reason: string };
 }
 export function newCareer(
   difficulty: Difficulty,
   seed: number,
   network: StartingNetwork = "go",
 ): Career {
-  const bonus = difficulty === "Relaxed" ? 1.5 : 1;
   return {
-    version: 1,
+    version: 2,
     difficulty,
     network,
     seed,
     phase: "plan",
-    year: 1,
-    capital: 8200000 * bonus,
-    operating: 3550000 * bonus,
+    day: 1,
+    capital: 11750000 * (difficulty === "Relaxed" ? 1.5 : 1),
     approval: 60,
-    strikes: 0,
     lines: [],
     assets: existingAssets(),
     history: [],
-    opening: null,
+    lifetimeRides: 0,
+    railDays: 0,
     trust: 1,
     lastHeadways: {},
     fare: costs.fare.value,
@@ -95,112 +90,62 @@ export function newCareer(
     tutorial: true,
   };
 }
-export const totalRiders = (game: Career) =>
-  game.history.reduce((sum, r) => sum + r.net, 0);
-export function town(game: Career) {
-  return opportunities[(game.year - 1) % opportunities.length];
-}
-export const paidResponse = (g: Career) =>
-  (g.actions[0] ? costs.spare.value : 0) +
-  (g.actions[1] ? costs.response.value : 0);
+export const totalRiders = (g: Career) => g.lifetimeRides;
+export const historyLimit = 60;
+export const maxRunMinutes = 720;
+export const startDay = 5.5 * 3600,
+  endDay = 24 * 3600;
+
 export function forecasts(game: Career) {
-  const last = game.history.at(-1);
-  const reliability = (last?.reliability ?? 95) / 100;
+  const reliability = (game.history.at(-1)?.reliability ?? 95) / 100;
+  const weekend = dayType(game.day) !== "weekday";
   return game.lines.map((line) => {
     const empty = game.network === "empty";
     const diversion = empty ? 0 : line.diversion;
     const baseline = empty ? { ...line, comparison: null, transfers: 0 } : line;
-    const gross = ridership(baseline, game.fare, reliability, game.trust);
-    const net = incremental(gross, diversion);
+    // Commuter markets count people. Free placement uses a daily trip rate.
+    const tripsPerPerson =
+      line.vehicle === "rail" || line.stops.some(placed) ? 1 : 2;
+    const demand = Math.round(
+      ridership(baseline, game.fare, reliability, game.trust) *
+        tripsPerPerson *
+        (weekend ? 0.75 : 1),
+    );
+    const spec = fleet[line.vehicle];
+    const capacity = (spec.seats + spec.standing) * departures(line);
+    const gross = Math.min(
+      capacity,
+      Math.round(demand * Math.min(1, 90 / line.headway)),
+    );
     return {
       line,
       diversion,
+      demand,
       gross,
-      net,
+      net: incremental(gross, diversion),
       service: serviceCost(line),
       fleet: fleetNeeded(line),
     };
   });
 }
-// Council can pay for up to one coach, only against additional fleet purchases
-// attributable to the submitted service. Removing the route removes the credit.
-function launchCredit(g: Career, id: string, buses: number) {
-  const without = investment(
-    g.lines.filter((s) => s.id !== id),
-    g.assets,
-  );
-  return Math.min(costs.coach.value, Math.max(0, buses - without.buses));
-}
 export function quote(g: Career) {
   const rows = forecasts(g);
   const capital = investment(g.lines, g.assets);
-  const councilGrant = g.council?.grant
-    ? Math.min(g.council.grant, launchCredit(g, g.council.id, capital.buses))
-    : 0;
-  capital.total -= councilGrant;
-  const expenses = rows.reduce((sum, r) => sum + r.service.total, 0);
-  const railGrant = Math.round(
-    rows
-      .filter((r) => r.line.vehicle === "rail")
-      .reduce((sum, r) => sum + r.service.total, 0) * 0.8,
+  const expenses = rows.reduce(
+    (sum, r) => sum + r.service.total,
+    capital.rental,
   );
-  const net = annual(rows.reduce((sum, r) => sum + r.net, 0));
-  const revenue = Math.round(net * g.fare);
+  const net = rows.reduce((sum, r) => sum + r.net, 0);
+  const gross = rows.reduce((sum, r) => sum + r.gross, 0);
+  const revenue = Math.round(gross * g.fare);
   return {
     rows,
     capital,
-    councilGrant,
     net,
+    gross,
     revenue,
     expenses,
-    railGrant,
-    balance: g.operating + railGrant + revenue - expenses,
-  };
-}
-export function requestCouncil(g: Career, id: string): Career {
-  if (g.phase !== "plan" || g.council || g.lastHeadways[id]) return g;
-  const q = quote(g);
-  const row = q.rows.find((r) => r.line.id === id);
-  if (!row || !isCustom(row.line)) return g;
-  const credit = launchCredit(g, id, q.capital.buses);
-  let reason = "";
-  if (!credit) reason = "No new buses are needed for this line.";
-  else if (g.approval < 50)
-    reason = "Reach 50% public approval before requesting support.";
-  else if (annual(row.net) < 2 * row.service.hours)
-    reason =
-      "The forecast falls below two new rides per service hour. Try a busier pair of stops.";
-  else if (q.balance < 0)
-    reason =
-      "The annual operating forecast is in deficit. Try fewer departures.";
-  else if (q.capital.total - credit > g.capital)
-    reason = "The fleet still exceeds available capital after the grant.";
-  return {
-    ...g,
-    council: { id, name: row.line.name, grant: reason ? 0 : credit, reason },
-  };
-}
-
-export const railShare = Math.round(
-  investment([rail], existingAssets()).rail * 0.2,
-);
-export function canBuildRail(g: Career) {
-  return (
-    g.phase === "plan" &&
-    g.year >= 4 &&
-    totalRiders(g) >= 350000 &&
-    g.approval >= 68 &&
-    g.capital - quote(g).capital.total >= railShare &&
-    g.opening === null
-  );
-}
-export function buildRail(g: Career) {
-  if (!canBuildRail(g)) return g;
-  return {
-    ...g,
-    opening: g.year + 3,
-    capital: g.capital - railShare,
-    assets: { ...g.assets, rail: fleetNeeded(rail).total },
+    balance: revenue - expenses,
   };
 }
 export function begin(g: Career): Career {
@@ -208,70 +153,107 @@ export function begin(g: Career): Career {
     !g.lines.length ||
     g.phase !== "plan" ||
     g.lines.some(
-      (s) =>
-        s.vehicle === "rail" &&
-        (s.id !== rail.id || !g.opening || g.opening > g.year),
-    )
+      (s) => !validFrequency(s.headway) || s.minutes > maxRunMinutes,
+    ) ||
+    quote(g).capital.total > g.capital
   )
     return g;
-  const q = quote(g);
-  if (q.capital.total > g.capital) return g;
   return { ...g, phase: "run", actions: [] };
 }
-export const decisions = [
-  {
-    time: 8 * 3600,
-    action: "Dispatch a spare",
-    issue: "Breakdown",
-    price: costs.spare.value,
-  },
-  {
-    time: 17 * 3600,
-    action: "Clear snow",
-    issue: "Snow",
-    price: costs.response.value,
-  },
-] as const;
-export const startDay = 5.5 * 3600,
-  endDay = 24 * 3600;
+
+export function decisionsFor(g: Career) {
+  const random = randomStream(g.seed + g.day * 104729);
+  const winter = [0, 1, 11].includes(serviceDate(g.day).getUTCMonth());
+  const events = [];
+  for (const morning of [true, false]) {
+    if (g.day !== 1 && random() > (morning ? 0.18 : winter ? 0.15 : 0.06))
+      continue;
+    const target = Math.floor(random() * g.lines.length);
+    const line = g.lines[target];
+    const hour =
+      g.day === 1
+        ? morning
+          ? 8
+          : 17
+        : (morning ? 7 : 15) + Math.floor(random() * 4);
+    // Hold at a real outbound departure, including on infrequent routes.
+    const time =
+      6 * 3600 +
+      Math.floor(((hour - 6) * 60) / line.headway) * line.headway * 60;
+    const incident = morning
+      ? {
+          action: "Dispatch a spare",
+          issue: "Breakdown" as const,
+          price: costs.spare.value,
+        }
+      : winter
+        ? {
+            action: "Clear snow",
+            issue: "Snow" as const,
+            price: costs.response.value,
+          }
+        : {
+            action: "Send a repair crew",
+            issue:
+              line.vehicle === "rail"
+                ? ("Signal fault" as const)
+                : ("Breakdown" as const),
+            price: costs.response.value,
+          };
+    events.push({
+      ...incident,
+      time,
+      target,
+      duration: morning ? 3600 : 10800,
+      delay: Math.round((7 + random() * 11) * 60),
+    });
+  }
+  return events;
+}
+export const paidResponse = (g: Career) =>
+  decisionsFor(g).reduce(
+    (sum, event, i) => sum + (g.actions[i] ? event.price : 0),
+    0,
+  );
+
 export function prepareDay(g: Career) {
-  const random = randomStream(g.seed + g.year * 7919);
+  const random = randomStream(g.seed + g.day * 7919);
   const weather = 0.85 + random() * 0.3;
-  const target = decisions.map(() => Math.floor(random() * g.lines.length));
-  const day = forecasts(g).map(({ line, gross, diversion }, i) => {
+  const decisions = decisionsFor(g);
+  const weekend = dayType(g.day) !== "weekday";
+  const day = forecasts(g).map(({ line, demand, diversion }, i) => {
     const trips = scheduled(line, palette[i % palette.length]);
     const events: Incident[] = [];
-    for (let j = 0; j < decisions.length; j++) {
-      if (target[j] !== i) continue;
-      const d = decisions[j];
+    decisions.forEach((d, j) => {
+      if (d.target !== i) return;
       events.push({
         cause: d.issue,
         start: d.time,
-        duration: j ? 10800 : 3600,
+        duration: d.duration,
         stop: trips[0].stops[0],
         route: line.name,
-        delay: Math.round((7 + random() * 11) * 60),
+        delay: g.actions[j] ? 120 : d.delay,
         surge: 1,
       });
-    }
-    for (const event of events)
-      if (g.actions[event.cause === "Snow" ? 1 : 0]) event.delay = 120;
+    });
     const engine = createOperations(trips, {
       live: true,
-      seed: g.seed + g.year * 100 + i,
+      weekend,
+      seed: g.seed + g.day * 100 + i,
       incidents: events,
       demandByTerminus: commute(line.stops),
-      peakSlowdown:
-        (line.priority ? 0.025 : 0.06) *
-        (0.9 + 0.2 * randomStream(g.seed + g.year * 131 + i)()),
-      hourly: { [line.name]: (gross * weather) / 32 },
+      peakSlowdown: weekend
+        ? 0
+        : (line.priority ? 0.025 : 0.06) *
+          (0.9 + 0.2 * randomStream(g.seed + g.day * 131 + i)()),
+      hourly: { [line.name]: (demand * weather) / 32 },
       vehicles: { [line.name]: line.vehicle },
     });
     return { line, engine, diversion };
   });
   return {
     day,
-    target,
+    decisions,
     advance: (at: number) => {
       for (const item of day) item.engine.advance(at);
     },
@@ -299,104 +281,74 @@ export function finish(g: Career, runs = prepareDay(g)): Career {
     finished += r.finished;
   }
   const q = quote(g);
-  const revenue = Math.round(annual(net) * g.fare);
+  const revenue = Math.round(gross * g.fare);
   const response = paidResponse(g);
-  const balance = g.operating + q.railGrant + revenue - q.expenses - response;
-  const strikes = balance < 0 ? g.strikes + 1 : 0;
+  const balance = revenue - q.expenses - response;
+  const capital = g.capital - q.capital.total + balance;
   const reliability = finished ? (100 * onTime) / finished : 0;
-  const requested = marketId(town(g).stops);
-  const request = g.lines.some((s) => marketId(s.stops) === requested);
-  const change =
-    (balance < 0 ? -16 : 3) +
-    (reliability >= 95 ? 4 : -3) +
-    (request ? 4 : 0) -
-    (peak >= 0.95 ? 6 : 0) -
-    (denied ? 3 : 0);
-  const approval = Math.max(0, Math.min(100, g.approval + change));
   const cut = Object.entries(g.lastHeadways).some(
     ([id, h]) => (g.lines.find((s) => s.id === id)?.headway ?? Infinity) > h,
   );
+  const minutes = gross ? wait / gross / 60 : 0;
+  const target = Math.max(
+    0,
+    reliability -
+      Math.min(30, minutes / 2) -
+      (peak >= 0.95 ? 10 : 0) -
+      (denied ? 10 : 0),
+  );
+  const approval = Math.round(g.approval * 0.9 + target * 0.1);
   const report: Report = {
-    year: g.year,
+    day: g.day,
     revenue,
     expenses: q.expenses,
-    councilGrant: q.councilGrant,
-    capitalSpent: q.capital.total + (g.opening === g.year + 3 ? railShare : 0),
+    rental: q.capital.rental,
+    capitalSpent: q.capital.total,
     balance,
-    net: annual(net),
-    gross: annual(gross),
-    wait: gross ? wait / gross / 60 : 0,
+    net,
+    gross,
+    wait: minutes,
     peak,
     reliability,
     denied,
     approval,
     response,
-    request,
-    highlight: request
-      ? "The town request earned four approval points."
-      : reliability >= 95
-        ? "At least 95% of trips arrived within five minutes."
-        : annual(net).toLocaleString("en-CA") + " new rides this year.",
+    highlight:
+      reliability >= 95
+        ? "At least 95% of trips arrived within five minutes of schedule."
+        : net.toLocaleString("en-CA") + " new rides today.",
     problem:
       balance < 0
-        ? "Operating costs exceeded funding and fares. Lengthen a headway."
-        : peak >= 0.95
-          ? "Crowding hurt approval. Try a larger bus."
+        ? "Fares didn’t cover costs. Try fewer departures or a busier route."
+        : denied
+          ? "Riders missed full vehicles. Run more often or add capacity."
           : reliability < 95
-            ? "Late arrivals hurt approval. Fund incident response."
-            : "Average waits are " +
-              (gross ? Math.round(wait / gross / 60) : 0) +
-              " minutes. Test a shorter headway.",
+            ? "Late arrivals hurt approval. Consider responding to incidents."
+            : minutes > 20
+              ? "Long waits cost riders. Try a shorter interval."
+              : "Service is running well. Look for another busy area to connect.",
   };
   return {
     ...g,
     approval,
-    strikes,
-    phase: strikes >= 3 ? "over" : "results",
+    phase: capital < 0 ? "over" : "results",
     assets: q.capital.assets,
-    capital: g.capital - q.capital.total,
+    capital,
+    lifetimeRides: g.lifetimeRides + net,
+    railDays: g.railDays + Number(g.lines.some((l) => l.vehicle === "rail")),
     trust: retention(reliability / 100, peak, cut),
     lastHeadways: Object.fromEntries(g.lines.map((s) => [s.id, s.headway])),
-    history: [...g.history, report],
+    history: [...g.history, report].slice(-historyLimit),
   };
 }
-export function nextYear(g: Career): Career {
+export function nextDay(g: Career): Career {
   if (g.phase !== "results" && g.phase !== "ending") return g;
-  if (g.year === 10 && g.phase === "results") return { ...g, phase: "ending" };
-  const r = g.history.at(-1)!;
-  const multiplier = g.difficulty === "Relaxed" ? 1.5 : 1;
-  const operating = Math.round(
-    (3200000 + Math.min(12, g.year) * 440000 + r.net * 10 + g.approval * 6000) *
-      multiplier,
-  );
-  const capital =
-    g.capital +
-    Math.round((3500000 + g.approval * 52000 + r.net * 7) * multiplier);
-  let lines = g.lines.slice();
-  if (g.strikes >= 2) {
-    const buses = lines
-      .filter((s) => s.vehicle !== "rail")
-      .sort((a, b) => serviceCost(b).total - serviceCost(a).total);
-    if (buses.length > 1) lines = lines.filter((s) => s.id !== buses[0].id);
-    lines = lines.map((s) => ({ ...s, headway: 60 }));
-  }
-  if (g.opening === g.year + 1) lines.push(rail);
-  const next = { ...g };
-  delete next.council;
-  return {
-    ...next,
-    year: g.year + 1,
-    phase: "plan",
-    operating,
-    capital,
-    lines,
-    actions: [],
-    tutorial: false,
-  };
+  if (g.day === anniversary(10) - 1 && g.phase === "results")
+    return { ...g, phase: "ending" };
+  return { ...g, day: g.day + 1, phase: "plan", actions: [], tutorial: false };
 }
 export function score(g: Career) {
-  const railYears = g.opening ? Math.max(0, g.year - g.opening + 1) : 0;
-  return g.approval + totalRiders(g) / 100000 + railYears * 22 - 15 * g.strikes;
+  return g.approval + g.lifetimeRides / 100000 + Math.min(80, g.railDays / 45);
 }
 export function grade(g: Career) {
   const points = score(g);

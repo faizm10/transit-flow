@@ -108,6 +108,7 @@ export interface OperationsOptions {
   incidents?: Incident[];
   demandByTerminus?: Record<string, StopDemand>;
   peakSlowdown?: number;
+  weekend?: boolean;
   // Modelled arrivals per hour per direction, distributed across origin stops.
   hourly?: Record<string, number>;
   vehicles?: Record<string, VehicleType>;
@@ -238,10 +239,19 @@ export function createOperations(input: SimTrip[], options: OperationsOptions) {
         : hour < 6 || hour >= 21
           ? 0.35
           : 0.65;
+    if (options.weekend) factor = hour >= 10 && hour < 18 ? 1.3 : 0.7;
     for (const e of incidents)
       if (e.surge > 1 && happening(e, q.route, q.stop)) factor *= e.surge;
     const pattern =
-      q.demand?.[hour >= 7 && hour < 10 ? 0 : hour >= 16 && hour < 19 ? 2 : 1];
+      q.demand?.[
+        options.weekend
+          ? 1
+          : hour >= 7 && hour < 10
+            ? 0
+            : hour >= 16 && hour < 19
+              ? 2
+              : 1
+      ];
     const count = Math.floor(
       (q.hourly * factor * (pattern?.share ?? 1)) / 60 + random(),
     );

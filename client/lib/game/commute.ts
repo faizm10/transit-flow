@@ -1,12 +1,14 @@
 import type { GapEndpoint } from "../networkGaps";
 import type { StopDemand } from "../operations";
+import { catchment } from "./places";
 import { residents, weekdayCalls } from "./need";
 
 // A residential stop attracts outbound morning trips. A busy interchange
 // attracts arrivals. Reverse those flows after work and mix them off-peak.
 export function commute(stops: GapEndpoint[]): Record<string, StopDemand> {
   const weights = stops.map((stop) => ({
-    homes: 0.5 + Math.sqrt(residents(stop.code) / 10000),
+    homes:
+      0.5 + Math.sqrt((residents(stop.code) || catchment([stop], 1)) / 10000),
     hub: 0.5 + Math.sqrt(weekdayCalls(stop.code) / 75),
   }));
   let total = 0;
