@@ -14,6 +14,7 @@ Notable changes to TransitFlow. The format follows
 - **Bus and train builders** support free map placement, coordinates,
   editable stop names, 603 existing bus locations and 71 rail stations.
   Set 1–240 minutes between departures. Buy buses and rent trainsets.
+  New stations and track are paid for once. GO stations need no payment.
 - **Starting network** lets players build from scratch or expand the GO
   timetable. Plan up to 25 stops using population, service and estimated
   need layers. Compare fare projections and watch rush-hour slowdowns
