@@ -66,6 +66,15 @@ assert.deepEqual(readCareer(JSON.stringify(draft)), draft);
 
 // Road paths survive a reload and drive both directions of the timetable.
 const custom = customLine(opportunities[0].stops)!;
+const upgraded = { ...custom, terminal: true, priority: true, tollKm: 12 };
+const reopened = readCareer(
+  JSON.stringify({
+    ...start,
+    lines: [upgraded],
+    assets: { ...start.assets, priority: [custom.id] },
+  }),
+)!;
+assert.deepEqual(reopened.lines, [{ ...custom, priority: true }]);
 const path = geometry(opportunities[0]);
 const restored = readCareer(
   JSON.stringify({ ...start, lines: [{ ...custom, path }] }),

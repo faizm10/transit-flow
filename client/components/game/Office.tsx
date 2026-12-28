@@ -96,7 +96,6 @@ export function Budget({ game: g, update }: GameProps) {
             caption="Daily service"
             items={[
               "busHour",
-              "toll",
               ...(g.lines.some((s) => s.vehicle === "rail")
                 ? ["trainHour" as const, "track" as const]
                 : []),
@@ -225,14 +224,6 @@ export function Budget({ game: g, update }: GameProps) {
           caption="New buses"
           amount={q.capital.buses}
           items={["coach", "double"]}
-        />
-      </div>
-      <div className="fieldrow">
-        Upgrades
-        <Money
-          caption="Upgrades"
-          amount={q.capital.upgrades}
-          items={["priority", "terminal"]}
         />
       </div>
       <div className="fieldrow">

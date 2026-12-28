@@ -308,8 +308,8 @@ export function LineBuilder({
               <Money
                 amount={q.capital.total}
                 caption="Purchases"
-                items={["coach", "double", "priority", "terminal"]}
-                detail="Buses and upgrades stay with you. Rent trains by the day."
+                items={["coach", "double"]}
+                detail="Buses stay with you. Rent trains by the day."
               />
             </div>
             {!!q.capital.rental && (
