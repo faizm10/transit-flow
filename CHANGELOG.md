@@ -22,6 +22,10 @@ Notable changes to TransitFlow. The format follows
   timetable. Plan up to 25 stops using population, service and estimated
   need layers. Compare fare projections and watch rush-hour slowdowns
   and directional commutes. Weekend demand and GO timetables change with the date.
+- **Edit GO lines** in career mode. Under **Bus** or **Train**, choose **Edit GO
+  line** to change the stops or frequency of any of GO’s 37 bus routes and seven
+  train lines. GO keeps paying for its own service. You pay for what you add and
+  earn fares from the extra riders.
 - **Live conditions** for sandbox playback with seeded passengers, boarding
   limits, queues, delays and events. Inspect and follow a vehicle, jump to
   an incident, speed up the day or enable sound.

@@ -291,3 +291,57 @@ test("the optional TTC competes for riders and survives a reload", async ({
   await button(/Continue · Day 1/).click();
   await expect(page.getByText("Expand GO · TTC")).toBeVisible();
 });
+
+test("edit a GO line, run it and hand it back", async ({ page }) => {
+  await page.goto("/map?mode=career");
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await button("New career").click();
+  await button(/Create a bus line/).click();
+  await button("Edit GO line").click();
+  await page.getByRole("searchbox", { name: "Search GO bus lines" }).fill("40");
+  await button("Edit 40 Hamilton / Richmond Hill").click();
+  await expect(
+    page.getByRole("heading", { name: "40 Hamilton / Richmond Hill" }),
+  ).toBeVisible();
+  await expect(page.getByText("This matches GO’s service.")).toBeVisible();
+
+  // A stop joins the middle of the line, not the end.
+  const stops = page.getByRole("list", { name: "Stops in order" });
+  await expect(stops.getByRole("listitem")).toHaveCount(19);
+  await page.getByRole("searchbox").fill("Oakville GO");
+  await button(/^Add stop Oakville GO/)
+    .first()
+    .click();
+  await expect(stops.getByRole("listitem")).toHaveCount(20);
+  await expect(stops.getByRole("listitem").last()).not.toContainText(
+    "Oakville",
+  );
+  await button("Reset to GO").click();
+  await expect(stops.getByRole("listitem")).toHaveCount(19);
+  await button("All GO lines").click();
+
+  // Trains keep GO's track, so stopping at Bloor needs no construction.
+  await button(/Create a train line/).click();
+  await button("Edit Milton line").click();
+  await page.getByRole("searchbox").fill("Bloor");
+  await button(/^Add stop Bloor GO/).click();
+  await expect(page.getByTitle("Purchases · Details")).toHaveText("$0");
+  await button("Save changes").click();
+  await expect(page.getByText(/Milton line · \d+ min/)).toBeVisible();
+  await page.reload();
+  await button(/Continue · Day 1/).click();
+  await button("Run day").click();
+  await button("Skip day").click();
+  await button("Plan day 2").click();
+  await page.getByText(/Milton line · \d+ min/).click();
+  await button("Restore GO service").click();
+  await expect(page.getByText(/Milton line · \d+ min/)).toHaveCount(0);
+
+  // There is nothing to edit when starting from scratch.
+  await button("Menu").click();
+  await button("Start from scratch").click();
+  await button("New career").click();
+  await button("Replace saved career").click();
+  await button(/Create a bus line/).click();
+  await expect(button("Edit GO line")).toHaveCount(0);
+});

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { historyLimit, maxRunMinutes, type Career } from "./career";
+import { isGoLine, maxGoStops, goService } from "./goLines";
 import { maxStops, validStop, serviceKey, rail } from "./lines";
 import { construction, minHeadway, maxHeadway } from "./economy";
 import { anniversary } from "./calendar";
@@ -10,6 +11,7 @@ const count = n.int();
 const names = z.array(z.string());
 const service = z.object({
   id: z.string().min(1),
+  go: z.string().optional(),
   name: z.string(),
   minutes: z.number().positive().max(maxRunMinutes),
   headway: count.min(minHeadway).max(maxHeadway),
@@ -23,7 +25,7 @@ const service = z.object({
   priority: z.boolean(),
   legSeconds: z
     .array(n.positive())
-    .max(maxStops - 1)
+    .max(maxGoStops - 1)
     .optional(),
   path: z
     .array(
@@ -41,17 +43,18 @@ const service = z.object({
       }),
     )
     .min(2)
-    .max(maxStops),
+    .max(maxGoStops),
 });
 const report = z.object({
   day: count.positive(),
-  revenue: n,
+  // Cutting a GO line can cost more fares than the plan earns.
+  revenue: z.number(),
   expenses: n,
   capitalSpent: n,
   rental: n,
   balance: z.number(),
-  net: count,
-  gross: count,
+  net: z.number().int(),
+  gross: z.number().int(),
   wait: n,
   reliability: n,
   peak: n,
@@ -100,7 +103,7 @@ const save = common.extend({
       days: count.positive(),
       profit: z.number(),
       purchases: n,
-      rides: count,
+      rides: z.number().int(),
     })
     .optional(),
 });
@@ -167,6 +170,15 @@ export function readCareer(raw: string | null): Career | null {
     if ((g.phase === "over") !== g.capital < 0) return null;
     if (g.phase === "ending" && g.day !== anniversary(10) - 1) return null;
     for (const line of g.lines) {
+      if (line.go) {
+        if (
+          g.network !== "go" ||
+          !isGoLine(line.go) ||
+          line.id !== "go-" + line.go ||
+          (line.vehicle === "rail") !== (goService(line.go).vehicle === "rail")
+        )
+          return null;
+      } else if (line.stops.length > maxStops) return null;
       if (line.legSeconds && line.legSeconds.length !== line.stops.length - 1)
         return null;
       if (new Set(line.stops.map((s) => s.code)).size !== line.stops.length)

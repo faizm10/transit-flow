@@ -2,6 +2,7 @@ import type { StartingNetwork } from "./career";
 import { departures, type Service } from "./economy";
 import type { GapEndpoint } from "../networkGaps";
 import { busStops } from "./lines";
+import { goService } from "./goLines";
 import { ttcCalls } from "./ttc";
 import population from "./population.json";
 import locations from "./busStops.json";
@@ -38,7 +39,12 @@ export function needZones(
     if (ttc) calls += ttcCalls(stop.code);
     for (const line of lines) {
       if (line.stops.some((s) => nearby(s, stop))) calls += departures(line);
+      // An edited GO line replaces its own visits.
+      const base = line.go && goService(line.go);
+      if (base && base.stops.some((s) => nearby(s, stop)))
+        calls -= departures(base);
     }
+    calls = Math.max(0, calls);
     const score = population / (1 + calls / 32);
     const level = score >= 8000 ? "High" : score >= 3500 ? "Medium" : "Lower";
     zones.push({ stop, population, calls, score, level });

@@ -1162,3 +1162,31 @@
 .game .interval .fieldrow input {
   margin: 4px 0;
 }
+
+.game .go-lines li {
+  border-bottom: var(--edge);
+}
+.game .go-lines li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 0;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+}
+.game .go-lines li button:hover {
+  color: var(--landing-accent);
+}
+.game .go-lines li button > span {
+  flex: 1;
+}
+.game .go-lines small {
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+.game .go-lines span small {
+  display: block;
+}

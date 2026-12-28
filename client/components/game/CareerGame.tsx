@@ -11,6 +11,7 @@ import {
 } from "@/lib/game/career";
 import { dateLabel } from "@/lib/game/calendar";
 import { readCareer, saveKey } from "@/lib/game/save";
+import type { Service } from "@/lib/game/economy";
 import { Plan } from "./Plan";
 import { RunDay } from "./RunDay";
 import Network from "./Network";
@@ -18,6 +19,8 @@ import { CareerMap } from "./CareerMap";
 import { Money } from "./Money";
 import { Results } from "./Results";
 import { useShell } from "@/components/map/shellContext";
+
+const noLines: Service[] = [];
 
 export default function CareerGame() {
   const [save, setSave] = useState<Career | null>(null);
@@ -130,6 +133,7 @@ export default function CareerGame() {
           serviceDay={g?.day ?? 1}
           network={g?.network ?? network}
           ttc={g?.ttc ?? ttc}
+          lines={g?.lines ?? noLines}
         >
           {!g ? (
             <>
@@ -160,7 +164,7 @@ export default function CareerGame() {
                   <p>
                     {network === "empty"
                       ? "Start with no GO buses or trains. You choose the first line."
-                      : "Keep scheduled GO buses and trains. Pay only for lines you add."}
+                      : "Keep scheduled GO buses and trains. Pay only for what you add or change."}
                   </p>
                 </fieldset>
                 <label className="option">
@@ -227,9 +231,10 @@ export default function CareerGame() {
                   <summary>How to play</summary>
                   <p>
                     Choose Bus or Train and tap the map in order. Set minutes
-                    between departures, then add the line. Buy buses once and
-                    rent trains by the day. New stations and track are paid for
-                    once. Check Budget to change fares. Run a day or skip to its
+                    between departures, then add the line. Choose Edit GO line
+                    to change a line GO already runs. Buy buses once and rent
+                    trains by the day. New stations and track are paid for once.
+                    Check Budget to change fares. Run a day or skip to its
                     results. Keep cash above zero to expand. Get a grade after
                     ten years and keep playing.{" "}
                   </p>
